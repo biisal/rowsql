@@ -90,6 +90,14 @@ func RegisterRoutes(api huma.API, h DBHandler) {
 	}, h.CreateNewTable)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "previewCreateTable",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/tables/form/new/preview",
+		Summary:     "Preview SQL DDL for creating a new table",
+		Tags:        []string{"tables"},
+	}, h.PreviewCreateTable)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "deleteTable",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/tables",
