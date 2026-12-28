@@ -95,6 +95,7 @@ func dropAllTables(ctx context.Context, db *sqlx.DB) error {
 }
 
 func TestListTablesWithPostgerss(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	db, err := setUpDB(ctx, t, "pgx")
@@ -171,6 +172,7 @@ CREATE TABLE IF NOT EXISTS orders (id SERIAL PRIMARY KEY, amount INT);
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			tx := newTX(t, db)
 
 			if tt.queryToExcuteBeforeTest != "" {

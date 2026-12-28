@@ -9,6 +9,7 @@ import (
 )
 
 func TestDetectDriver(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name           string
 		input          string
@@ -45,6 +46,7 @@ func TestDetectDriver(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			connection := tt.input
 			driver, err := DetectDriver(&connection)
 			if err != nil {
@@ -66,6 +68,7 @@ func TestDetectDriver(t *testing.T) {
 }
 
 func TestDetectDriverRejectsEmptyAndUnknown(t *testing.T) {
+	t.Parallel()
 	for _, input := range []string{"", "something-unknown"} {
 		connection := input
 		if _, err := DetectDriver(&connection); err == nil {
@@ -75,6 +78,7 @@ func TestDetectDriverRejectsEmptyAndUnknown(t *testing.T) {
 }
 
 func TestReplaceTildeWithHomeDir(t *testing.T) {
+	t.Parallel()
 	home, err := os.UserHomeDir()
 	if err != nil {
 		t.Fatal(err)

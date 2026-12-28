@@ -1,53 +1,42 @@
-import { Link } from "react-router-dom";
-import { Home, ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
+import { StatusBar } from "@/components/shell/StatusBar";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 export function NotFound() {
+  const navigate = useNavigate();
+
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-8rem)] p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 text-6xl font-bold text-primary">
-            404
-          </div>
-          <CardTitle className="text-2xl">Page Not Found</CardTitle>
-          <CardDescription>
-            The page you're looking for doesn't exist or has been moved.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-center text-muted-foreground">
-          <p>
-            The URL you entered may be incorrect, or the resource may have been
-            deleted.
+    <div className="@container/workspace flex h-full w-full flex-col overflow-hidden">
+      <WorkspaceToolbar
+        left={
+          <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
+            Not Found
+          </h1>
+        }
+      />
+
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <span className="font-mono text-[20px] leading-6 font-semibold text-ink-3">
+          404
+        </span>
+        <div className="flex flex-col gap-1">
+          <h2 className="m-0 text-[15px] leading-5 font-semibold text-ink">
+            Page not found
+          </h2>
+          <p className="m-0 max-w-[420px] text-[13px] leading-5 text-ink-2">
+            The requested route does not exist.
           </p>
-        </CardContent>
-        <CardFooter className="flex flex-col sm:flex-row gap-2 justify-center">
-          <Button asChild variant="default">
-            <Link to="/">
-              <Home className="mr-2 h-4 w-4" />
-              Go to Home
-            </Link>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <Button variant="secondary" onClick={() => navigate(-1)}>
+            Go Back
           </Button>
-          <Button
-            asChild
-            variant="outline"
-            onClick={() => window.history.back()}
-          >
-            <span className="cursor-pointer">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Go Back
-            </span>
-          </Button>
-        </CardFooter>
-      </Card>
+          <Button onClick={() => navigate("/")}>Go to Overview</Button>
+        </div>
+      </div>
+
+      <StatusBar left={<span>404</span>} />
     </div>
   );
 }

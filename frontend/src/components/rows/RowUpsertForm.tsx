@@ -1,88 +1,92 @@
 import { useEffect } from "react";
-import { Controller, useForm, useFieldArray } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import type { ColValue } from "@/client";
 import {
   insertOrUpdateRowMutation,
-  rowInsertOrUpdateFormOptions,
+  listHistoryQueryKey,
+  listRecentHistoryQueryKey,
   listRowsQueryKey,
+  rowInsertOrUpdateFormOptions,
 } from "@/client/@tanstack/react-query.gen";
-import type { ColValue, ErrorModel } from "@/client";
-import { zColValue } from "@/client/zod.gen";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 
-const zColField = zColValue.extend({
-  size: z.coerce.number().optional(),
-  value: z.union([z.string(), z.boolean(), z.number(), z.null()]).default(null),
-  useDefault: z.boolean().default(false),
-  useAutoIncrement: z.boolean().default(false),
-});
-
-const formSchema = z.object({
-  cols: z.array(zColField).min(1, "At least one column required"),
-});
-
-type FormInput = z.input<typeof formSchema>;
-type FormSchema = z.output<typeof formSchema>;
-type ColField = z.infer<typeof zColField>;
-
-const colFieldValueSchema = z
-  .union([z.string(), z.boolean(), z.number(), z.null()])
-  .catch(null);
-
-function buildDefaultCols(cols: ColValue[]): ColField[] {
-  return cols.map((col) => ({
-    columnName: col.columnName,
-    columnType: col.columnType,
-    defaultValue: col.defaultValue,
-    size: col.size !== undefined ? Number(col.size) : undefined,
-    value: colFieldValueSchema.parse(col.value),
-    useDefault: false,
-    useAutoIncrement: false,
-  }));
+interface RowFormField {
+  columnName: string;
+  columnType: ColValue["columnType"];
+  size?: number;
+  defaultValue?: unknown;
+  rawValue: string;
+  boolValue: boolean;
+  setNull: boolean;
+  useDefault: boolean;
+  useAutoIncrement: boolean;
 }
 
-import { Button } from "@/components/ui/button";
-import { Loader2, Save } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useRowContext } from "@/hooks/useRows";
-import { SheetFooter } from "@/components/ui/sheet";
+interface RowFormValues {
+  cols: RowFormField[];
+}
+
+function toFormFields(cols: ColValue[], isInsert: boolean): RowFormField[] {
+  return cols.map((col) => {
+    const isBool = col.columnType.inputType === "checkbox";
+    const isNullValue = col.value === null || col.value === undefined;
+    const rawValue = isNullValue
+      ? ""
+      : typeof col.value === "object"
+        ? JSON.stringify(col.value, null, 2)
+        : String(col.value);
+
+    return {
+      columnName: col.columnName,
+      columnType: col.columnType,
+      size: col.size,
+      defaultValue: col.defaultValue,
+      rawValue,
+      boolValue: isBool ? Boolean(col.value) : false,
+      setNull: !isInsert && col.columnType.isNull && col.value === null,
+      useDefault: false,
+      useAutoIncrement: isInsert && Boolean(col.columnType.hasAutoIncrement),
+    };
+  });
+}
 
 interface RowUpsertFormProps {
-  key?: string;
+  formId: string;
+  tableName: string;
+  rowKey?: string;
+  onSuccess: () => void;
+  onCancel: () => void;
+  onSubmittingChange?: (submitting: boolean) => void;
 }
 
-export const RowUpsertForm = ({ key }: RowUpsertFormProps) => {
-  const { tableName, closeRowDetails, setViewState } = useRowContext();
+export function RowUpsertForm({
+  formId,
+  tableName,
+  rowKey,
+  onSuccess,
+  onCancel,
+  onSubmittingChange,
+}: RowUpsertFormProps) {
+  const isInsert = !rowKey;
   const queryClient = useQueryClient();
 
   const { data, isPending } = useQuery(
     rowInsertOrUpdateFormOptions({
       path: { tableName },
-      query: { key: key || undefined },
+      query: { key: rowKey || undefined },
     }),
   );
 
-  const { mutateAsync: insertOrUpdateMutation } = useMutation(
-    insertOrUpdateRowMutation(),
-  );
+  const mutation = useMutation(insertOrUpdateRowMutation());
 
-  const form = useForm<FormInput, unknown, FormSchema>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      cols: [],
-    },
-    mode: "onChange",
+  const form = useForm<RowFormValues>({
+    defaultValues: { cols: [] },
+    mode: "onSubmit",
   });
 
   const { fields, replace } = useFieldArray({
@@ -92,251 +96,359 @@ export const RowUpsertForm = ({ key }: RowUpsertFormProps) => {
 
   useEffect(() => {
     if (data?.cols) {
-      replace(buildDefaultCols(data.cols));
+      replace(toFormFields(data.cols, isInsert));
     }
-  }, [data, replace]);
+  }, [data, isInsert, replace]);
 
-  const onSubmit = async (formValues: FormSchema) => {
-    if (!tableName) return;
-    await insertOrUpdateMutation(
+  useEffect(() => {
+    onSubmittingChange?.(mutation.isPending);
+  }, [mutation.isPending, onSubmittingChange]);
+
+  const submitForm = (values: RowFormValues) => {
+    const payload: ColValue[] = [];
+    let hasError = false;
+
+    values.cols.forEach((col, index) => {
+      if (col.useDefault || col.useAutoIncrement) {
+        return;
+      }
+
+      if (col.setNull && col.columnType.isNull) {
+        payload.push({
+          columnName: col.columnName,
+          columnType: col.columnType,
+          value: null,
+        });
+        return;
+      }
+
+      if (col.columnType.inputType === "checkbox") {
+        payload.push({
+          columnName: col.columnName,
+          columnType: col.columnType,
+          value: col.boolValue,
+        });
+        return;
+      }
+
+      if (col.columnType.inputType === "number") {
+        const trimmed = col.rawValue.trim();
+        if (trimmed === "") {
+          if (col.columnType.isNull) {
+            payload.push({
+              columnName: col.columnName,
+              columnType: col.columnType,
+              value: null,
+            });
+            return;
+          }
+          form.setError(`cols.${index}.rawValue`, {
+            message: "Value is required",
+          });
+          hasError = true;
+          return;
+        }
+        const numeric = Number(trimmed);
+        if (!Number.isFinite(numeric)) {
+          form.setError(`cols.${index}.rawValue`, {
+            message: "Enter a valid number",
+          });
+          hasError = true;
+          return;
+        }
+        payload.push({
+          columnName: col.columnName,
+          columnType: col.columnType,
+          value: numeric,
+        });
+        return;
+      }
+
+      if (col.columnType.inputType === "json") {
+        const trimmed = col.rawValue.trim();
+        if (trimmed === "" && col.columnType.isNull) {
+          payload.push({
+            columnName: col.columnName,
+            columnType: col.columnType,
+            value: null,
+          });
+          return;
+        }
+        try {
+          JSON.parse(trimmed);
+        } catch {
+          form.setError(`cols.${index}.rawValue`, {
+            message: "Invalid JSON syntax",
+          });
+          hasError = true;
+          return;
+        }
+        payload.push({
+          columnName: col.columnName,
+          columnType: col.columnType,
+          value: trimmed,
+        });
+        return;
+      }
+
+      payload.push({
+        columnName: col.columnName,
+        columnType: col.columnType,
+        value: col.rawValue,
+      });
+    });
+
+    if (hasError) return;
+
+    mutation.mutate(
       {
-        path: {
-          tableName: tableName,
-        },
-        body: formValues.cols,
-        query: {
-          key: key || undefined,
-        },
+        path: { tableName },
+        body: payload,
+        query: { key: rowKey || undefined },
       },
       {
-        onError: (error: ErrorModel) => {
-          console.error(
-            "Mutation error:",
-            error.errors?.[0]?.message || error.detail,
-          );
-        },
         onSuccess: async () => {
-          const message = key
-            ? "Row updated successfully"
-            : "Row inserted successfully";
-          toast.success(message);
-
-          await queryClient.invalidateQueries({
-            queryKey: listRowsQueryKey({ path: { tableName: tableName } }),
-          });
-          closeRowDetails();
-          setViewState("view");
+          toast.success(isInsert ? "Row inserted" : "Row updated");
+          await Promise.all([
+            queryClient.invalidateQueries({
+              queryKey: listRowsQueryKey({ path: { tableName } }),
+            }),
+            queryClient.invalidateQueries({ queryKey: listHistoryQueryKey() }),
+            queryClient.invalidateQueries({
+              queryKey: listRecentHistoryQueryKey(),
+            }),
+          ]);
+          onSuccess();
         },
       },
     );
   };
+
+  useKeyboardShortcuts([
+    {
+      key: "s",
+      mod: true,
+      allowInEditable: true,
+      handler: (event) => {
+        event.preventDefault();
+        void form.handleSubmit(submitForm)();
+      },
+    },
+    {
+      key: "Escape",
+      allowInEditable: true,
+      handler: () => {
+        onCancel();
+      },
+    },
+  ]);
+
+  if (isPending) {
+    return (
+      <div className="flex h-32 items-center justify-center">
+        <Loader2 className="h-4 w-4 animate-spin text-ink-3" />
+      </div>
+    );
+  }
+
+  if (fields.length === 0) {
+    return (
+      <div className="py-8 text-center text-[12px] text-ink-3">
+        No columns found for this table.
+      </div>
+    );
+  }
+
   return (
-    <>
-      {isPending ? (
-        <div className="flex items-center justify-center flex-1">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
-      ) : (
-        <form
-          key={key || "new"}
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex-1 flex flex-col min-h-0"
-        >
-          <FieldGroup className="flex-1 flex flex-col min-h-0 gap-0">
-            {form.formState.errors.cols?.message && (
-              <div className="mx-6 mt-4 p-3 bg-destructive/10 text-destructive text-sm rounded-md border border-destructive/20">
-                {form.formState.errors.cols.message}
+    <form
+      id={formId}
+      onSubmit={form.handleSubmit(submitForm)}
+      className="flex flex-col gap-3"
+    >
+      {fields.map((field, index) => {
+        // eslint-disable-next-line react-hooks/incompatible-library
+        const useDefault = form.watch(`cols.${index}.useDefault`);
+        const useAutoIncrement = form.watch(`cols.${index}.useAutoIncrement`);
+        const setNull = form.watch(`cols.${index}.setNull`);
+        const isDisabled = useDefault || useAutoIncrement || setNull;
+        const { columnName, columnType } = field;
+        const fieldError = form.formState.errors.cols?.[index]?.rawValue;
+
+        return (
+          <div key={field.id} className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <label
+                htmlFor={`row-field-${columnName}`}
+                className="truncate text-[12px] leading-4 font-medium text-ink-2"
+              >
+                {columnName}
+              </label>
+              <span className="shrink-0 font-mono text-[11px] leading-4 text-ink-3">
+                {columnType.dataType}
+              </span>
+            </div>
+
+            {(columnType.hasAutoIncrement ||
+              columnType.hasDefault ||
+              columnType.isNull) && (
+              <div className="flex flex-wrap items-center gap-3 py-0.5 text-[11px] leading-4 text-ink-2">
+                {columnType.hasAutoIncrement && (
+                  <Controller
+                    control={form.control}
+                    name={`cols.${index}.useAutoIncrement`}
+                    render={({ field: f }) => (
+                      <label className="inline-flex cursor-pointer items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          className="macos-checkbox"
+                          checked={f.value}
+                          onChange={(e) => {
+                            f.onChange(e.target.checked);
+                            if (e.target.checked) {
+                              form.setValue(`cols.${index}.useDefault`, false);
+                              form.setValue(`cols.${index}.setNull`, false);
+                            }
+                          }}
+                        />
+                        Auto
+                      </label>
+                    )}
+                  />
+                )}
+                {columnType.hasDefault && (
+                  <Controller
+                    control={form.control}
+                    name={`cols.${index}.useDefault`}
+                    render={({ field: f }) => (
+                      <label className="inline-flex cursor-pointer items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          className="macos-checkbox"
+                          checked={f.value}
+                          onChange={(e) => {
+                            f.onChange(e.target.checked);
+                            if (e.target.checked) {
+                              form.setValue(
+                                `cols.${index}.useAutoIncrement`,
+                                false,
+                              );
+                              form.setValue(`cols.${index}.setNull`, false);
+                            }
+                          }}
+                        />
+                        Default
+                      </label>
+                    )}
+                  />
+                )}
+                {columnType.isNull && (
+                  <Controller
+                    control={form.control}
+                    name={`cols.${index}.setNull`}
+                    render={({ field: f }) => (
+                      <label className="inline-flex cursor-pointer items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          className="macos-checkbox"
+                          checked={f.value}
+                          onChange={(e) => {
+                            f.onChange(e.target.checked);
+                            if (e.target.checked) {
+                              form.setValue(`cols.${index}.useDefault`, false);
+                              form.setValue(
+                                `cols.${index}.useAutoIncrement`,
+                                false,
+                              );
+                            }
+                          }}
+                        />
+                        NULL
+                      </label>
+                    )}
+                  />
+                )}
               </div>
             )}
 
-            <ScrollArea type="always" className="min-h-0 flex-1">
-              <div className="p-6 flex flex-col gap-6">
-                {fields.length === 0 ? (
-                  <div className="text-center text-muted-foreground py-8">
-                    No columns found for this table.
-                  </div>
-                ) : (
-                  fields.map((field, index) => {
-                    const { columnName, columnType } = field;
-
-                    return (
-                      <Controller
-                        key={field.id}
-                        control={form.control}
-                        name={`cols.${index}.value`}
-                        render={({ field: inputField, fieldState }) => {
-                          // eslint-disable-next-line react-hooks/incompatible-library
-                          const useDefault = form.watch(
-                            `cols.${index}.useDefault`,
-                          );
-                          const useAutoIncrement = form.watch(
-                            `cols.${index}.useAutoIncrement`,
-                          );
-                          const isDisabled = useDefault || useAutoIncrement;
-
-                          return (
-                            <Field>
-                              <FieldLabel
-                                htmlFor={`field-${columnName}`}
-                                className="capitalize"
-                              >
-                                {columnName.replace(/_/g, " ")}
-                                <span className="text-muted-foreground ml-2 text-xs font-normal">
-                                  ({columnType.dataType})
-                                </span>
-                                {columnType.isUnique && (
-                                  <span className="ml-2 text-xs font-normal text-primary">
-                                    • Unique
-                                  </span>
-                                )}
-                              </FieldLabel>
-
-                              {columnType.hasDefault && (
-                                <Controller
-                                  control={form.control}
-                                  name={`cols.${index}.useDefault`}
-                                  render={({ field: f }) => (
-                                    <label className="flex items-center mb-2 text-sm font-medium cursor-pointer">
-                                      <Checkbox
-                                        className="mr-2"
-                                        checked={f.value}
-                                        onCheckedChange={(checked) => {
-                                          f.onChange(checked === true);
-                                          if (checked) inputField.onChange("");
-                                        }}
-                                      />
-                                      Use Default Value
-                                    </label>
-                                  )}
-                                />
-                              )}
-
-                              {columnType.hasAutoIncrement && (
-                                <Controller
-                                  control={form.control}
-                                  name={`cols.${index}.useAutoIncrement`}
-                                  render={({ field: f }) => (
-                                    <label className="flex items-center mb-2 text-sm font-medium cursor-pointer">
-                                      <Checkbox
-                                        className="mr-2"
-                                        checked={f.value}
-                                        onCheckedChange={(checked) => {
-                                          f.onChange(checked === true);
-                                          if (checked)
-                                            inputField.onChange(undefined);
-                                        }}
-                                      />
-                                      Auto Increment
-                                    </label>
-                                  )}
-                                />
-                              )}
-
-                              {columnType.inputType === "checkbox" ? (
-                                <div className="flex items-center space-x-2 bg-foreground/5 p-3 rounded">
-                                  <Checkbox
-                                    id={`field-${columnName}`}
-                                    disabled={isDisabled}
-                                    checked={!!inputField.value}
-                                    onCheckedChange={(c) =>
-                                      inputField.onChange(c === true)
-                                    }
-                                  />
-                                  <FieldLabel
-                                    htmlFor={`field-${columnName}`}
-                                    className="cursor-pointer mt-0! font-normal"
-                                  >
-                                    Enable {columnName.replace(/_/g, " ")}
-                                  </FieldLabel>
-                                </div>
-                              ) : columnType.inputType === "textarea" ||
-                                columnType.inputType === "json" ? (
-                                <Textarea
-                                  {...inputField}
-                                  id={`field-${columnName}`}
-                                  disabled={isDisabled}
-                                  placeholder={`Enter ${columnName.replace(/_/g, " ")}`}
-                                  rows={5}
-                                  value={(inputField.value as string) || ""}
-                                />
-                              ) : (
-                                <Input
-                                  {...inputField}
-                                  id={`field-${columnName}`}
-                                  disabled={isDisabled}
-                                  type={
-                                    columnType.inputType === "number"
-                                      ? "number"
-                                      : "text"
-                                  }
-                                  placeholder={`Enter ${columnName.replace(/_/g, " ")}`}
-                                  value={(inputField.value as string) || ""}
-                                  onChange={(e) =>
-                                    inputField.onChange(
-                                      columnType.inputType === "number"
-                                        ? e.target.valueAsNumber
-                                        : e.target.value,
-                                    )
-                                  }
-                                />
-                              )}
-
-                              {fieldState.invalid && (
-                                <FieldError errors={[fieldState.error]} />
-                              )}
-                            </Field>
-                          );
-                        }}
-                      />
-                    );
-                  })
+            {columnType.inputType === "checkbox" ? (
+              <Controller
+                control={form.control}
+                name={`cols.${index}.boolValue`}
+                render={({ field: f }) => (
+                  <label className="flex h-7 cursor-pointer items-center gap-2 rounded-[6px] bg-field px-2.5 text-[13px] leading-4 text-ink transition-colors hover:bg-field-focus">
+                    <input
+                      id={`row-field-${columnName}`}
+                      type="checkbox"
+                      disabled={isDisabled}
+                      className="macos-checkbox"
+                      checked={f.value}
+                      onChange={(e) => f.onChange(e.target.checked)}
+                    />
+                    <span className={isDisabled ? "text-ink-3" : ""}>
+                      {f.value ? "true" : "false"}
+                    </span>
+                  </label>
                 )}
-              </div>
-            </ScrollArea>
-            <SheetFooter>
-              {import.meta.env.DEV && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    console.log("=== DEBUG INFO ===");
-                    console.log("Form values:", form.getValues());
-                    console.log("Form errors:", form.formState.errors);
-                    console.log("Is valid:", form.formState.isValid);
-                    console.log("Is submitting:", form.formState.isSubmitting);
-                    console.log("Fields:", fields);
-                  }}
-                >
-                  Debug
-                </Button>
-              )}
-              <div className="grid md:grid-cols-2 gap-2">
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="mr-2 h-4 w-4" />
-                      Save
-                    </>
-                  )}
-                </Button>
-                <Button
-                  onClick={() =>
-                    key ? setViewState("view") : closeRowDetails()
-                  }
-                  variant="outline"
-                >
-                  Cancel
-                </Button>
-              </div>
-            </SheetFooter>
-          </FieldGroup>
-        </form>
-      )}
-    </>
+              />
+            ) : columnType.inputType === "textarea" ||
+              columnType.inputType === "json" ? (
+              <Controller
+                control={form.control}
+                name={`cols.${index}.rawValue`}
+                render={({ field: f }) => (
+                  <Textarea
+                    {...f}
+                    id={`row-field-${columnName}`}
+                    disabled={isDisabled}
+                    placeholder={
+                      useAutoIncrement
+                        ? "Auto generated"
+                        : useDefault
+                          ? "Database default"
+                          : setNull
+                            ? "NULL"
+                            : columnType.inputType === "json"
+                              ? "{}"
+                              : ""
+                    }
+                    className="font-mono text-[12px] leading-4"
+                  />
+                )}
+              />
+            ) : (
+              <Controller
+                control={form.control}
+                name={`cols.${index}.rawValue`}
+                render={({ field: f }) => (
+                  <Input
+                    {...f}
+                    id={`row-field-${columnName}`}
+                    type={columnType.inputType === "number" ? "number" : "text"}
+                    step={columnType.inputType === "number" ? "any" : undefined}
+                    disabled={isDisabled}
+                    placeholder={
+                      useAutoIncrement
+                        ? "Auto generated"
+                        : useDefault
+                          ? "Database default"
+                          : setNull
+                            ? "NULL"
+                            : ""
+                    }
+                    className="tabular-nums"
+                  />
+                )}
+              />
+            )}
+
+            {fieldError?.message && (
+              <span className="text-[11px] leading-4 text-destructive">
+                {fieldError.message}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </form>
   );
-};
+}

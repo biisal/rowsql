@@ -228,6 +228,30 @@ type CreateNewTableInput struct {
 	}
 }
 
+type PreviewCreateTableOutput struct {
+	Body struct {
+		Query string `json:"query"`
+	}
+}
+
+func (h DBHandler) PreviewCreateTable(
+	ctx context.Context,
+	input *CreateNewTableInput,
+) (*PreviewCreateTableOutput, error) {
+	req := input.Body
+	query, err := h.service.PreviewCreateTable(req.TableName, req.Inputs)
+	if err != nil {
+		return nil, toHTTPError(err)
+	}
+	return &PreviewCreateTableOutput{
+		Body: struct {
+			Query string `json:"query"`
+		}{
+			Query: query,
+		},
+	}, nil
+}
+
 func (h DBHandler) CreateNewTable(ctx context.Context, input *CreateNewTableInput) (*struct{}, error) {
 	req := input.Body
 	if err := h.service.CreateTable(ctx, req.TableName, req.Inputs); err != nil {

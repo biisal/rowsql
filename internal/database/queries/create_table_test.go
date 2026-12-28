@@ -18,6 +18,7 @@ func column(name, dataType string, mutate func(*models.ColValue)) models.ColValu
 }
 
 func TestCreateTable(t *testing.T) {
+	t.Parallel()
 	autoIncrementKey := func(c *models.ColValue) {
 		c.ColumnType.IsPk = true
 		c.ColumnType.HasAutoIncrement = true
@@ -89,6 +90,7 @@ func TestCreateTable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := newTestBuilder(t, tt.driver).CreateTable("users", tt.columns)
 			if err != nil {
 				t.Fatal(err)
@@ -101,6 +103,7 @@ func TestCreateTable(t *testing.T) {
 }
 
 func TestCreateTableErrors(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		driver  configs.Driver
@@ -157,6 +160,7 @@ func TestCreateTableErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			if _, err := newTestBuilder(t, tt.driver).CreateTable(tt.table, tt.columns); !errors.Is(err, tt.want) {
 				t.Fatalf("error = %v, want %v", err, tt.want)
 			}

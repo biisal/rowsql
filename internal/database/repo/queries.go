@@ -341,8 +341,12 @@ type CreateTableProps struct {
 	Inputs    []models.ColValue `json:"inputs"`
 }
 
+func (q *Queries) PreviewCreateTable(props CreateTableProps) (string, error) {
+	return q.queryBuilder.CreateTable(props.TableName, props.Inputs)
+}
+
 func (q *Queries) CreateTable(ctx context.Context, props CreateTableProps) error {
-	query, err := q.queryBuilder.CreateTable(props.TableName, props.Inputs)
+	query, err := q.PreviewCreateTable(props)
 	if err != nil {
 		return err
 	}

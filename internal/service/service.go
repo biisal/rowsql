@@ -21,6 +21,7 @@ type DBService interface {
 	InsertRow(ctx context.Context, tableName string, form []models.ColValue) error
 	GetRow(ctx context.Context, tableName, key string) ([]models.ColValue, error)
 	UpdateRow(ctx context.Context, tableName, key string, values []models.ColValue) error
+	PreviewCreateTable(tableName string, inputs []models.ColValue) (string, error)
 	CreateTable(ctx context.Context, tableName string, inputs []models.ColValue) error
 	GetRowCount(ctx context.Context, tableName string) (int, error)
 	DeleteRow(ctx context.Context, tableName, key string) error
@@ -47,6 +48,13 @@ func (s *svc) CheckTableExists(ctx context.Context, tableName string) error {
 
 func (s *svc) ListTables(ctx context.Context) ([]models.ListTablesRow, error) {
 	return s.repo.ListTables(ctx)
+}
+
+func (s *svc) PreviewCreateTable(tableName string, inputs []models.ColValue) (string, error) {
+	return s.repo.PreviewCreateTable(repo.CreateTableProps{
+		TableName: tableName,
+		Inputs:    inputs,
+	})
 }
 
 func (s *svc) CreateTable(ctx context.Context, tableName string, inputs []models.ColValue) error {

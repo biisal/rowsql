@@ -106,11 +106,12 @@ func (c *ConfigServiceImpl) load(devMode bool, configPath []string) (Config, err
 	}
 
 	var conn *ConnectionConfig
-	if len(fields.Connections) == 0 {
+	switch {
+	case len(fields.Connections) == 0:
 		return Config{}, apperr.ErrorNoConfigsFound
-	} else if len(fields.Connections) == 1 || devMode {
+	case len(fields.Connections) == 1 || devMode:
 		conn = &fields.Connections[0]
-	} else {
+	default:
 		conn, err = c.prompter.AskConnection(fields.Connections)
 		if err != nil {
 			return Config{}, fmt.Errorf("selecting connection: %w", err)
@@ -155,7 +156,7 @@ func (c *ConfigServiceImpl) GetConfigPath() (string, error) {
 	}
 
 	configDir := filepath.Join(userHome, ".rowsql")
-	if err := os.MkdirAll(configDir, 0o755); err != nil {
+	if err := os.MkdirAll(configDir, 0o750); err != nil {
 		return "", fmt.Errorf("creating config directory: %w", err)
 	}
 

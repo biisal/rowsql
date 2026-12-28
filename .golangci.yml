@@ -6,13 +6,26 @@ run:
 linters:
   default: standard
   enable:
+    - bodyclose
+    - errorlint
+    - gocritic
     - lll
+    - nilerr
+    - noctx
+    - rowserrcheck
   settings:
     lll:
       line-length: 120
       tab-width: 4
   exclusions:
     generated: lax
+    presets:
+      - comments
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - lll
     paths:
       - frontend
       - tmp

@@ -21,7 +21,7 @@ func main() {
 		panic(err)
 	}
 	logger.Info("Creating openapi.json in ./frontend/ ")
-	if err = os.WriteFile("frontend/openapi.json", b, 0o644); err != nil {
+	if err = os.WriteFile("frontend/openapi.json", b, 0o600); err != nil {
 		panic(err)
 	}
 	logger.Info("Done")

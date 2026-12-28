@@ -67,6 +67,7 @@ func columnValue(row models.RowSet, columnName string) any {
 }
 
 func TestUpdateRowChangesNonKeyColumn(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE people (name TEXT NOT NULL, age INTEGER)`,
 		`INSERT INTO people (name, age) VALUES ('old', 30)`,
@@ -92,6 +93,7 @@ func TestUpdateRowChangesNonKeyColumn(t *testing.T) {
 }
 
 func TestDeleteRowWithNullColumn(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE notes (title TEXT, body TEXT)`,
 		`INSERT INTO notes (title, body) VALUES ('first', NULL)`,
@@ -108,6 +110,7 @@ func TestDeleteRowWithNullColumn(t *testing.T) {
 }
 
 func TestDeleteRowInCompositeKeyTableRemovesOnlyThatRow(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE memberships (user_id INTEGER, role_id INTEGER, PRIMARY KEY (user_id, role_id))`,
 		`INSERT INTO memberships VALUES (1, 10), (1, 20), (1, 30)`,
@@ -136,6 +139,7 @@ func TestDeleteRowInCompositeKeyTableRemovesOnlyThatRow(t *testing.T) {
 }
 
 func TestDeleteRowWithKeyFromEarlierSession(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE tags (id INTEGER PRIMARY KEY, label TEXT NOT NULL)`,
 		`INSERT INTO tags (id, label) VALUES (1, 'a'), (2, 'b')`,
@@ -152,6 +156,7 @@ func TestDeleteRowWithKeyFromEarlierSession(t *testing.T) {
 }
 
 func TestDeleteRowTwiceReportsRowNotFound(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE tags (id INTEGER PRIMARY KEY, label TEXT)`,
 		`INSERT INTO tags (id, label) VALUES (1, 'a')`,
@@ -168,6 +173,7 @@ func TestDeleteRowTwiceReportsRowNotFound(t *testing.T) {
 }
 
 func TestUpdateRowCanChangePrimaryKey(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE tags (id INTEGER PRIMARY KEY, label TEXT)`,
 		`INSERT INTO tags (id, label) VALUES (1, 'a')`,
@@ -184,6 +190,7 @@ func TestUpdateRowCanChangePrimaryKey(t *testing.T) {
 }
 
 func TestUpdateRowRejectsUnknownColumn(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE tags (id INTEGER PRIMARY KEY, label TEXT)`,
 		`INSERT INTO tags (id, label) VALUES (1, 'a')`,
@@ -198,6 +205,7 @@ func TestUpdateRowRejectsUnknownColumn(t *testing.T) {
 }
 
 func TestListRowsOrdersByPrimaryKeyAndSupportsDescending(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE tags (id INTEGER PRIMARY KEY, label TEXT)`,
 		`INSERT INTO tags (id, label) VALUES (3, 'c'), (1, 'a'), (2, 'b')`,
@@ -228,6 +236,7 @@ func TestListRowsOrdersByPrimaryKeyAndSupportsDescending(t *testing.T) {
 }
 
 func TestListTablesHidesHistoryAndKeepsOrder(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t,
 		`CREATE TABLE b_table (id INTEGER)`,
 		`CREATE TABLE a_table (id INTEGER)`,
@@ -248,6 +257,7 @@ func TestListTablesHidesHistoryAndKeepsOrder(t *testing.T) {
 }
 
 func TestHistoryRecordsInsertedRows(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t, `CREATE TABLE tags (label TEXT)`)
 	ctx := context.Background()
 
@@ -266,6 +276,7 @@ func TestHistoryRecordsInsertedRows(t *testing.T) {
 }
 
 func TestRunSQLQueryCapsRowsAndRecordsWrites(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t, `CREATE TABLE numbers (value INTEGER)`)
 	ctx := context.Background()
 
@@ -298,6 +309,7 @@ func TestRunSQLQueryCapsRowsAndRecordsWrites(t *testing.T) {
 }
 
 func TestRunSQLQueryRefreshesColumnMetadataAfterAlter(t *testing.T) {
+	t.Parallel()
 	repository := newSQLiteRepo(t, `CREATE TABLE items (name TEXT)`)
 	ctx := context.Background()
 

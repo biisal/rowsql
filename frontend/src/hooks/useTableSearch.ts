@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ListTablesRow } from "@/client/types.gen";
 
-export function filterTablesByName(
+function filterTablesByName(
   tables: ListTablesRow[],
   searchText: string,
 ): ListTablesRow[] {
@@ -23,7 +23,6 @@ export function useTableSearch(tables: ListTablesRow[]) {
   return {
     searchText,
     setSearchText,
-    clearSearch: () => setSearchText(""),
     filteredTables,
     isSearching: searchText.trim() !== "",
   };

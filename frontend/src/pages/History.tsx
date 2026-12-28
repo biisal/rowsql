@@ -1,381 +1,411 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Search } from "lucide-react";
+import { PanelRight, RefreshCw, Search } from "lucide-react";
+import { toast } from "sonner";
 import { listHistoryOptions } from "@/client/@tanstack/react-query.gen";
+import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
+import { CompactPagination, StatusBar } from "@/components/shell/StatusBar";
+import { DockedInspector } from "@/components/shell/DockedInspector";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  formatEventTime,
+  formatFullTimestamp,
+  groupEventsByDay,
+} from "@/lib/history";
+import { parsePositivePage } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-type ActionKind = "create" | "insert" | "update" | "delete" | "sql" | "other";
-type Scope = "all" | "tables" | "rows" | "sql";
-
-interface HistoryEvent {
-  id: number;
-  message: string;
-  time: string;
-  kind: ActionKind;
-  tableName: string | null;
-  sqlText: string | null;
-}
-
-interface ActionStyle {
-  label: string;
-  className: string;
-}
-
-const ALL_TABLES = "__all_tables__";
-
-const actionStyles: Record<ActionKind, ActionStyle> = {
-  create: {
-    label: "Create",
-    className: "bg-green-500/10 text-green-400 border-green-500/20",
-  },
-  insert: {
-    label: "Insert",
-    className: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  },
-  update: {
-    label: "Update",
-    className: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  },
-  delete: {
-    label: "Delete",
-    className: "bg-red-500/10 text-red-400 border-red-500/20",
-  },
-  sql: {
-    label: "SQL",
-    className: "bg-muted text-muted-foreground border-border",
-  },
-  other: {
-    label: "Action",
-    className: "bg-muted text-muted-foreground border-border",
-  },
-};
-
-const scopeTabs: { value: Scope; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "tables", label: "Tables" },
-  { value: "rows", label: "Rows" },
-  { value: "sql", label: "SQL" },
-];
-
-const tableNamePattern = /'([^']+)'/;
-const sqlPrefix = "Ran SQL: ";
-
-function parseEvent(item: {
-  id: number;
-  message: string;
-  time: string;
-}): HistoryEvent {
-  const lowerMessage = item.message.toLowerCase();
-  const tableName = item.message.match(tableNamePattern)?.[1] ?? null;
-  const base = { ...item, tableName, sqlText: null };
-
-  if (item.message.startsWith(sqlPrefix)) {
-    return {
-      ...base,
-      kind: "sql",
-      sqlText: item.message.slice(sqlPrefix.length),
-    };
-  }
-  if (lowerMessage.startsWith("created table")) {
-    return { ...base, kind: "create" };
-  }
-  if (lowerMessage.startsWith("dropped table")) {
-    return { ...base, kind: "delete" };
-  }
-  if (lowerMessage.startsWith("inserted")) {
-    return { ...base, kind: "insert" };
-  }
-  if (lowerMessage.startsWith("updated")) {
-    return { ...base, kind: "update" };
-  }
-  if (lowerMessage.startsWith("deleted")) {
-    return { ...base, kind: "delete" };
-  }
-  return { ...base, kind: "other" };
-}
-
-function matchesScope(event: HistoryEvent, scope: Scope) {
-  switch (scope) {
-    case "all":
-      return true;
-    case "sql":
-      return event.kind === "sql";
-    case "rows":
-      return (
-        event.kind !== "sql" && event.message.toLowerCase().includes(" row ")
-      );
-    case "tables":
-      return (
-        event.kind !== "sql" && event.message.toLowerCase().includes(" table ")
-      );
-  }
-}
-
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function dayLabel(date: Date) {
-  const dayDifference = Math.round(
-    (startOfDay(new Date()).getTime() - startOfDay(date).getTime()) / 86400000,
-  );
-  if (dayDifference === 0) return "Today";
-  if (dayDifference === 1) return "Yesterday";
-  return date.toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-function relativeTime(timeString: string) {
-  const elapsedMs = Date.now() - new Date(timeString).getTime();
-  const minutes = Math.floor(elapsedMs / 60000);
-  const hours = Math.floor(elapsedMs / 3600000);
-  const days = Math.floor(elapsedMs / 86400000);
-
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  if (hours < 24) return `${hours} hr ago`;
-  if (days < 7) return `${days} day${days > 1 ? "s" : ""} ago`;
-  return new Date(timeString).toLocaleDateString();
-}
-
-function groupByDay(events: HistoryEvent[]) {
-  const groups: { label: string; events: HistoryEvent[] }[] = [];
-  for (const event of events) {
-    const label = dayLabel(new Date(event.time));
-    const lastGroup = groups[groups.length - 1];
-    if (lastGroup && lastGroup.label === label) {
-      lastGroup.events.push(event);
-    } else {
-      groups.push({ label, events: [event] });
-    }
-  }
-  return groups;
-}
-
-function EventDescription({ event }: { event: HistoryEvent }) {
-  if (event.kind === "sql") {
-    return (
-      <div className="min-w-0 flex-1">
-        <p className="text-sm">Ran a SQL query</p>
-        <code className="block truncate font-mono text-[12.5px] text-muted-foreground">
-          {event.sqlText}
-        </code>
-      </div>
-    );
-  }
-
-  if (!event.tableName) {
-    return <p className="min-w-0 flex-1 text-sm">{event.message}</p>;
-  }
-
-  const [beforeTable, afterTable] = event.message.split(`'${event.tableName}'`);
-  return (
-    <p className="min-w-0 flex-1 break-words text-sm">
-      {beforeTable}
-      <code className="rounded border border-border bg-muted/40 px-1.5 py-px font-mono text-[12.5px]">
-        {event.tableName}
-      </code>
-      {afterTable}
-    </p>
-  );
-}
-
-function EventRow({ event }: { event: HistoryEvent }) {
-  const style = actionStyles[event.kind];
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/50 px-4 py-3.5 last:border-b-0">
-      <div className="w-[76px] shrink-0">
-        <span
-          className={cn(
-            "inline-flex h-[22px] items-center rounded border px-2 text-xs font-medium",
-            style.className,
-          )}
-        >
-          {style.label}
-        </span>
-      </div>
-      <EventDescription event={event} />
-      <div className="flex shrink-0 items-center gap-3">
-        <span className="text-[13px] text-muted-foreground">
-          {relativeTime(event.time)}
-        </span>
-        <span className="min-w-6 text-right font-mono text-xs text-muted-foreground/70">
-          #{event.id}
-        </span>
-      </div>
-    </div>
-  );
-}
 
 export function History() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const currentPage = parseInt(searchParams.get("page") || "1");
 
+  const currentPage = parsePositivePage(searchParams.get("page"));
   const [searchText, setSearchText] = useState("");
-  const [scope, setScope] = useState<Scope>("all");
-  const [selectedTable, setSelectedTable] = useState(ALL_TABLES);
-
-  const {
-    data: history,
-    isLoading,
-    error: queryError,
-  } = useQuery(listHistoryOptions({ query: { page: currentPage } }));
-
-  const events = useMemo(() => (history ?? []).map(parseEvent), [history]);
-
-  const tableNames = useMemo(
-    () =>
-      Array.from(
-        new Set(events.map((event) => event.tableName).filter(Boolean)),
-      ).sort() as string[],
-    [events],
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [inspectorOpen, setInspectorOpen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
   );
 
-  const visibleEvents = useMemo(() => {
-    const query = searchText.trim().toLowerCase();
-    return events.filter((event) => {
-      if (!matchesScope(event, scope)) return false;
-      if (selectedTable !== ALL_TABLES && event.tableName !== selectedTable) {
-        return false;
-      }
-      return !query || event.message.toLowerCase().includes(query);
-    });
-  }, [events, scope, selectedTable, searchText]);
+  const {
+    data: rawHistory,
+    isLoading,
+    isFetching,
+    error: queryError,
+    refetch,
+  } = useQuery(listHistoryOptions({ query: { page: currentPage } }));
 
-  const dayGroups = useMemo(() => groupByDay(visibleEvents), [visibleEvents]);
+  const events = useMemo(
+    () => (Array.isArray(rawHistory) ? rawHistory : []),
+    [rawHistory],
+  );
+
+  const filteredEvents = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return events;
+    return events.filter(
+      (event) =>
+        event.message.toLowerCase().includes(q) || String(event.id).includes(q),
+    );
+  }, [events, searchText]);
+
+  const dayGroups = useMemo(
+    () => groupEventsByDay(filteredEvents),
+    [filteredEvents],
+  );
+
+  const selectedEvent = useMemo(() => {
+    if (selectedId !== null) {
+      const match = filteredEvents.find((event) => event.id === selectedId);
+      if (match) return match;
+    }
+    return filteredEvents[0] ?? null;
+  }, [filteredEvents, selectedId]);
 
   const goToPage = (page: number) => {
-    if (page < 1) return;
-    setSearchParams({ page: page.toString() });
+    const safePage = Math.max(1, page);
+    setSearchParams({ page: String(safePage) });
   };
 
-  const hasNextPage = events.length > 0;
-  const hasPreviousPage = currentPage > 1;
+  useKeyboardShortcuts([
+    {
+      key: "i",
+      mod: true,
+      allowInEditable: true,
+      handler: (event) => {
+        event.preventDefault();
+        setInspectorOpen((prev) => !prev);
+      },
+    },
+    {
+      key: "r",
+      handler: () => {
+        void refetch();
+      },
+    },
+    {
+      key: "Escape",
+      handler: () => {
+        if (inspectorOpen) setInspectorOpen(false);
+      },
+    },
+  ]);
+
+  const copyMessage = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Copied to clipboard");
+    } catch {
+      toast.error("Failed to copy");
+    }
+  };
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-[1040px] flex-col gap-5 px-6 pb-12 pt-8">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[22px] font-semibold tracking-tight">History</h1>
-          <p className="text-sm text-muted-foreground">
-            Every change made to this database, newest first.
-          </p>
-        </div>
+    <div className="flex h-full w-full overflow-hidden">
+      <div className="@container/workspace flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <WorkspaceToolbar
+          left={
+            <>
+              <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
+                History
+              </h1>
+              <span className="hidden text-[12px] leading-4 text-ink-3 tabular-nums @[520px]/workspace:inline">
+                {filteredEvents.length} events
+              </span>
+            </>
+          }
+          right={
+            <>
+              <div className="relative hidden items-center @[640px]/workspace:flex">
+                <Search
+                  className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+                  strokeWidth={1.5}
+                />
+                <Input
+                  type="search"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                  placeholder="Filter page"
+                  aria-label="Filter history page"
+                  className="w-[160px] pl-7"
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => void refetch()}
+                title="Refresh (R)"
+                aria-label="Refresh history"
+              >
+                <RefreshCw
+                  className={
+                    isFetching ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
+                  }
+                  strokeWidth={1.5}
+                />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setInspectorOpen((prev) => !prev)}
+                data-active={inspectorOpen}
+                title="Toggle inspector (Cmd+I)"
+                aria-label="Toggle inspector"
+              >
+                <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </Button>
+            </>
+          }
+        />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <label className="relative min-w-60 flex-1">
-            <span className="sr-only">Search history</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-[15px] w-[15px] -translate-y-1/2 text-muted-foreground" />
-            <input
+        <div className="flex h-9 shrink-0 items-center border-b border-line bg-bar px-3 @[640px]/workspace:hidden">
+          <div className="relative flex w-full items-center">
+            <Search
+              className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+              strokeWidth={1.5}
+            />
+            <Input
+              type="search"
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
-              placeholder="Search by table or SQL"
-              className="h-9 w-full rounded-md border border-border bg-background pl-[34px] pr-3 text-[13.5px] outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring"
+              placeholder="Filter page"
+              aria-label="Filter history page"
+              className="pl-7"
             />
-          </label>
-
-          <div className="flex gap-0.5 rounded-md border border-border bg-background p-[3px]">
-            {scopeTabs.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => setScope(tab.value)}
-                className={cn(
-                  "h-[22px] rounded px-3 text-[13px] font-medium leading-none transition-colors",
-                  scope === tab.value
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
           </div>
-
-          <Select value={selectedTable} onValueChange={setSelectedTable}>
-            <SelectTrigger className="h-9 w-[155px] text-[13.5px]">
-              <SelectValue placeholder="All tables" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_TABLES}>All tables</SelectItem>
-              {tableNames.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
 
-        <section className="overflow-hidden rounded-lg border border-border bg-card/40">
-          {isLoading ? (
-            <div className="flex h-48 items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            </div>
-          ) : queryError ? (
-            <p className="p-6 text-sm text-destructive">
-              {queryError.detail || "Failed to fetch history"}
-            </p>
-          ) : dayGroups.length === 0 ? (
-            <p className="p-10 text-center text-sm text-muted-foreground">
-              No history matches your filters on this page.
-            </p>
-          ) : (
-            dayGroups.map((group) => (
-              <div key={group.label}>
-                <div className="flex items-center justify-between border-b border-border bg-muted/20 px-4 py-2.5">
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {group.label}
-                  </span>
-                  <span className="text-xs text-muted-foreground/80">
-                    {group.events.length} event
-                    {group.events.length === 1 ? "" : "s"}
-                  </span>
-                </div>
-                {group.events.map((event) => (
-                  <EventRow key={event.id} event={event} />
-                ))}
-              </div>
-            ))
-          )}
+        <div className="macos-table-pad">
+          <div className="macos-table-frame macos-zebra">
+            <table className="w-full min-w-[440px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
+              <thead>
+                <tr>
+                  <th className="sticky top-0 z-[4] h-8 w-[72px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] leading-4 font-semibold text-ink-2">
+                    Time
+                  </th>
+                  <th className="sticky top-0 z-[4] h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] leading-4 font-semibold text-ink-2">
+                    Message
+                  </th>
+                  <th className="sticky top-0 z-[4] h-8 w-[64px] border-b border-line-subtle bg-head px-3 text-right text-[12px] leading-4 font-semibold text-ink-2">
+                    ID
+                  </th>
+                </tr>
+              </thead>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-            <span className="text-[12.5px] text-muted-foreground">
-              Page {currentPage}
+              <tbody>
+                {isLoading ? (
+                  <>
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="sticky top-8 z-[3] h-8 border-b border-line bg-head px-3"
+                      >
+                        <Skeleton className="h-3 w-20" />
+                      </td>
+                    </tr>
+                    {Array.from({ length: 8 }).map((_, index) => (
+                      <tr
+                        key={index}
+                        className={cn(
+                          "h-8",
+                          index % 2 === 0
+                            ? "[&>td]:bg-canvas"
+                            : "[&>td]:bg-zebra",
+                        )}
+                      >
+                        <td className="h-8 px-3">
+                          <Skeleton className="h-3 w-10" />
+                        </td>
+                        <td className="h-8 px-3">
+                          <Skeleton
+                            className={cn(
+                              "h-3",
+                              ["w-3/4", "w-2/3", "w-4/5", "w-1/2"][index % 4],
+                            )}
+                          />
+                        </td>
+                        <td className="h-8 px-3 text-right">
+                          <Skeleton className="ml-auto h-3 w-7" />
+                        </td>
+                      </tr>
+                    ))}
+                  </>
+                ) : queryError ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="bg-canvas px-3 py-8 text-center text-[12px] text-destructive"
+                    >
+                      {queryError.detail || "Failed to load history."}
+                    </td>
+                  </tr>
+                ) : dayGroups.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="bg-canvas px-3 py-10 text-center text-[12px] text-ink-3"
+                    >
+                      <div className="flex flex-col items-center gap-2">
+                        <span>No history events on this page.</span>
+                        {currentPage > 1 && events.length === 0 && (
+                          <Button
+                            variant="secondary"
+                            onClick={() => goToPage(currentPage - 1)}
+                          >
+                            Back to Page {currentPage - 1}
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  dayGroups.map((group, groupIndex) => (
+                    <Fragment key={group.label}>
+                      <tr>
+                        <td
+                          colSpan={3}
+                          className={cn(
+                            "sticky top-8 z-[3] h-8 border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2",
+                            groupIndex > 0 && "border-t border-t-line",
+                          )}
+                        >
+                          {group.label}
+                        </td>
+                      </tr>
+                      {group.events.map((event, rowIndex) => {
+                        const isSelected = selectedEvent?.id === event.id;
+
+                        return (
+                          <tr
+                            key={event.id}
+                            onClick={() => {
+                              setSelectedId(event.id);
+                              setInspectorOpen(true);
+                            }}
+                            className={cn(
+                              "h-8 cursor-pointer",
+                              isSelected
+                                ? "[&>td]:bg-row-selected [&>td]:text-row-selected-fg"
+                                : rowIndex % 2 === 0
+                                  ? "[&>td]:bg-canvas hover:[&>td]:bg-hover"
+                                  : "[&>td]:bg-zebra hover:[&>td]:bg-hover",
+                            )}
+                          >
+                            <td
+                              title={formatFullTimestamp(event.time)}
+                              className={cn(
+                                "h-8 px-3 text-[12px] leading-4 tabular-nums",
+                                isSelected
+                                  ? "text-row-selected-muted"
+                                  : "text-ink-3",
+                              )}
+                            >
+                              {formatEventTime(event.time)}
+                            </td>
+                            <td
+                              className={cn(
+                                "h-8 truncate px-3 text-[13px] leading-4",
+                                isSelected
+                                  ? "text-row-selected-fg"
+                                  : "text-ink",
+                              )}
+                            >
+                              {event.message}
+                            </td>
+                            <td
+                              className={cn(
+                                "h-8 px-3 text-right text-[12px] leading-4 tabular-nums",
+                                isSelected
+                                  ? "text-row-selected-muted"
+                                  : "text-ink-3",
+                              )}
+                            >
+                              #{event.id}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </Fragment>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <StatusBar
+          left={
+            <span>
+              Page {currentPage} · {filteredEvents.length} of {events.length}{" "}
+              events shown
             </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!hasPreviousPage}
-                onClick={() => goToPage(currentPage - 1)}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!hasNextPage}
-                onClick={() => goToPage(currentPage + 1)}
-              >
-                Next
-              </Button>
+          }
+          right={
+            <CompactPagination
+              page={currentPage}
+              hasPrevious={currentPage > 1}
+              hasNext={events.length > 0}
+              onPageChange={goToPage}
+            />
+          }
+        />
+      </div>
+
+      <DockedInspector
+        open={inspectorOpen}
+        onClose={() => setInspectorOpen(false)}
+        title={selectedEvent ? `Event #${selectedEvent.id}` : "Event"}
+        footer={
+          selectedEvent ? (
+            <Button
+              variant="secondary"
+              onClick={() => void copyMessage(selectedEvent.message)}
+            >
+              Copy Message
+            </Button>
+          ) : (
+            <span className="text-[12px] text-ink-3">Select an event</span>
+          )
+        }
+      >
+        {selectedEvent ? (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <div className="flex min-h-5 items-baseline gap-3">
+                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                  Event ID
+                </span>
+                <span className="flex-1 text-[12px] text-ink tabular-nums">
+                  #{selectedEvent.id}
+                </span>
+              </div>
+              <div className="flex min-h-5 items-baseline gap-3">
+                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                  Timestamp
+                </span>
+                <span className="flex-1 text-[12px] text-ink tabular-nums">
+                  {formatFullTimestamp(selectedEvent.time)}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <span className="text-[12px] font-medium text-ink-2">
+                Message
+              </span>
+              <div className="rounded-[6px] bg-field p-2.5 text-[13px] leading-5 break-words whitespace-pre-wrap text-ink">
+                {selectedEvent.message}
+              </div>
             </div>
           </div>
-        </section>
-      </div>
+        ) : (
+          <div className="py-8 text-center text-[12px] text-ink-3">
+            Select a history event to inspect its details.
+          </div>
+        )}
+      </DockedInspector>
     </div>
   );
 }

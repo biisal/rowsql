@@ -8,6 +8,7 @@ import (
 )
 
 func TestEncodeDecodeRoundTrip(t *testing.T) {
+	t.Parallel()
 	original := Key{
 		Kind:    KindPrimary,
 		Columns: []string{"user_id", "note"},
@@ -34,6 +35,7 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 }
 
 func TestDecodeRejectsInvalidKeys(t *testing.T) {
+	t.Parallel()
 	validJSON := func(key Key) string {
 		encoded, _ := key.Encode()
 		return encoded
@@ -53,6 +55,7 @@ func TestDecodeRejectsInvalidKeys(t *testing.T) {
 }
 
 func TestNormalizeValue(t *testing.T) {
+	t.Parallel()
 	moment := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
 	if got := NormalizeValue([]byte("abc")); got != "abc" {
 		t.Errorf("bytes: %v", got)

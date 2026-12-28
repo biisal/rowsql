@@ -1,137 +1,213 @@
 import {
   createContext,
-  type ReactNode,
-  useState,
   useContext,
-  type Dispatch,
-  type SetStateAction,
+  useMemo,
+  useState,
+  type ReactNode,
 } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import type { ErrorModel, ListRowsResponse, RowSet } from "@/client";
 import {
   deleteRowMutation,
+  listHistoryQueryKey,
+  listRecentHistoryQueryKey,
   listRowsOptions,
   listRowsQueryKey,
 } from "@/client/@tanstack/react-query.gen";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { useSearchParams } from "react-router-dom";
+import { parsePositivePage } from "@/lib/format";
 
-type SheetData = { row: RowSet; tableName: string };
+export type InspectorMode = "closed" | "view" | "edit" | "insert";
 
-interface RowContextType {
-  viewState: ViewState;
-  setViewState: Dispatch<SetStateAction<ViewState>>;
-  rowDetailsSheetData: SheetData | null;
-  rowDetailsSheetOpen: boolean;
-  setRowDetailsSheetOpen: Dispatch<SetStateAction<boolean>>;
-  globalFilter: string;
-  setGlobalFilter: Dispatch<SetStateAction<string>>;
+interface RowContextValue {
   tableName: string;
-  isLoading: boolean;
-  deleteRow: (key: string) => void;
   data?: ListRowsResponse;
-  page: number;
+  rows: RowSet[];
+  isLoading: boolean;
+  isFetching: boolean;
   rowFetchError: ErrorModel | null;
-  openRowDetails: (row?: RowSet, mode?: ViewState) => void;
-  closeRowDetails: () => void;
+  page: number;
+  sortCol: string | null;
+  sortDir: "ASC" | "DESC" | null;
+  selectedRow: RowSet | null;
+  selectedRowKey: string | null;
+  selectedIndex: number;
+  inspectorMode: InspectorMode;
+  setInspectorMode: (mode: InspectorMode) => void;
+  openRowView: (row: RowSet) => void;
+  openRowEdit: (row: RowSet) => void;
+  openRowInsert: () => void;
+  closeInspector: () => void;
+  toggleInspector: () => void;
+  selectPrevRow: () => void;
+  selectNextRow: () => void;
+  deleteRow: (key: string) => void;
+  isDeleting: boolean;
+  refetchRows: () => void;
 }
 
-type ViewState = "view" | "edit";
+const RowContext = createContext<RowContextValue | null>(null);
 
-const RowContext = createContext<RowContextType | null>(null);
-interface RowProviderProps {
+export function RowProvider({
+  children,
+  tableName,
+}: {
   children: ReactNode;
-  page?: number;
   tableName: string;
-}
-export const RowProvider = ({ children, tableName }: RowProviderProps) => {
-  const [rowDetailsSheetData, setRowDetailsSheetData] =
-    useState<SheetData | null>(null);
-  const [rowDetailsSheetOpen, setRowDetailsSheetOpen] = useState(false);
-  const [viewState, setViewState] = useState<ViewState>("view");
-  const [globalFilter, setGlobalFilter] = useState("");
-
+}) {
   const [searchParams] = useSearchParams();
-  const page = parseInt(searchParams.get("page") || "1");
-  const col = searchParams.get("col");
-  const order = searchParams.get("order")?.toUpperCase() as "ASC" | "DESC";
+  const page = parsePositivePage(searchParams.get("page"));
+  const sortCol = searchParams.get("col");
+  const rawOrder = searchParams.get("order")?.toUpperCase();
+  const sortDir: "ASC" | "DESC" | null =
+    rawOrder === "ASC" || rawOrder === "DESC" ? rawOrder : null;
+
+  const [selectedRowKey, setSelectedRowKey] = useState<string | null>(null);
+  const [inspectorMode, setInspectorMode] = useState<InspectorMode>("closed");
 
   const queryClient = useQueryClient();
-
-  const openRowDetails = (row?: RowSet, mode: ViewState = "view") => {
-    setViewState(mode);
-    setRowDetailsSheetData(row ? { row, tableName } : null);
-    setRowDetailsSheetOpen(true);
-  };
-
-  const closeRowDetails = () => {
-    setRowDetailsSheetOpen(false);
-    // Reset after animation if needed, but for now simple reset
-    setViewState("view");
-    setRowDetailsSheetData(null);
-  };
-
-  const deleteMutation = useMutation({
-    ...deleteRowMutation(),
-    onSuccess: () => {
-      toast.success("Row deleted successfully");
-      queryClient.invalidateQueries({
-        queryKey: listRowsQueryKey({ path: { tableName: tableName! } }),
-      });
-      closeRowDetails();
-    },
-  });
-
-  const deleteRow = async (key: string) => {
-    await deleteMutation.mutateAsync({
-      path: { tableName: tableName!, key },
-    });
-  };
 
   const {
     data,
     isLoading,
+    isFetching,
     error: rowFetchError,
+    refetch,
   } = useQuery(
     listRowsOptions({
-      path: { tableName: tableName! },
+      path: { tableName },
       query: {
         page,
-        column: col || undefined,
-        order: order || undefined,
+        column: sortCol || undefined,
+        order: sortDir || undefined,
       },
     }),
   );
-  return (
-    <RowContext.Provider
-      value={{
-        viewState,
-        setViewState,
-        rowDetailsSheetData,
-        rowDetailsSheetOpen,
-        globalFilter,
-        setGlobalFilter,
-        setRowDetailsSheetOpen,
-        tableName,
-        isLoading,
-        deleteRow,
-        data,
-        rowFetchError,
-        page,
-        openRowDetails,
-        closeRowDetails,
-      }}
-    >
-      {children}
-    </RowContext.Provider>
+
+  const rows = useMemo(
+    () => (Array.isArray(data?.rows) ? data.rows : []),
+    [data],
   );
-};
+
+  const selectedIndex = useMemo(() => {
+    if (!selectedRowKey) return -1;
+    return rows.findIndex((row) => row.key === selectedRowKey);
+  }, [rows, selectedRowKey]);
+
+  const selectedRow = selectedIndex >= 0 ? rows[selectedIndex] : null;
+
+  const openRowView = (row: RowSet) => {
+    setSelectedRowKey(row.key);
+    setInspectorMode("view");
+  };
+
+  const openRowEdit = (row: RowSet) => {
+    setSelectedRowKey(row.key);
+    setInspectorMode("edit");
+  };
+
+  const openRowInsert = () => {
+    setInspectorMode("insert");
+  };
+
+  const closeInspector = () => {
+    setInspectorMode("closed");
+  };
+
+  const toggleInspector = () => {
+    if (inspectorMode !== "closed") {
+      setInspectorMode("closed");
+      return;
+    }
+    if (selectedRow) {
+      setInspectorMode("view");
+      return;
+    }
+    if (rows[0]) {
+      setSelectedRowKey(rows[0].key);
+      setInspectorMode("view");
+      return;
+    }
+    setInspectorMode("insert");
+  };
+
+  const selectPrevRow = () => {
+    if (rows.length === 0) return;
+    const nextIdx = selectedIndex > 0 ? selectedIndex - 1 : 0;
+    setSelectedRowKey(rows[nextIdx].key);
+    if (inspectorMode === "edit") setInspectorMode("view");
+  };
+
+  const selectNextRow = () => {
+    if (rows.length === 0) return;
+    const nextIdx =
+      selectedIndex >= 0 ? Math.min(selectedIndex + 1, rows.length - 1) : 0;
+    setSelectedRowKey(rows[nextIdx].key);
+    if (inspectorMode === "edit") setInspectorMode("view");
+  };
+
+  const deleteMutation = useMutation({
+    ...deleteRowMutation(),
+    onSuccess: async () => {
+      toast.success("Row deleted");
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: listRowsQueryKey({ path: { tableName } }),
+        }),
+        queryClient.invalidateQueries({ queryKey: listHistoryQueryKey() }),
+        queryClient.invalidateQueries({
+          queryKey: listRecentHistoryQueryKey(),
+        }),
+      ]);
+      setSelectedRowKey(null);
+      setInspectorMode("closed");
+    },
+  });
+
+  const deleteRow = (key: string) => {
+    deleteMutation.mutate({
+      path: { tableName, key },
+    });
+  };
+
+  const refetchRows = () => {
+    void refetch();
+  };
+
+  const value: RowContextValue = {
+    tableName,
+    data,
+    rows,
+    isLoading,
+    isFetching,
+    rowFetchError: rowFetchError ?? null,
+    page,
+    sortCol,
+    sortDir,
+    selectedRow,
+    selectedRowKey,
+    selectedIndex,
+    inspectorMode,
+    setInspectorMode,
+    openRowView,
+    openRowEdit,
+    openRowInsert,
+    closeInspector,
+    toggleInspector,
+    selectPrevRow,
+    selectNextRow,
+    deleteRow,
+    isDeleting: deleteMutation.isPending,
+    refetchRows,
+  };
+
+  return <RowContext.Provider value={value}>{children}</RowContext.Provider>;
+}
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useRowContext() {
-  const context = useContext(RowContext);
-  if (!context) {
-    throw new Error("useRowContext must be used within a RowProvider");
-  }
-  return context;
+  const ctx = useContext(RowContext);
+  if (!ctx) throw new Error("useRowContext must be used within RowProvider");
+  return ctx;
 }

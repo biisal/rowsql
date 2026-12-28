@@ -6,6 +6,7 @@ import (
 )
 
 func TestHasNextPage(t *testing.T) {
+	t.Parallel()
 	service := &svc{limit: 10}
 	tests := []struct {
 		totalRows int
@@ -27,6 +28,7 @@ func TestHasNextPage(t *testing.T) {
 }
 
 func TestTotalPages(t *testing.T) {
+	t.Parallel()
 	service := &svc{limit: 10}
 	tests := map[int]int{0: 0, 1: 1, 10: 1, 11: 2, 20: 2, 21: 3}
 	for totalRows, want := range tests {
