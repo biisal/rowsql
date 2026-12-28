@@ -63,7 +63,7 @@ func TestRequireLocalAccess(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			request := httptest.NewRequest(http.MethodGet, tt.path, nil)
+			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.path, nil)
 			request.Host = tt.host
 			if tt.authHeader != "" {
 				request.Header.Set("Authorization", tt.authHeader)
@@ -81,7 +81,7 @@ func TestRequireLocalAccessWithoutTokenAllowsApi(t *testing.T) {
 	okHandler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	guarded := RequireLocalAccess("")(okHandler)
 
-	request := httptest.NewRequest(http.MethodGet, "/api/v1/tables", nil)
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/tables", nil)
 	request.Host = "localhost:3000"
 	recorder := httptest.NewRecorder()
 	guarded.ServeHTTP(recorder, request)

@@ -21,6 +21,7 @@ func isWSL() bool {
 	return false
 }
 
+//nolint:noctx // detached browser launch
 func openBrowser(url string) {
 	// If BROWSER environment variable is set, try that first
 	if b := os.Getenv("BROWSER"); b != "" {

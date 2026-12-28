@@ -1,13 +1,16 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"net"
 )
 
 func listen(host string, port int) (net.Listener, string, error) {
+	var lc net.ListenConfig
+	ctx := context.Background()
 	if port == 0 {
-		ln, err := net.Listen("tcp", net.JoinHostPort(host, "0"))
+		ln, err := lc.Listen(ctx, "tcp", net.JoinHostPort(host, "0"))
 		if err != nil {
 			return nil, "", err
 		}
@@ -15,12 +18,12 @@ func listen(host string, port int) (net.Listener, string, error) {
 	}
 	for p := port; p < port+100; p++ {
 		addr := net.JoinHostPort(host, fmt.Sprint(p))
-		if ln, err := net.Listen("tcp", addr); err == nil {
+		if ln, err := lc.Listen(ctx, "tcp", addr); err == nil {
 			return ln, addr, nil
 		}
 	}
 	// Fallback to any free port assigned by the OS if port range is busy
-	if ln, err := net.Listen("tcp", net.JoinHostPort(host, "0")); err == nil {
+	if ln, err := lc.Listen(ctx, "tcp", net.JoinHostPort(host, "0")); err == nil {
 		return ln, ln.Addr().String(), nil
 	}
 	return nil, "", fmt.Errorf("no free port available starting from %d", port)

@@ -13,11 +13,11 @@ import (
 
 func createTestConfigFile(t testing.TB, configPath string, testJSON string) {
 	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(configPath), 0o750); err != nil {
 		t.Fatalf("Failed to create temp config directory: %v", err)
 	}
 
-	if err := os.WriteFile(configPath, []byte(testJSON), 0o644); err != nil {
+	if err := os.WriteFile(configPath, []byte(testJSON), 0o600); err != nil {
 		t.Fatalf("Failed to write temp config file: %v", err)
 	}
 }

@@ -76,7 +76,7 @@ func openLogFile(logFilePath string) (*os.File, error) {
 	if _, scanErr := fmt.Scanln(&response); scanErr != nil || (response != "y" && response != "Y") {
 		return nil, fmt.Errorf("log file creation aborted")
 	}
-	if err := os.MkdirAll(filepath.Dir(logFilePath), os.ModePerm); err != nil {
+	if err := os.MkdirAll(filepath.Dir(logFilePath), 0o750); err != nil {
 		return nil, fmt.Errorf("failed to create log directory: %w", err)
 	}
 	logFile, err = os.OpenFile(logFilePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, logFilePermission)

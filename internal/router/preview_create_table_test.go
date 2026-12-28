@@ -164,7 +164,12 @@ func TestPreviewCreateTable(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			req := httptest.NewRequest(http.MethodPost, "/api/v1/tables/form/new/preview", bytes.NewReader(payload))
+			req := httptest.NewRequestWithContext(
+				t.Context(),
+				http.MethodPost,
+				"/api/v1/tables/form/new/preview",
+				bytes.NewReader(payload),
+			)
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
 			mux.ServeHTTP(rec, req)
