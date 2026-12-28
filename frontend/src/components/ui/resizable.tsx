@@ -23,12 +23,9 @@ function ResizablePanel({ ...props }: ResizablePrimitive.PanelProps) {
 }
 
 function ResizableHandle({
-  withHandle,
   className,
   ...props
-}: ResizablePrimitive.SeparatorProps & {
-  withHandle?: boolean;
-}) {
+}: ResizablePrimitive.SeparatorProps) {
   return (
     <ResizablePrimitive.Separator
       data-slot="resizable-handle"
@@ -40,11 +37,7 @@ function ResizableHandle({
         className,
       )}
       {...props}
-    >
-      {withHandle && (
-        <div className="z-10 rounded-full bg-zinc-600 aria-[orientation=horizontal]:h-[3px] aria-[orientation=horizontal]:w-8 [aria-orientation=vertical]&:h-8 [aria-orientation=vertical]&:w-[3px] h-[3px] w-8" />
-      )}
-    </ResizablePrimitive.Separator>
+    />
   );
 }
 

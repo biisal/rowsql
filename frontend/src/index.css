@@ -1,177 +1,414 @@
-@import url("https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,538;1,538&family=Playwrite+HU:wght@100..400&family=Source+Sans+3:ital,wght@0,200..900;1,200..900&family=Stack+Sans+Notch:wght@332&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-
-  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-
   --color-border: var(--border);
-  --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-
   --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-body: "Source Sans 3", sans-serif;
-  --font-playwrite: "Playwrite HU", cursive;
+  /* Graphite surfaces */
+  --color-canvas: var(--bg-canvas);
+  --color-bar: var(--bg-bar);
+  --color-head: var(--bg-head);
+  --color-zebra: var(--bg-zebra);
+  --color-elevated: var(--bg-elevated);
+  --color-field: var(--bg-input);
+  --color-field-focus: var(--bg-input-focus);
+  --color-skeleton: var(--bg-skeleton);
+  --color-hover: var(--bg-hover);
+  --color-logo: var(--logo-bg);
+
+  /* Graphite ink */
+  --color-ink: var(--text-1);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+
+  /* Graphite borders / dividers */
+  --color-line: var(--border-color);
+  --color-line-subtle: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+
+  /* Graphite selection & sidebar */
+  --color-sidebar-active-icon: var(--sb-active-icon);
+  --color-row-selected: var(--row-sel-bg);
+  --color-row-selected-fg: var(--row-sel-fg);
+  --color-row-selected-muted: var(--row-sel-muted);
+
+  /* Graphite controls & shadows */
+  --color-primary-hover: var(--primary-hover);
+  --color-btn2: var(--btn2-bg);
+  --color-btn2-hover: var(--btn2-hover);
+  --color-btn2-border: var(--btn2-border);
+  --shadow-btn2: var(--btn2-shadow);
+  --color-seg-track: var(--seg-track);
+  --color-seg-thumb: var(--seg-thumb);
+  --shadow-seg: var(--seg-shadow);
+
+  /* Graphite status & focus */
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-focus: var(--focus-ring);
+
+  /* Graphite SQL syntax */
+  --color-sql: var(--sql-bg);
+  --color-sql-gutter: var(--sql-gutter-fg);
+  --color-sql-kw: var(--sql-kw);
+  --color-sql-str: var(--sql-str);
+  --color-sql-num: var(--sql-num);
+  --color-sql-comment: var(--sql-comment);
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI",
+    system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
 }
 
-/* Default Theme (Purple - Dark) */
+/* Graphite Light (macOS AppKit monochrome) */
 :root {
-  --radius: 0.625rem;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI",
+    system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
+    monospace;
 
-  /* Purple Theme */
-  --background: #0e0e0e;
-  --foreground: #ffffff;
+  --bg-sidebar: #f4f4f4;
+  --bg-canvas: #ffffff;
+  --bg-bar: #f9f9f9;
+  --bg-head: #f6f6f6;
+  --bg-zebra: #fbfbfb;
+  --bg-elevated: #ffffff;
+  --bg-input: rgba(0, 0, 0, 0.05);
+  --bg-input-focus: rgba(0, 0, 0, 0.085);
+  --bg-skeleton: rgba(0, 0, 0, 0.07);
+  --bg-hover: rgba(0, 0, 0, 0.04);
 
-  --card: #181818;
-  --card-foreground: #ffffff;
+  --sb-active-bg: #e4e4e4;
+  --sb-active-fg: #171717;
+  --sb-active-icon: #171717;
 
-  --popover: #181818;
-  --popover-foreground: #ffffff;
+  --row-sel-bg: #4e4e52;
+  --row-sel-fg: #ffffff;
+  --row-sel-muted: rgba(255, 255, 255, 0.85);
 
-  --primary: #6900d1;
-  --primary-foreground: #ffffff;
+  --border-color: #e3e3e3;
+  --border-subtle: #ededed;
+  --border-strong: #cacaca;
 
-  --secondary: #5e5e5e;
-  --secondary-foreground: #ffffff;
+  --text-1: #171717;
+  --text-2: #5c5c5c;
+  --text-3: #737373;
 
-  --muted: #5e5e5e;
-  --muted-foreground: #a3a3a3;
+  --primary-bg: #262626;
+  --primary-hover: #3a3a3a;
+  --primary-fg: #ffffff;
 
-  --accent: #5500a8;
-  --accent-foreground: #ffffff;
+  --btn2-bg: #ffffff;
+  --btn2-hover: #f2f2f2;
+  --btn2-border: rgba(0, 0, 0, 0.14);
+  --btn2-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
 
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
+  --seg-track: #eeeeee;
+  --seg-thumb: #ffffff;
+  --seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.06);
 
-  --border: #333333;
-  --input: #333333;
-  --ring: #6900d1;
+  --ok: #2d7a3e;
+  --warn: #8f5a00;
+  --destructive-text: #c02e2e;
+  --danger-bg: #c02e2e;
+  --danger-fg: #ffffff;
+  --focus-ring: rgba(23, 23, 23, 0.35);
+  --logo-bg: #171717;
 
-  --chart-1: #6900d1;
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: #8b3dd6;
-  --chart-5: oklch(0.645 0.246 16.439);
+  --sql-bg: #ffffff;
+  --sql-gutter-fg: #a3a3a3;
+  --sql-kw: #7a3e9d;
+  --sql-str: #8a4b08;
+  --sql-num: #1f6f5c;
+  --sql-comment: #767676;
 
-  --sidebar: #181818;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #6900d1;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #484848;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #333333;
-  --sidebar-ring: #6900d1;
+  /* shadcn variable mappings */
+  --background: var(--bg-canvas);
+  --foreground: var(--text-1);
+  --primary: var(--primary-bg);
+  --primary-foreground: var(--primary-fg);
+  --muted-foreground: var(--text-2);
+  --destructive: var(--destructive-text);
+  --border: var(--border-color);
+  --ring: var(--focus-ring);
+
+  --sidebar: var(--bg-sidebar);
+  --sidebar-accent: var(--sb-active-bg);
+  --sidebar-accent-foreground: var(--sb-active-fg);
 }
 
-/* Light Mode (Purple - Light) - Optional, can be triggered by .light class */
-.light {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-
-  --primary: #6900d1;
-  --primary-foreground: #ffffff;
-
-  --secondary: #64748b;
-  --secondary-foreground: #ffffff;
-
-  --muted: #94a3b8;
-  --muted-foreground: #64748b;
-
-  --accent: #f3f0ff;
-  --accent-foreground: #0f172a;
-
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-
-  --border: #cbd5e1;
-  --input: #cbd5e1;
-  --ring: #6900d1;
-
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #6900d1;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f3f0ff;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-border: #cbd5e1;
-  --sidebar-ring: #6900d1;
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-
-  body {
-    @apply bg-background text-foreground font-body;
-  }
-}
-
+/* Graphite Dark (macOS AppKit monochrome) */
 .dark {
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: #6900d1;
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 3.7% 15.9%);
-  --sidebar-ring: #6900d1;
+  --bg-sidebar: #1c1c1c;
+  --bg-canvas: #161616;
+  --bg-bar: #1b1b1b;
+  --bg-head: #1f1f1f;
+  --bg-zebra: #1a1a1a;
+  --bg-elevated: #242424;
+  --bg-input: rgba(255, 255, 255, 0.06);
+  --bg-input-focus: rgba(255, 255, 255, 0.1);
+  --bg-skeleton: rgba(255, 255, 255, 0.08);
+  --bg-hover: rgba(255, 255, 255, 0.05);
+
+  --sb-active-bg: #2e2e2e;
+  --sb-active-fg: #ededed;
+  --sb-active-icon: #ededed;
+
+  --row-sel-bg: #444448;
+  --row-sel-fg: #ffffff;
+  --row-sel-muted: rgba(255, 255, 255, 0.85);
+
+  --border-color: #2c2c2c;
+  --border-subtle: #232323;
+  --border-strong: #3d3d3d;
+
+  --text-1: #ededed;
+  --text-2: #a3a3a3;
+  --text-3: #8a8a8a;
+
+  --primary-bg: #ededed;
+  --primary-hover: #ffffff;
+  --primary-fg: #161616;
+
+  --btn2-bg: #2a2a2a;
+  --btn2-hover: #343434;
+  --btn2-border: rgba(255, 255, 255, 0.12);
+  --btn2-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 1px rgba(0, 0, 0, 0.4);
+
+  --seg-track: #111111;
+  --seg-thumb: #333333;
+  --seg-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5);
+
+  --ok: #5bb974;
+  --warn: #d9a441;
+  --destructive-text: #ef6b6b;
+  --danger-bg: #c93b3b;
+  --danger-fg: #ffffff;
+  --focus-ring: rgba(255, 255, 255, 0.35);
+  --logo-bg: #101012;
+
+  --sql-bg: #161616;
+  --sql-gutter-fg: #5e5e5e;
+  --sql-kw: #c3a6e0;
+  --sql-str: #d9b38c;
+  --sql-num: #8cc7b5;
+  --sql-comment: #808080;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
   }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: 4px;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    background: var(--bg-canvas);
+    color: var(--text-1);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  input[type="checkbox"]:focus-visible,
+  input[type="radio"]:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 1px;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):focus,
+  input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+  textarea:focus,
+  textarea:focus-visible {
+    outline: none;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+/* Reusable Graphite macOS control classes */
+@layer components {
+  .macos-select {
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--btn2-border);
+    background-color: var(--btn2-bg);
+    box-shadow: var(--btn2-shadow);
+    color: var(--text-1);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 500;
+    padding: 0 26px 0 10px;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 4px center;
+    cursor: pointer;
+  }
+
+  .macos-table-pad {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    background: var(--bg-bar);
+  }
+
+  .macos-table-pad.is-results {
+    padding: 8px;
+  }
+
+  @media (min-width: 640px) {
+    .macos-table-pad {
+      padding: 12px;
+    }
+
+    .macos-table-pad.is-results {
+      padding: 8px 12px 12px;
+    }
+  }
+
+  .macos-table-frame {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background-color: var(--bg-canvas);
+  }
+
+  .macos-zebra {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--bg-canvas) 0px,
+      var(--bg-canvas) 32px,
+      var(--bg-zebra) 32px,
+      var(--bg-zebra) 64px
+    );
+    background-attachment: local;
+    background-position: 0 32px;
+  }
+
+  .macos-zebra-36 {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--bg-canvas) 0px,
+      var(--bg-canvas) 40px,
+      var(--bg-zebra) 40px,
+      var(--bg-zebra) 80px
+    );
+    background-attachment: local;
+    background-position: 0 32px;
+  }
+
+  .macos-checkbox {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-input);
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .macos-checkbox:checked {
+    background: var(--primary-bg);
+    border-color: var(--primary-bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+
+  .dark .macos-checkbox:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23161616' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+
+  .macos-checkbox:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .macos-inline-link {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--text-1);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--border-strong);
+    cursor: pointer;
+  }
+
+  .macos-inline-link:hover {
+    text-decoration-color: var(--text-1);
   }
 }
