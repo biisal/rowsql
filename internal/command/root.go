@@ -34,7 +34,6 @@ func Execute(ver string) error {
 				DevMode: devMode,
 			})
 		},
-		
 	}
 
 	cmd.SetVersionTemplate("rowsql version {{.Version}}\n")
