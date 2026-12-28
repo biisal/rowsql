@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"context"
@@ -23,6 +23,41 @@ import (
 	"github.com/jmoiron/sqlx"
 	_ "modernc.org/sqlite"
 )
+
+type Options struct {
+	Command string
+	Version string
+	EnvPath string
+	DevMode bool
+}
+
+func Run(opts Options) error {
+	printLogo(opts.Version)
+
+	configService := configs.NewConfigService(&configs.PrompterImpl{})
+	loadConfig := configService.LoadConfig
+	if opts.DevMode {
+		loadConfig = configService.LoadDevConfig
+	}
+
+	cfg, err := loadConfig(opts.EnvPath)
+	if err != nil {
+		return fmt.Errorf("failed to load config: %w", err)
+	}
+
+	if err := runAutoUpdate(opts.Command, opts.Version, cfg.DisableAutoUpdate); err != nil {
+		if errors.Is(err, errRestartRequired) {
+			return nil
+		}
+		logger.ErrorWriteOnlyFile("Error while updating: %s", err)
+	}
+
+	if err := mount(&cfg); err != nil {
+		return fmt.Errorf("failed to mount app: %w", err)
+	}
+
+	return nil
+}
 
 func printLogo(version string) {
 	gitLink := color.HiGreenString("https://github.com/biisal/rowsql")
