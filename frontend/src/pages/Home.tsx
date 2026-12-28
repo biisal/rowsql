@@ -1,325 +1,336 @@
-import {
-  Database,
-  Plus,
-  Book,
-  Activity,
-  Server,
-  Table as TableIcon,
-  Clock,
-  Loader2,
-  ChevronRight,
-  History as HistoryIcon,
-} from "lucide-react";
-import { Link } from "react-router-dom";
+import { Fragment, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  listTablesOptions,
-  listRecentHistoryOptions,
-} from "@/client/@tanstack/react-query.gen";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Plus } from "lucide-react";
+import { listRecentHistoryOptions } from "@/client/@tanstack/react-query.gen";
+import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
+import { StatusBar } from "@/components/shell/StatusBar";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useShell } from "@/components/shell/ShellContext";
+import {
+  formatEventTime,
+  formatFullTimestamp,
+  groupEventsByDay,
+} from "@/lib/history";
+import { cn } from "@/lib/utils";
 
 export function Home() {
-  const { data: tables, isLoading: tablesRefreshing } =
-    useQuery(listTablesOptions());
-  const { data: recentHistory, isLoading: historyLoading } = useQuery(
+  const navigate = useNavigate();
+  const { tables, tablesLoading, defaultSchema } = useShell();
+  const { data: recentRaw, isLoading: historyLoading } = useQuery(
     listRecentHistoryOptions(),
   );
 
-  const formatTime = (timeString: string) => {
-    const date = new Date(timeString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
+  const recentEvents = useMemo(
+    () => (Array.isArray(recentRaw) ? recentRaw.slice(0, 7) : []),
+    [recentRaw],
+  );
 
-    if (diffMins < 1) return "Just now";
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
+  const dayGroups = useMemo(
+    () => groupEventsByDay(recentEvents),
+    [recentEvents],
+  );
 
-    return date.toLocaleDateString();
-  };
-
-  const getActionBadge = (message: string) => {
-    if (message.toLowerCase().includes("created table")) {
-      return (
-        <Badge
-          variant="secondary"
-          className="text-xs bg-green-500/10 text-green-500 border-green-500/20"
-        >
-          Create
-        </Badge>
-      );
-    }
-    if (
-      message.toLowerCase().includes("dropped table") ||
-      message.toLowerCase().includes("deleted")
-    ) {
-      return (
-        <Badge
-          variant="secondary"
-          className="text-xs bg-red-500/10 text-red-500 border-red-500/20"
-        >
-          Delete
-        </Badge>
-      );
-    }
-    if (message.toLowerCase().includes("updated")) {
-      return (
-        <Badge
-          variant="secondary"
-          className="text-xs bg-blue-500/10 text-blue-500 border-blue-500/20"
-        >
-          Update
-        </Badge>
-      );
-    }
-    if (message.toLowerCase().includes("inserted")) {
-      return (
-        <Badge
-          variant="secondary"
-          className="text-xs bg-purple-500/10 text-purple-500 border-purple-500/20"
-        >
-          Insert
-        </Badge>
-      );
-    }
-    return (
-      <Badge variant="secondary" className="text-xs">
-        Action
-      </Badge>
-    );
-  };
+  const origin =
+    typeof window !== "undefined" ? window.location.host : "localhost";
 
   return (
-    <div className="flex-1 p-8 overflow-y-auto">
-      <div className="max-w-6xl mx-auto space-y-8 animate-fade-in-up">
-        <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-primary/10 via-background to-background border border-border/50 p-8 md:p-12">
-          <div className="relative z-10 max-w-2xl space-y-6">
-            <div className="flex items-center flex-wrap">
-              <img src="/logo.png" className="h-20 w-20" />
-              <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground">
-                Welcome to{" "}
-                <span className="bg-linear-to-br  to-primary via-primary from-secondary-foreground bg-clip-text text-transparent">
-                  RowSQL
-                </span>
-              </h1>
-            </div>
-            <p className="text-lg text-muted-foreground leading-relaxed">
-              Your modern, powerful interface for database management. Monitor
-              performance, manage schemas, and query data with ease.
-            </p>
-            <div className="flex flex-wrap gap-4 pt-2">
-              <Link to="/new-table">
-                <button className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">
-                  <Plus className="w-5 h-5" /> Create New Table
-                </button>
-              </Link>
-              <Link to="/docs">
-                <button className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-card border border-border hover:bg-muted/50 transition-all text-foreground font-medium">
-                  <Book className="w-5 h-5" /> Documentation
-                </button>
-              </Link>
-            </div>
-          </div>
-          <div className="absolute right-0 top-0 -mt-20 -mr-20 w-96 h-96 bg-primary/5 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-0 right-20 w-64 h-64 bg-secondary/5 rounded-full blur-3xl"></div>
+    <div className="@container/workspace flex h-full w-full flex-col overflow-hidden">
+      <WorkspaceToolbar
+        left={
+          <>
+            <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
+              Overview
+            </h1>
+            {defaultSchema && (
+              <span className="hidden text-[12px] leading-4 text-ink-3 sm:inline">
+                {defaultSchema} schema
+              </span>
+            )}
+          </>
+        }
+        right={
+          <>
+            <Button variant="secondary" onClick={() => navigate("/editor")}>
+              SQL Editor
+            </Button>
+            <Button onClick={() => navigate("/new-table")}>
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <span>New Table</span>
+            </Button>
+          </>
+        }
+      />
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 border-b border-line bg-canvas px-3 py-4 sm:grid-cols-[120px_minmax(0,1fr)]">
+          <span className="text-right text-[12px] leading-4 text-ink-2">
+            Schema
+          </span>
+          <span className="truncate text-[13px] leading-4 text-ink">
+            {defaultSchema || "Default"}
+          </span>
+
+          <span className="text-right text-[12px] leading-4 text-ink-2">
+            Tables
+          </span>
+          <span className="truncate text-[13px] leading-4 text-ink tabular-nums">
+            {tablesLoading ? "Loading..." : tables.length}
+          </span>
+
+          <span className="text-right text-[12px] leading-4 text-ink-2">
+            Recent events
+          </span>
+          <span className="truncate text-[13px] leading-4 text-ink tabular-nums">
+            {historyLoading
+              ? "Loading..."
+              : `${Array.isArray(recentRaw) ? recentRaw.length : 0} loaded (latest page)`}
+          </span>
+
+          <span className="text-right text-[12px] leading-4 text-ink-2">
+            Server origin
+          </span>
+          <span className="truncate text-[13px] leading-4 text-ink tabular-nums">
+            {origin}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Tables
-              </CardTitle>
-              <TableIcon className="h-4 w-4 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {tablesRefreshing ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                ) : (
-                  tables?.length || 0
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Active database tables
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Recent Operations
-              </CardTitle>
-              <Activity className="h-4 w-4 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {historyLoading ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                ) : (
-                  recentHistory?.length || 0
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Last 10 database operations
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Database Type
-              </CardTitle>
-              <Server className="h-4 w-4 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                <Badge
-                  variant="outline"
-                  className="text-primary border-primary/20 bg-primary/10"
-                >
-                  Active
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Multi-database support
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+        <div className="flex flex-1 flex-col gap-3 bg-bar p-3">
+          <section className="overflow-hidden rounded-[6px] border border-line bg-canvas">
+            <div className="flex h-8 items-center justify-between border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2">
+              <span>Tables</span>
+              <span className="font-medium text-ink-3 tabular-nums">
+                {tables.length} {tables.length === 1 ? "table" : "tables"}
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[540px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
+                <thead>
+                  <tr>
+                    <th className="h-8 w-[200px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2 sm:w-[240px]">
+                      Table
+                    </th>
+                    <th className="h-8 w-[120px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2 sm:w-[140px]">
+                      Schema
+                    </th>
+                    <th className="h-8 border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tablesLoading ? (
+                    Array.from({ length: 4 }).map((_, index) => (
+                      <tr
+                        key={index}
+                        className={cn(
+                          "h-8",
+                          index % 2 === 0
+                            ? "[&>td]:bg-canvas"
+                            : "[&>td]:bg-zebra",
+                        )}
+                      >
+                        <td className="h-8 px-3">
+                          <Skeleton
+                            className={cn(
+                              "h-3",
+                              ["w-28", "w-24", "w-32", "w-20"][index % 4],
+                            )}
+                          />
+                        </td>
+                        <td className="h-8 px-3">
+                          <Skeleton className="h-3 w-14" />
+                        </td>
+                        <td className="h-8 px-3">
+                          <div className="flex items-center gap-3">
+                            <Skeleton className="h-3 w-16" />
+                            <Skeleton className="h-3 w-14" />
+                            <Skeleton className="h-3 w-10" />
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  ) : tables.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="h-12 bg-canvas px-3 text-[12px] text-ink-3"
+                      >
+                        No tables yet.{" "}
+                        <Link to="/new-table" className="macos-inline-link">
+                          Create your first table
+                        </Link>
+                      </td>
+                    </tr>
+                  ) : (
+                    tables.map((table, index) => (
+                      <tr
+                        key={table.tableName}
+                        className={cn(
+                          "h-8",
+                          index % 2 === 0 ? "bg-canvas" : "bg-zebra",
+                        )}
+                      >
+                        <td className="h-8 truncate px-3 text-ink">
+                          {table.tableName}
+                        </td>
+                        <td className="h-8 truncate px-3 text-ink-2">
+                          {table.tableSchema || "—"}
+                        </td>
+                        <td className="h-8 px-3">
+                          <div className="flex items-center gap-3">
+                            <Link
+                              to={`/tables/${encodeURIComponent(table.tableName)}`}
+                              className="macos-inline-link"
+                            >
+                              Browse Data
+                            </Link>
+                            <Link
+                              to={`/tables/${encodeURIComponent(table.tableName)}?tab=structure`}
+                              className="macos-inline-link"
+                            >
+                              Structure
+                            </Link>
+                            <Button
+                              variant="link"
+                              onClick={() =>
+                                navigate("/editor", {
+                                  state: {
+                                    sql: `SELECT * FROM ${table.tableName} LIMIT 50;`,
+                                  },
+                                })
+                              }
+                            >
+                              Query
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card className="border-border/50">
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-              <CardDescription>
-                Common tasks you might want to perform.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <Link to="/tables/create/new">
-                <div className="flex items-center justify-between p-4 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors cursor-pointer group">
-                  <div className="flex items-center gap-4">
-                    <div className="p-2 rounded-md bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                      <Plus className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-medium">Create New Table</h4>
-                      <p className="text-sm text-muted-foreground">
-                        Design and create a new database table
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                </div>
+          <section className="overflow-hidden rounded-[6px] border border-line bg-canvas">
+            <div className="flex h-8 items-center justify-between border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2">
+              <span>Recent Activity</span>
+              <Link to="/history" className="macos-inline-link">
+                Show All
               </Link>
-
-              <Link to="/history">
-                <div className="flex items-center justify-between p-4 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors cursor-pointer group">
-                  <div className="flex items-center gap-4">
-                    <div className="p-2 rounded-md bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                      <HistoryIcon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-medium">View Full History</h4>
-                      <p className="text-sm text-muted-foreground">
-                        Browse complete database operation logs
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                </div>
-              </Link>
-
-              {!tablesRefreshing && tables && tables.length > 0 && (
-                <Link to={`/tables/${tables[0].tableName}`}>
-                  <div className="flex items-center justify-between p-4 rounded-lg border border-border/50 hover:bg-muted/30 transition-colors cursor-pointer group">
-                    <div className="flex items-center gap-4">
-                      <div className="p-2 rounded-md bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                        <Database className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h4 className="font-medium">Browse Tables</h4>
-                        <p className="text-sm text-muted-foreground">
-                          View and manage table data
-                        </p>
-                      </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                  </div>
-                </Link>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/50">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-primary" />
-                  Recent Activity
-                </CardTitle>
-                <CardDescription>
-                  Latest changes in your database.
-                </CardDescription>
-              </div>
-              <Link to="/history">
-                <Button variant="ghost" size="sm" className="text-xs">
-                  View All
-                  <ChevronRight className="w-3 h-3 ml-1" />
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent>
-              {historyLoading ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
-                </div>
-              ) : !recentHistory || recentHistory.length === 0 ? (
-                <div className="text-center py-8">
-                  <p className="text-sm text-muted-foreground">
-                    No recent activity
-                  </p>
-                  <p className="text-xs text-muted-foreground/70 mt-1">
-                    Start performing database operations
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {recentHistory.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center gap-3 pb-3 border-b border-border/50 last:border-0 last:pb-0"
-                    >
-                      <div className="w-2 h-2 rounded-full bg-primary shrink-0"></div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">
-                          {item.message}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatTime(item.time)}
-                        </p>
-                      </div>
-                      {getActionBadge(item.message)}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[440px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
+                <thead>
+                  <tr>
+                    <th className="h-8 w-[72px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                      Time
+                    </th>
+                    <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                      Message
+                    </th>
+                    <th className="h-8 w-[64px] border-b border-line-subtle bg-head px-3 text-right text-[12px] font-semibold text-ink-2">
+                      ID
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyLoading ? (
+                    Array.from({ length: 5 }).map((_, index) => (
+                      <tr
+                        key={index}
+                        className={cn(
+                          "h-8",
+                          index % 2 === 0
+                            ? "[&>td]:bg-canvas"
+                            : "[&>td]:bg-zebra",
+                        )}
+                      >
+                        <td className="h-8 px-3">
+                          <Skeleton className="h-3 w-10" />
+                        </td>
+                        <td className="h-8 px-3">
+                          <Skeleton
+                            className={cn(
+                              "h-3",
+                              ["w-3/4", "w-2/3", "w-1/2"][index % 3],
+                            )}
+                          />
+                        </td>
+                        <td className="h-8 px-3 text-right">
+                          <Skeleton className="ml-auto h-3 w-7" />
+                        </td>
+                      </tr>
+                    ))
+                  ) : dayGroups.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={3}
+                        className="h-12 bg-canvas px-3 text-[12px] text-ink-3"
+                      >
+                        No recent activity yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    dayGroups.map((group, groupIndex) => (
+                      <Fragment key={group.label}>
+                        <tr>
+                          <td
+                            colSpan={3}
+                            className={cn(
+                              "h-8 border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2",
+                              groupIndex > 0 && "border-t border-t-line",
+                            )}
+                          >
+                            {group.label}
+                          </td>
+                        </tr>
+                        {group.events.map((event, rowIndex) => (
+                          <tr
+                            key={event.id}
+                            onClick={() => navigate("/history")}
+                            className={cn(
+                              "h-8 cursor-pointer",
+                              rowIndex % 2 === 0
+                                ? "bg-canvas hover:bg-hover"
+                                : "bg-zebra hover:bg-hover",
+                            )}
+                          >
+                            <td
+                              title={formatFullTimestamp(event.time)}
+                              className="h-8 px-3 text-[12px] text-ink-3 tabular-nums"
+                            >
+                              {formatEventTime(event.time)}
+                            </td>
+                            <td className="h-8 truncate px-3 text-ink">
+                              {event.message}
+                            </td>
+                            <td className="h-8 px-3 text-right text-[12px] text-ink-3 tabular-nums">
+                              #{event.id}
+                            </td>
+                          </tr>
+                        ))}
+                      </Fragment>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </div>
+
+      <StatusBar
+        left={
+          <span>
+            {tables.length} {tables.length === 1 ? "table" : "tables"}
+            {defaultSchema ? ` · schema: ${defaultSchema}` : ""}
+          </span>
+        }
+        right={<span className="hidden sm:inline">RowSQL local workspace</span>}
+      />
     </div>
   );
 }

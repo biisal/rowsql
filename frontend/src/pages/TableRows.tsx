@@ -1,84 +1,425 @@
-import { useParams, useSearchParams } from "react-router-dom";
-import { AppPagination } from "@/components/shared/AppPagination";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DeleteAlert, RowOrderForm, TableView } from "@/components/tables";
-import { RowProvider, useRowContext } from "@/hooks/useRows";
+import { useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { PanelRight, Plus, RefreshCw, Search } from "lucide-react";
+import type { ColValue, RowSet } from "@/client";
+import { listColumnsOptions } from "@/client/@tanstack/react-query.gen";
+import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
+import { CompactPagination, StatusBar } from "@/components/shell/StatusBar";
+import { useShell } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/button";
-import { RowDetailsSheet } from "@/components/tables/RowDetailsSheet";
+import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { DataGrid, type DataGridColumn } from "@/components/data/DataGrid";
+import { RowInspector } from "@/components/rows/RowInspector";
+import { DeleteAlert } from "@/components/tables/DeleteAlert";
+import { RowProvider, useRowContext } from "@/hooks/useRows";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { formatInlineValue } from "@/lib/format";
+
+type TableTab = "data" | "structure";
 
 function TablePageContent() {
-  const { tableName } = useParams<{ tableName: string }>();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { page, rowFetchError, data, openRowDetails } = useRowContext();
+  const { defaultSchema } = useShell();
+  const {
+    tableName,
+    data,
+    rows,
+    isLoading,
+    isFetching,
+    rowFetchError,
+    page,
+    sortCol,
+    sortDir,
+    selectedRow,
+    selectedRowKey,
+    inspectorMode,
+    openRowView,
+    openRowEdit,
+    openRowInsert,
+    closeInspector,
+    toggleInspector,
+    refetchRows,
+  } = useRowContext();
 
-  if (!tableName) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-destructive font-medium">
-          Something went wrong! hint : Table name not found: `{tableName}`
-        </div>
-      </div>
-    );
-  }
+  const tabParam = searchParams.get("tab");
+  const activeTab: TableTab = tabParam === "structure" ? "structure" : "data";
+  const [pageFilter, setPageFilter] = useState("");
 
-  if (rowFetchError) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-destructive font-medium">
-          Error: {rowFetchError?.detail || "An unknown error occurred"}
-        </div>
-      </div>
+  const {
+    data: structureData,
+    isLoading: structureLoading,
+    error: structureError,
+  } = useQuery({
+    ...listColumnsOptions({ path: { tableName } }),
+    enabled: activeTab === "structure",
+  });
+
+  const structureCols = useMemo(
+    () => (Array.isArray(structureData) ? structureData : []),
+    [structureData],
+  );
+
+  const setActiveTab = (tab: TableTab) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (tab === "data") next.delete("tab");
+      else next.set("tab", tab);
+      return next;
+    });
+  };
+
+  const handleInsertRow = () => {
+    if (activeTab !== "data") setActiveTab("data");
+    openRowInsert();
+  };
+
+  const handleServerSort = (columnId: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (sortCol !== columnId) {
+        next.set("col", columnId);
+        next.set("order", "ASC");
+      } else if (sortDir === "ASC") {
+        next.set("col", columnId);
+        next.set("order", "DESC");
+      } else {
+        next.delete("col");
+        next.delete("order");
+      }
+      next.set("page", "1");
+      return next;
+    });
+  };
+
+  const dataColumns = useMemo<DataGridColumn<RowSet>[]>(
+    () =>
+      (data?.cols || []).map((col) => ({
+        id: col.columnName,
+        header: col.columnName,
+        dataType: col.columnType?.dataType,
+        isPk: col.columnType?.isPk,
+        accessorFn: (row) =>
+          row.columns?.find((c) => c.columnName === col.columnName)?.value,
+      })),
+    [data?.cols],
+  );
+
+  const filteredRows = useMemo(() => {
+    const q = pageFilter.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((row) =>
+      (row.columns || []).some((col) =>
+        formatInlineValue(col.value).toLowerCase().includes(q),
+      ),
     );
-  }
+  }, [rows, pageFilter]);
+
+  const structureGridCols = useMemo<DataGridColumn<ColValue>[]>(
+    () => [
+      {
+        id: "columnName",
+        header: "Column",
+        accessorFn: (col) => col.columnName,
+        isPk: false,
+      },
+      {
+        id: "dataType",
+        header: "Data Type",
+        accessorFn: (col) => col.columnType?.dataType,
+        renderCell: (val) => (
+          <span className="font-mono text-[12px] leading-4 text-ink-2">
+            {String(val ?? "")}
+          </span>
+        ),
+      },
+      {
+        id: "nullable",
+        header: "Nullable",
+        accessorFn: (col) => (col.columnType?.isNull ? "YES" : "NOT NULL"),
+        renderCell: (val) => (
+          <span className={val === "YES" ? "text-ink-2" : "text-ink"}>
+            {String(val)}
+          </span>
+        ),
+      },
+      {
+        id: "key",
+        header: "Key",
+        accessorFn: (col) =>
+          col.columnType?.isPk
+            ? "PK"
+            : col.columnType?.isUnique
+              ? "UNIQUE"
+              : "—",
+        renderCell: (val) => <span className="text-ink-2">{String(val)}</span>,
+      },
+      {
+        id: "default",
+        header: "Default",
+        accessorFn: (col) => (col.columnType?.hasDefault ? "Has default" : "—"),
+        renderCell: (val) => <span className="text-ink-2">{String(val)}</span>,
+      },
+      {
+        id: "autoInc",
+        header: "Auto Inc",
+        accessorFn: (col) => (col.columnType?.hasAutoIncrement ? "Yes" : "—"),
+        renderCell: (val) => <span className="text-ink-2">{String(val)}</span>,
+      },
+      {
+        id: "inputType",
+        header: "Form Input",
+        accessorFn: (col) => col.columnType?.inputType,
+        renderCell: (val) => (
+          <span className="text-ink-2">{String(val ?? "")}</span>
+        ),
+      },
+    ],
+    [],
+  );
+
+  useKeyboardShortcuts([
+    {
+      key: "i",
+      mod: true,
+      allowInEditable: true,
+      handler: (event) => {
+        event.preventDefault();
+        if (activeTab === "data") toggleInspector();
+      },
+    },
+    {
+      key: "n",
+      handler: () => {
+        handleInsertRow();
+      },
+    },
+    {
+      key: "e",
+      handler: () => {
+        if (activeTab === "data" && selectedRow) openRowEdit(selectedRow);
+      },
+    },
+    {
+      key: "r",
+      handler: () => {
+        refetchRows();
+      },
+    },
+    {
+      key: "Escape",
+      handler: () => {
+        if (inspectorMode !== "closed") closeInspector();
+        else if (pageFilter) setPageFilter("");
+      },
+    },
+  ]);
+
+  const totalRows = data?.rowCount ?? 0;
+  const totalPages = data?.totalPages ?? 0;
+  const pkCount = structureCols.filter((c) => c.columnType?.isPk).length;
+  const uniqueCount = structureCols.filter(
+    (c) => c.columnType?.isUnique,
+  ).length;
 
   return (
-    <div className="flex-1 p-4 md:p-8 overflow-y-auto w-full max-w-full">
-      <RowDetailsSheet />
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold tracking-tight">{tableName}</h1>
-          <div className="flex items-center justify-center gap-1">
-            <DeleteAlert tableName={tableName} />
-            <Button onClick={() => openRowDetails(undefined, "edit")}>
-              Insert
-            </Button>
-          </div>
-        </div>
-
-        <Card className="border-border/50 bg-card/50 backdrop-blur-sm">
-          <CardHeader className="px-6 py-4 flex justify-between items-center flex-wrap border-b border-border/50">
-            <CardTitle className="text-lg font-medium">Table Data</CardTitle>
-            <RowOrderForm
-              cols={data?.cols || []}
-              initialValue={{
-                col: searchParams.get("col"),
-                order: searchParams.get("order")?.toUpperCase() as
-                  | "ASC"
-                  | "DESC",
-              }}
-              setUrlParams={setSearchParams}
+    <div className="flex h-full w-full overflow-hidden">
+      <div className="@container/workspace flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <WorkspaceToolbar
+          left={
+            <>
+              {defaultSchema && (
+                <>
+                  <span className="hidden text-[12px] leading-4 text-ink-3 @[540px]/workspace:inline">
+                    {defaultSchema}
+                  </span>
+                  <span className="hidden text-[12px] leading-4 text-ink-3 @[540px]/workspace:inline">
+                    /
+                  </span>
+                </>
+              )}
+              <h1 className="m-0 truncate text-[13px] leading-4 font-semibold text-ink">
+                {tableName}
+              </h1>
+              <span className="hidden text-[12px] leading-4 text-ink-3 tabular-nums @[720px]/workspace:inline">
+                {activeTab === "data"
+                  ? `${totalRows.toLocaleString()} rows`
+                  : `${structureCols.length} columns`}
+              </span>
+            </>
+          }
+          center={
+            <SegmentedControl
+              ariaLabel="Table view"
+              value={activeTab}
+              onChange={setActiveTab}
+              options={[
+                { value: "data", label: "Data" },
+                { value: "structure", label: "Structure" },
+              ]}
             />
-          </CardHeader>
-          <CardContent className="p-4">
-            <TableView />
-            <div className="flex items-center flex-col sm:flex-row justify-center md:justify-between  py-4">
-              <AppPagination
-                currentPage={page}
-                totalPages={data?.totalPages || 0}
-                onPageChange={(newPage) =>
-                  setSearchParams((prev) => {
-                    const newParams = new URLSearchParams(prev);
-                    newParams.set("page", String(newPage));
-                    return newParams;
-                  })
-                }
-                hasNextPage={data?.hasNextPage || false}
-                hasPreviousPage={page > 1}
-              />
+          }
+          right={
+            <>
+              {activeTab === "data" && (
+                <div className="relative hidden items-center @[820px]/workspace:flex">
+                  <Search
+                    className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+                    strokeWidth={1.5}
+                  />
+                  <Input
+                    type="search"
+                    value={pageFilter}
+                    onChange={(event) => setPageFilter(event.target.value)}
+                    placeholder="Filter page"
+                    aria-label="Filter loaded page"
+                    className="w-[128px] pl-7 @[960px]/workspace:w-[148px]"
+                  />
+                </div>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={refetchRows}
+                title="Refresh (R)"
+                aria-label="Refresh"
+              >
+                <RefreshCw
+                  className={
+                    isFetching ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
+                  }
+                  strokeWidth={1.5}
+                />
+              </Button>
+              <DeleteAlert tableName={tableName} />
+              <Button onClick={handleInsertRow} title="Insert Row (N)">
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+                <span>
+                  <span className="hidden @[480px]/workspace:inline">
+                    Insert{" "}
+                  </span>
+                  Row
+                </span>
+              </Button>
+              {activeTab === "data" && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={toggleInspector}
+                  data-active={inspectorMode !== "closed"}
+                  title="Toggle inspector (Cmd+I)"
+                  aria-label="Toggle inspector"
+                >
+                  <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </Button>
+              )}
+            </>
+          }
+        />
+
+        {activeTab === "data" ? (
+          <>
+            <div className="flex h-9 shrink-0 items-center border-b border-line bg-bar px-3 @[820px]/workspace:hidden">
+              <div className="relative flex w-full items-center">
+                <Search
+                  className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+                  strokeWidth={1.5}
+                />
+                <Input
+                  type="search"
+                  value={pageFilter}
+                  onChange={(event) => setPageFilter(event.target.value)}
+                  placeholder="Filter page"
+                  aria-label="Filter loaded page"
+                  className="pl-7"
+                />
+              </div>
             </div>
-          </CardContent>
-        </Card>
+            <DataGrid
+              columns={dataColumns}
+              rows={filteredRows}
+              getRowId={(row) => row.key}
+              selectedId={selectedRowKey}
+              onSelectRow={(row) => openRowView(row)}
+              sortCol={sortCol}
+              sortDir={sortDir}
+              onServerSort={handleServerSort}
+              loading={isLoading}
+              error={rowFetchError?.detail || null}
+              emptyMessage={
+                pageFilter
+                  ? `No rows on this page match "${pageFilter}".`
+                  : "This table has no rows yet."
+              }
+            />
+            <StatusBar
+              left={
+                <span>
+                  {filteredRows.length === 0
+                    ? `0 of ${totalRows.toLocaleString()} rows`
+                    : `${filteredRows.length} shown of ${totalRows.toLocaleString()} rows`}
+                  {sortCol && sortDir
+                    ? ` · Sorted by ${sortCol} ${sortDir}`
+                    : ""}
+                  {pageFilter ? " · Page filter active" : ""}
+                </span>
+              }
+              right={
+                <CompactPagination
+                  page={page}
+                  totalPages={totalPages}
+                  hasPrevious={page > 1}
+                  hasNext={Boolean(data?.hasNextPage)}
+                  onPageChange={(nextPage) =>
+                    setSearchParams((prev) => {
+                      const next = new URLSearchParams(prev);
+                      next.set("page", String(nextPage));
+                      return next;
+                    })
+                  }
+                />
+              }
+            />
+          </>
+        ) : (
+          <>
+            <DataGrid
+              columns={structureGridCols}
+              rows={structureCols}
+              getRowId={(col) => col.columnName}
+              loading={structureLoading}
+              error={structureError?.detail || null}
+              emptyMessage="No columns found."
+            />
+            <StatusBar
+              left={
+                <span>
+                  {structureCols.length} columns · {pkCount} primary key ·{" "}
+                  {uniqueCount} unique
+                </span>
+              }
+              right={
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    navigate("/editor", {
+                      state: {
+                        sql: `-- Alter schema for ${tableName}\nSELECT * FROM ${tableName} LIMIT 50;`,
+                      },
+                    })
+                  }
+                >
+                  <span className="hidden sm:inline">Open in </span>SQL Editor
+                </Button>
+              }
+            />
+          </>
+        )}
       </div>
+
+      {activeTab === "data" && <RowInspector />}
     </div>
   );
 }
@@ -86,8 +427,16 @@ function TablePageContent() {
 export function TablePage() {
   const { tableName } = useParams<{ tableName: string }>();
 
+  if (!tableName) {
+    return (
+      <div className="flex flex-1 items-center justify-center text-[13px] text-destructive">
+        Table name is missing.
+      </div>
+    );
+  }
+
   return (
-    <RowProvider tableName={tableName!}>
+    <RowProvider key={tableName} tableName={tableName}>
       <TablePageContent />
     </RowProvider>
   );
