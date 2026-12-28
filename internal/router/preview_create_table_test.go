@@ -30,6 +30,7 @@ func newPreviewMux(t *testing.T, driver configs.Driver) *http.ServeMux {
 }
 
 func TestPreviewCreateTable(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name      string
 		driver    configs.Driver
@@ -155,6 +156,7 @@ func TestPreviewCreateTable(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			mux := newPreviewMux(t, tt.driver)
 			payload, err := json.Marshal(map[string]any{
 				"tableName": tt.tableName,

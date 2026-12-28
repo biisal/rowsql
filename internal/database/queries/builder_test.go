@@ -25,6 +25,7 @@ func primaryKey(columns []string, values ...any) rowkey.Key {
 }
 
 func TestListRows(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		driver   configs.Driver
@@ -115,6 +116,7 @@ func TestListRows(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sql, args, err := newTestBuilder(t, tt.driver).ListRows(tt.table, tt.options)
 			if tt.wantErr != nil {
 				if err == nil || err.Error() != tt.wantErr.Error() {
@@ -133,6 +135,7 @@ func TestListRows(t *testing.T) {
 }
 
 func TestSelectRow(t *testing.T) {
+	t.Parallel()
 	sql, args, err := newTestBuilder(t, configs.DriverPostgres).
 		SelectRow("memberships", primaryKey([]string{"user_id", "role_id"}, 1, nil))
 	if err != nil {
@@ -147,6 +150,7 @@ func TestSelectRow(t *testing.T) {
 }
 
 func TestDeleteRow(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		driver   configs.Driver
@@ -177,6 +181,7 @@ func TestDeleteRow(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sql, args, err := newTestBuilder(t, tt.driver).DeleteRow("users", tt.key)
 			if err != nil {
 				t.Fatal(err)
@@ -189,6 +194,7 @@ func TestDeleteRow(t *testing.T) {
 }
 
 func TestDeleteRowRejectsInvalidKeys(t *testing.T) {
+	t.Parallel()
 	builder := newTestBuilder(t, configs.DriverMySQL)
 	invalidKeys := []rowkey.Key{
 		{},
@@ -203,6 +209,7 @@ func TestDeleteRowRejectsInvalidKeys(t *testing.T) {
 }
 
 func TestUpdateRowNumbersArgumentsAcrossSetAndWhere(t *testing.T) {
+	t.Parallel()
 	changes := []models.ColValue{{ColumnName: "name", Value: "new"}, {ColumnName: "age", Value: 5}}
 	sql, args, err := newTestBuilder(t, configs.DriverPostgres).
 		UpdateRow("people", changes, primaryKey([]string{"id"}, 9))
@@ -218,6 +225,7 @@ func TestUpdateRowNumbersArgumentsAcrossSetAndWhere(t *testing.T) {
 }
 
 func TestUpdateRowErrors(t *testing.T) {
+	t.Parallel()
 	builder := newTestBuilder(t, configs.DriverPostgres)
 	key := primaryKey([]string{"id"}, 1)
 
@@ -241,6 +249,7 @@ func TestUpdateRowErrors(t *testing.T) {
 }
 
 func TestInsertRow(t *testing.T) {
+	t.Parallel()
 	values := []models.ColValue{{ColumnName: "name", Value: "Ann"}, {ColumnName: "age", Value: 3}}
 	tests := []struct {
 		driver   configs.Driver
@@ -262,6 +271,7 @@ func TestInsertRow(t *testing.T) {
 }
 
 func TestInsertRowWithoutValuesUsesDefaults(t *testing.T) {
+	t.Parallel()
 	tests := map[configs.Driver]string{
 		configs.DriverPostgres: `INSERT INTO "t" DEFAULT VALUES`,
 		configs.DriverSQLite:   `INSERT INTO "t" DEFAULT VALUES`,
@@ -276,6 +286,7 @@ func TestInsertRowWithoutValuesUsesDefaults(t *testing.T) {
 }
 
 func TestInsertRowJSONColumns(t *testing.T) {
+	t.Parallel()
 	builder := newTestBuilder(t, configs.DriverPostgres)
 	jsonColumn := func(value any) []models.ColValue {
 		return []models.ColValue{{ColumnName: "data", Value: value, ColumnType: models.ColType{DataType: "jsonb"}}}
@@ -298,6 +309,7 @@ func TestInsertRowJSONColumns(t *testing.T) {
 }
 
 func TestInsertRowRejectsDuplicateColumns(t *testing.T) {
+	t.Parallel()
 	values := []models.ColValue{{ColumnName: "a"}, {ColumnName: "a"}}
 	if _, _, err := newTestBuilder(
 		t,
@@ -311,6 +323,7 @@ func TestInsertRowRejectsDuplicateColumns(t *testing.T) {
 }
 
 func TestQuotingNeverLetsIdentifiersEscape(t *testing.T) {
+	t.Parallel()
 	hostile := `x"; DROP TABLE users; --`
 	sql, _, err := newTestBuilder(t, configs.DriverPostgres).DeleteRow(hostile, primaryKey([]string{hostile}, 1))
 	if err != nil {
@@ -323,6 +336,7 @@ func TestQuotingNeverLetsIdentifiersEscape(t *testing.T) {
 }
 
 func TestDeleteTableAndCountRows(t *testing.T) {
+	t.Parallel()
 	builder := newTestBuilder(t, configs.DriverMySQL)
 	if got := builder.DeleteTable("user"); got != "DROP TABLE `user`" {
 		t.Errorf("DeleteTable = %s", got)

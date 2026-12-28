@@ -57,6 +57,7 @@ func toJSON(v any) string {
 }
 
 func TestParseConfig(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		input      any
@@ -91,6 +92,7 @@ func TestParseConfig(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			tempDir := t.TempDir()
 			configPath := filepath.Join(tempDir, "config.json")
 			createTestConfigFile(t, configPath, toJSON(test.input))
@@ -114,6 +116,7 @@ func assertConfig(t testing.TB, got Config, want Config) {
 }
 
 func TestLoadConfig(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name       string
 		wantErr    error
@@ -186,6 +189,7 @@ func TestLoadConfig(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			tempDir := t.TempDir()
 			configPath := filepath.Join(tempDir, "config.json")
 			createTestConfigFile(t, configPath, toJSON(test.input))
@@ -206,6 +210,7 @@ func (failingPrompter) AskConnection([]ConnectionConfig) (*ConnectionConfig, err
 }
 
 func TestLoadDevConfigUsesFirstConnectionWithoutPrompting(t *testing.T) {
+	t.Parallel()
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	createTestConfigFile(t, configPath, `{"connections":[
 		{"port":8081,"db_string":"first.db","env":"production"},
@@ -225,6 +230,7 @@ func TestLoadDevConfigUsesFirstConnectionWithoutPrompting(t *testing.T) {
 }
 
 func TestLoadConfigStillPromptsWithoutDevMode(t *testing.T) {
+	t.Parallel()
 	configPath := filepath.Join(t.TempDir(), "config.json")
 	createTestConfigFile(t, configPath, `{"connections":[{"port":1,"db_string":"a.db"},{"port":2,"db_string":"b.db"}]}`)
 

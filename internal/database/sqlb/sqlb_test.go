@@ -16,6 +16,7 @@ func (questionDialect) QuoteIdentifier(identifier string) string { return QuoteW
 func (questionDialect) BindVariable(int) string                  { return "?" }
 
 func TestQuoteWithEscapesEmbeddedQuotes(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		identifier string
 		quote      string
@@ -36,6 +37,7 @@ func TestQuoteWithEscapesEmbeddedQuotes(t *testing.T) {
 }
 
 func TestEqualsWritesIsNullForNil(t *testing.T) {
+	t.Parallel()
 	sql, arguments := New(dollarDialect{}).Raw("SELECT 1").
 		WhereAllEqual([]string{"id", "note"}, []any{1, nil}).Build()
 
@@ -48,6 +50,7 @@ func TestEqualsWritesIsNullForNil(t *testing.T) {
 }
 
 func TestArgumentsAreNumberedInOrder(t *testing.T) {
+	t.Parallel()
 	statement := New(dollarDialect{}).Raw("UPDATE t SET a = ").Argument("x").Raw(", b = ").Argument("y").
 		WhereAllEqual([]string{"id"}, []any{7})
 	sql, arguments := statement.Build()
@@ -61,6 +64,7 @@ func TestArgumentsAreNumberedInOrder(t *testing.T) {
 }
 
 func TestLimitOffset(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name          string
 		limit, offset int
@@ -74,6 +78,7 @@ func TestLimitOffset(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			sql, arguments := New(dollarDialect{}).LimitOffset(tt.limit, tt.offset).Build()
 			if sql != tt.wantSQL || !reflect.DeepEqual(arguments, tt.wantArguments) {
 				t.Fatalf("got (%q, %v), want (%q, %v)", sql, arguments, tt.wantSQL, tt.wantArguments)
@@ -83,6 +88,7 @@ func TestLimitOffset(t *testing.T) {
 }
 
 func TestQuestionMarkDialect(t *testing.T) {
+	t.Parallel()
 	sql, _ := New(questionDialect{}).Identifier("a").Raw(" = ").Argument(1).Raw(" AND ").Equals("b", 2).Build()
 	if want := "`a` = ? AND `b` = ?"; sql != want {
 		t.Fatalf("sql = %s, want %s", sql, want)
@@ -90,6 +96,7 @@ func TestQuestionMarkDialect(t *testing.T) {
 }
 
 func TestQuoteStringLiteral(t *testing.T) {
+	t.Parallel()
 	if got := QuoteStringLiteral("it's"); got != "'it''s'" {
 		t.Fatalf("got %s", got)
 	}

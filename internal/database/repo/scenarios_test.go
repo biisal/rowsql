@@ -123,6 +123,7 @@ func scenarioDatabases(t *testing.T) map[string]func(t *testing.T) scenarioDatab
 }
 
 func TestScenariosAcrossDatabases(t *testing.T) {
+	t.Parallel()
 	scenarios := map[string]func(t *testing.T, database scenarioDatabase){
 		"update row without primary key":         scenarioUpdateWithoutPrimaryKey,
 		"delete row with null column":            scenarioDeleteRowWithNull,
@@ -143,6 +144,7 @@ func TestScenariosAcrossDatabases(t *testing.T) {
 
 	for databaseName, open := range scenarioDatabases(t) {
 		t.Run(databaseName, func(t *testing.T) {
+			t.Parallel()
 			database := open(t)
 			for scenarioName, scenario := range scenarios {
 				t.Run(scenarioName, func(t *testing.T) { scenario(t, database) })

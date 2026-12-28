@@ -7,6 +7,7 @@ import (
 )
 
 func TestRequireLocalAccess(t *testing.T) {
+	t.Parallel()
 	const token = "secret-token"
 	okHandler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	guarded := RequireLocalAccess(token)(okHandler)
@@ -63,6 +64,7 @@ func TestRequireLocalAccess(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.path, nil)
 			request.Host = tt.host
 			if tt.authHeader != "" {
@@ -78,6 +80,7 @@ func TestRequireLocalAccess(t *testing.T) {
 }
 
 func TestRequireLocalAccessWithoutTokenAllowsApi(t *testing.T) {
+	t.Parallel()
 	okHandler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	guarded := RequireLocalAccess("")(okHandler)
 
