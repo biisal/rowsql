@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import type { ConnectionSummary } from "@/client";
+import { ConfigErrorCard } from "@/components/connections/ConfigErrorCard";
 import {
   ConnectionForm,
   formatDriverLabel,
@@ -22,7 +24,13 @@ export function Settings() {
   const {
     connections,
     activeConnection,
+    configError,
+    configMissing,
     configPath,
+    connectionsFetching,
+    retryConnections,
+    isResettingConfig,
+    resetConfig,
     isSwitchingConnection,
     switchingConnectionId,
     connectTo,
@@ -34,6 +42,28 @@ export function Settings() {
   );
   const [editingConnection, setEditingConnection] =
     useState<ConnectionSummary | null>(null);
+  const [backupNotice, setBackupNotice] = useState<{
+    backupPath?: string;
+    configPath: string;
+  } | null>(null);
+
+  const handleResetConfig = async () => {
+    try {
+      const result = await resetConfig();
+      setBackupNotice({
+        backupPath: result.backupPath,
+        configPath: result.configPath,
+      });
+      closeForm();
+      toast.success(
+        result.backupPath
+          ? "Old config backed up and new config.json created"
+          : "Created a new config.json",
+      );
+    } catch {
+      // MutationCache handles error toast display.
+    }
+  };
 
   const openCreate = () => {
     setEditingConnection(null);
@@ -102,6 +132,39 @@ export function Settings() {
         </div>
 
         <div className="flex flex-1 flex-col gap-3 bg-bar p-3">
+          {configError && (
+            <ConfigErrorCard
+              configError={configError}
+              configMissing={configMissing}
+              configPath={configPath}
+              isResetting={isResettingConfig}
+              isRetrying={connectionsFetching}
+              onReset={() => void handleResetConfig()}
+              onRetry={retryConnections}
+            />
+          )}
+
+          {backupNotice && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-line bg-canvas px-3 py-2.5"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
+                  Created a new config.json.
+                </p>
+                {backupNotice.backupPath && (
+                  <p className="m-0 font-mono text-[12px] leading-4 break-all text-ink-2">
+                    Previous config backed up to {backupNotice.backupPath}
+                  </p>
+                )}
+              </div>
+              <Button variant="ghost" onClick={() => setBackupNotice(null)}>
+                Dismiss
+              </Button>
+            </div>
+          )}
+
           <ConnectionList
             connections={connections}
             activeConnectionId={activeConnection?.id ?? null}
