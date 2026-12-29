@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import type {
   ActiveConnection,
   ConnectionSummary,
+  ErrorModel,
   ListTablesRow,
   StartupError,
 } from "@/client";
@@ -26,6 +27,21 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 export type ConnectionStatus = "loading" | "connected" | "disconnected";
 
+// eslint-disable-next-line react-refresh/only-export-components
+export function extractApiError(error: unknown, fallback: string): string {
+  if (typeof error === "object" && error !== null) {
+    const err = error as ErrorModel;
+    const message = err.errors?.[0]?.message || err.detail || err.title;
+    if (typeof message === "string" && message.trim().length > 0) {
+      return message;
+    }
+  }
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message;
+  }
+  return fallback;
+}
+
 interface ShellContextValue {
   isMobile: boolean;
   sidebarOpen: boolean;
@@ -39,6 +55,9 @@ interface ShellContextValue {
   activeConnection: ActiveConnection | null;
   startupError: StartupError | null;
   connectionsLoading: boolean;
+  connectionsFetching: boolean;
+  connectionsError: string | null;
+  retryConnections: () => void;
   isSwitchingConnection: boolean;
   switchingConnectionId: string | null;
   connectTo: (id: string) => Promise<void>;
@@ -64,8 +83,18 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     string | null
   >(null);
 
-  const connectionsQuery = useQuery(listConnectionsOptions());
+  const connectionsQuery = useQuery({
+    ...listConnectionsOptions(),
+    retry: false,
+  });
   const connectionsData = connectionsQuery.data;
+  const connectionsError = connectionsQuery.isError
+    ? extractApiError(connectionsQuery.error, "Failed to load connections.")
+    : null;
+  const refetchConnections = connectionsQuery.refetch;
+  const retryConnections = useCallback(() => {
+    void refetchConnections();
+  }, [refetchConnections]);
 
   const connectionStatus: ConnectionStatus =
     connectionsQuery.isPending && !connectionsData
@@ -195,6 +224,9 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       activeConnection,
       startupError,
       connectionsLoading: connectionsQuery.isPending,
+      connectionsFetching: connectionsQuery.isFetching,
+      connectionsError,
+      retryConnections,
       isSwitchingConnection,
       switchingConnectionId,
       connectTo,
@@ -216,6 +248,9 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       activeConnection,
       startupError,
       connectionsQuery.isPending,
+      connectionsQuery.isFetching,
+      connectionsError,
+      retryConnections,
       isSwitchingConnection,
       switchingConnectionId,
       connectTo,

@@ -12,6 +12,9 @@ export function Connections() {
     connections,
     activeConnection,
     startupError,
+    connectionsError,
+    connectionsFetching,
+    retryConnections,
     isSwitchingConnection,
     switchingConnectionId,
     connectTo,
@@ -43,7 +46,8 @@ export function Connections() {
     setFormMode("closed");
   };
 
-  const showCreateInline = connections.length === 0 || formMode === "create";
+  const showCreateInline =
+    (!connectionsError && connections.length === 0) || formMode === "create";
   const showEditInline = formMode === "edit" && editingConnection !== null;
 
   return (
@@ -75,6 +79,29 @@ export function Connections() {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-6">
         <div className="mx-auto flex w-full max-w-[920px] flex-col gap-3">
+          {connectionsError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-start justify-between gap-3 rounded-[6px] border border-line-strong bg-canvas px-3 py-2.5"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
+                  Could not load connections
+                </p>
+                <p className="m-0 text-[12px] leading-4 break-words text-destructive">
+                  {connectionsError}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                disabled={connectionsFetching}
+                onClick={retryConnections}
+              >
+                {connectionsFetching ? "Retrying..." : "Retry"}
+              </Button>
+            </div>
+          )}
+
           {startupError && (
             <div
               role="alert"
@@ -128,9 +155,9 @@ export function Connections() {
       <StatusBar
         left={
           <span>
-            {connections.length} saved{" "}
-            {connections.length === 1 ? "connection" : "connections"} ·
-            Disconnected
+            {connectionsError
+              ? "Error loading connections"
+              : `${connections.length} saved ${connections.length === 1 ? "connection" : "connections"} · Disconnected`}
           </span>
         }
         right={<span className="hidden sm:inline">RowSQL local workspace</span>}

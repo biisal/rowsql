@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { ConnectionSummary, ErrorModel } from "@/client";
+import type { ConnectionSummary } from "@/client";
 import {
   createConnectionMutation,
   listConnectionsQueryKey,
   testConnectionMutation,
   updateConnectionMutation,
 } from "@/client/@tanstack/react-query.gen";
-import { useShell } from "@/components/shell/ShellContext";
+import { extractApiError, useShell } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -59,14 +59,21 @@ export function ConnectionForm({
     initialConnection?.default ?? false,
   );
   const [testFeedback, setTestFeedback] = useState<TestFeedback | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [formAction, setFormAction] = useState<"save" | "connect" | null>(null);
 
   const testMutation = useMutation({
     ...testConnectionMutation(),
     meta: { suppressErrorToast: true },
   });
-  const createMutation = useMutation(createConnectionMutation());
-  const updateMutation = useMutation(updateConnectionMutation());
+  const createMutation = useMutation({
+    ...createConnectionMutation(),
+    meta: { suppressErrorToast: true },
+  });
+  const updateMutation = useMutation({
+    ...updateConnectionMutation(),
+    meta: { suppressErrorToast: true },
+  });
 
   const isBusy =
     formAction !== null ||
@@ -75,6 +82,7 @@ export function ConnectionForm({
     updateMutation.isPending;
 
   const handleTest = async () => {
+    setSubmitError(null);
     const trimmed = dbString.trim();
     if (!trimmed) {
       setTestFeedback({
@@ -94,11 +102,9 @@ export function ConnectionForm({
         message: result.message,
       });
     } catch (error) {
-      const err = error as unknown as ErrorModel;
       setTestFeedback({
         ok: false,
-        message:
-          err.errors?.[0]?.message || err.detail || "Connection test failed.",
+        message: extractApiError(error, "Connection test failed."),
       });
     }
   };
@@ -107,7 +113,7 @@ export function ConnectionForm({
     const trimmedName = name.trim();
     const trimmedDB = dbString.trim();
     if (!trimmedName || !trimmedDB) {
-      toast.error("Name and connection string are required.");
+      setSubmitError("Name and connection string are required.");
       return null;
     }
 
@@ -132,6 +138,7 @@ export function ConnectionForm({
   };
 
   const handleSave = async (connectAfter: boolean) => {
+    setSubmitError(null);
     setFormAction(connectAfter ? "connect" : "save");
     try {
       const saved = await persistConnection();
@@ -146,8 +153,15 @@ export function ConnectionForm({
         );
         onSaved?.(saved);
       }
-    } catch {
-      // MutationCache handles error toast display.
+    } catch (error) {
+      setSubmitError(
+        extractApiError(
+          error,
+          connectAfter
+            ? "Failed to save and connect."
+            : "Failed to save connection.",
+        ),
+      );
     } finally {
       setFormAction(null);
     }
@@ -182,7 +196,10 @@ export function ConnectionForm({
         <Input
           id="conn-name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            if (submitError) setSubmitError(null);
+          }}
           placeholder="Local SQLite"
           disabled={isBusy}
           autoComplete="off"
@@ -200,6 +217,7 @@ export function ConnectionForm({
           onChange={(event) => {
             setDbString(event.target.value);
             if (testFeedback) setTestFeedback(null);
+            if (submitError) setSubmitError(null);
           }}
           placeholder="~/data/app.db or postgres://user:pass@localhost:5432/db"
           disabled={isBusy}
@@ -220,6 +238,15 @@ export function ConnectionForm({
           <span>Set as default on startup</span>
         </label>
       </div>
+
+      {submitError && (
+        <div
+          role="alert"
+          className="rounded-[6px] bg-bar px-3 py-2 text-[12px] leading-4 break-words text-destructive"
+        >
+          {submitError}
+        </div>
+      )}
 
       {testFeedback && (
         <div
