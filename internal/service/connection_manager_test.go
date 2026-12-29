@@ -382,3 +382,43 @@ func TestConnectionManagerInvalidConfigSnapshotAndReset(t *testing.T) {
 		t.Fatalf("expected configError to clear after reset, got %q", snap.ConfigError)
 	}
 }
+
+func TestConnectionManagerMissingConfigSnapshotAndReset(t *testing.T) {
+	t.Parallel()
+	dir := filepath.Join(t.TempDir(), "missing-parent")
+	cfgPath := filepath.Join(dir, "config.json")
+	store, err := configs.OpenStore(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgr := NewConnectionManager(store, 10)
+	t.Cleanup(func() { _ = mgr.Close() })
+
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+
+	snap, err := mgr.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !snap.ConfigMissing || snap.ConfigError == "" || snap.ConfigPath != cfgPath {
+		t.Fatalf("expected missing config snapshot, got %+v", snap)
+	}
+
+	res, err := mgr.ResetConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.BackupPath != "" || res.ConfigPath != cfgPath {
+		t.Fatalf("unexpected reset result for missing config: %+v", res)
+	}
+
+	snap, err = mgr.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snap.ConfigMissing || snap.ConfigError != "" {
+		t.Fatalf("expected missing/error flags cleared after reset, got %+v", snap)
+	}
+}

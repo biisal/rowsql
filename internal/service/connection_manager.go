@@ -58,6 +58,7 @@ type ConnectionSnapshot struct {
 	ActiveConnection *ActiveConnection   `json:"activeConnection,omitempty"`
 	StartupError     *StartupError       `json:"startupError,omitempty"`
 	ConfigError      string              `json:"configError,omitempty"`
+	ConfigMissing    bool                `json:"configMissing,omitempty"`
 	ConfigPath       string              `json:"configPath,omitempty"`
 	Connections      []ConnectionSummary `json:"connections"`
 }
@@ -148,17 +149,29 @@ func (m *ConnectionManager) ConnectStartup(ctx context.Context) {
 }
 
 func (m *ConnectionManager) Snapshot() (*ConnectionSnapshot, error) {
+	snapshot := &ConnectionSnapshot{
+		Status:      ConnectionStatusDisconnected,
+		ConfigPath:  m.store.Path(),
+		Connections: []ConnectionSummary{},
+	}
+
+	m.stateMu.RLock()
+	if m.active != nil {
+		info := m.active.info
+		snapshot.Status = ConnectionStatusConnected
+		snapshot.ActiveConnection = &info
+	}
+	if m.startupErr != nil {
+		errCopy := *m.startupErr
+		snapshot.StartupError = &errCopy
+	}
+	m.stateMu.RUnlock()
+
 	cfg, err := m.store.Load()
 	if err != nil {
-		if errors.Is(err, apperr.ErrorInvalidJSONFile) || errors.Is(err, apperr.ErrorInvalidConnection) {
-			return &ConnectionSnapshot{
-				Status:      ConnectionStatusDisconnected,
-				ConfigError: err.Error(),
-				ConfigPath:  m.store.Path(),
-				Connections: []ConnectionSummary{},
-			}, nil
-		}
-		return nil, err
+		snapshot.ConfigError = err.Error()
+		snapshot.ConfigMissing = errors.Is(err, os.ErrNotExist)
+		return snapshot, nil
 	}
 
 	summaries := make([]ConnectionSummary, 0, len(cfg.Connections))
@@ -175,24 +188,7 @@ func (m *ConnectionManager) Snapshot() (*ConnectionSnapshot, error) {
 			Default:  conn.Default,
 		})
 	}
-
-	snapshot := &ConnectionSnapshot{
-		Status:      ConnectionStatusDisconnected,
-		ConfigPath:  m.store.Path(),
-		Connections: summaries,
-	}
-
-	m.stateMu.RLock()
-	if m.active != nil {
-		info := m.active.info
-		snapshot.Status = ConnectionStatusConnected
-		snapshot.ActiveConnection = &info
-	}
-	if m.startupErr != nil {
-		errCopy := *m.startupErr
-		snapshot.StartupError = &errCopy
-	}
-	m.stateMu.RUnlock()
+	snapshot.Connections = summaries
 
 	return snapshot, nil
 }

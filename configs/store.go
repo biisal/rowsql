@@ -340,6 +340,9 @@ func resolveConfigPath(path string) (string, error) {
 }
 
 func writeConfigFile(path string, cfg AppConfig) error {
+	if err := os.MkdirAll(filepath.Dir(path), configDirPerm); err != nil {
+		return fmt.Errorf("creating config directory: %w", err)
+	}
 	ApplyDefaults(&cfg)
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {

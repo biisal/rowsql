@@ -163,6 +163,35 @@ func TestStoreBackupAndReset(t *testing.T) {
 	}
 }
 
+func TestStoreBackupAndResetWhenFileAndDirMissing(t *testing.T) {
+	t.Parallel()
+	dir := filepath.Join(t.TempDir(), "nested-rowsql")
+	path := filepath.Join(dir, "config.json")
+	store, err := OpenStore(path)
+	assertErrorIs(t, err, nil)
+
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+
+	backupPath, err := store.BackupAndReset()
+	assertErrorIs(t, err, nil)
+	if backupPath != "" {
+		t.Fatalf("expected empty backupPath when file missing, got %q", backupPath)
+	}
+
+	info, err := os.Stat(path)
+	assertErrorIs(t, err, nil)
+	if perm := info.Mode().Perm(); perm != 0o600 {
+		t.Fatalf("recreated config perm = %o, want 600", perm)
+	}
+	cfg, err := store.Load()
+	assertErrorIs(t, err, nil)
+	if len(cfg.Connections) != 0 {
+		t.Fatalf("expected 0 connections, got %+v", cfg.Connections)
+	}
+}
+
 func TestStoreAppliesDefaultsAndNormalizesHandEditedConnections(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "config.json")

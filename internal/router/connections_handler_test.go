@@ -255,4 +255,35 @@ func TestInvalidConfigSnapshotAndResetRoute(t *testing.T) {
 	if afterSnap.ConfigError != "" {
 		t.Fatalf("expected empty configError after reset, got %q", afterSnap.ConfigError)
 	}
+
+	// Deleting config.json after startup surfaces configMissing: true and resets cleanly.
+	if err := os.Remove(cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	missingRec := doJSONRequest(t, guarded, http.MethodGet, "/api/v1/connections", token, nil)
+	if missingRec.Code != http.StatusOK {
+		t.Fatalf("missing GET status = %d, want 200; body = %s", missingRec.Code, missingRec.Body.String())
+	}
+	var missingSnap service.ConnectionSnapshot
+	if err := json.Unmarshal(missingRec.Body.Bytes(), &missingSnap); err != nil {
+		t.Fatal(err)
+	}
+	if !missingSnap.ConfigMissing || missingSnap.ConfigError == "" {
+		t.Fatalf("expected configMissing=true and configError, got %+v", missingSnap)
+	}
+
+	recreateRec := doJSONRequest(t, guarded, http.MethodPost, "/api/v1/connections/reset-config", token, nil)
+	if recreateRec.Code != http.StatusOK {
+		t.Fatalf("recreate reset-config status = %d, want 200; body = %s", recreateRec.Code, recreateRec.Body.String())
+	}
+	var recreateRes service.ResetConfigResult
+	if err := json.Unmarshal(recreateRec.Body.Bytes(), &recreateRes); err != nil {
+		t.Fatal(err)
+	}
+	if recreateRes.BackupPath != "" {
+		t.Fatalf("expected empty backupPath when recreating missing file, got %+v", recreateRes)
+	}
+	if _, err := os.Stat(cfgPath); err != nil {
+		t.Fatalf("expected recreated config file at %q: %v", cfgPath, err)
+	}
 }
