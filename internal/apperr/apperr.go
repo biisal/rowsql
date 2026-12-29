@@ -25,8 +25,10 @@ var (
 	ErrorUnsupportedDataType      = errors.New("unsupported data type for this database")
 	ErrorUnsupportedDefault       = errors.New("unsupported default value")
 	ErrorVerificationFailed       = errors.New("failed to verify")
-	ErrorNoConfigsFound           = errors.New("no configs found")
-	ErrorInvalidJSONFile          = errors.New("invlaid json file! fix the config.json")
+	ErrorNoActiveConnection       = errors.New("no active database connection")
+	ErrorConnectionNotFound       = errors.New("connection not found")
+	ErrorInvalidConnection        = errors.New("invalid connection configuration")
+	ErrorInvalidJSONFile          = errors.New("invalid json file: fix config.json")
 )
 
 func ErrorLimitTooLarge(max int) error {

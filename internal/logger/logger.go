@@ -65,25 +65,12 @@ func SetupFile(logFilePath string, disableColor ...bool) error {
 }
 
 func openLogFile(logFilePath string) (*os.File, error) {
-	logFile, err := os.OpenFile(logFilePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, logFilePermission)
-	if err == nil {
-		return logFile, nil
-	}
-	if !os.IsNotExist(err) {
-		return nil, fmt.Errorf("failed to open log file: %w", err)
-	}
-
-	Info("The filepath `%s` doesn't exist\nDo you want to create it? [y/n]", logFilePath)
-	var response string
-	if _, scanErr := fmt.Scanln(&response); scanErr != nil || (response != "y" && response != "Y") {
-		return nil, fmt.Errorf("log file creation aborted")
-	}
 	if err := os.MkdirAll(filepath.Dir(logFilePath), 0o750); err != nil {
 		return nil, fmt.Errorf("failed to create log directory: %w", err)
 	}
-	logFile, err = os.OpenFile(logFilePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, logFilePermission)
+	logFile, err := os.OpenFile(logFilePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, logFilePermission)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create log file: %w", err)
+		return nil, fmt.Errorf("failed to open log file: %w", err)
 	}
 	return logFile, nil
 }
