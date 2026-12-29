@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { ConnectionSummary } from "@/client";
+import { ConfigErrorCard } from "@/components/connections/ConfigErrorCard";
 import { ConnectionForm } from "@/components/connections/ConnectionForm";
 import { ConnectionList } from "@/components/connections/ConnectionList";
 import { StatusBar } from "@/components/shell/StatusBar";
@@ -21,6 +22,7 @@ export function Connections() {
     activeConnection,
     startupError,
     configError,
+    configMissing,
     configPath,
     connectionsError,
     connectionsFetching,
@@ -70,7 +72,11 @@ export function Connections() {
         configPath: result.configPath,
       });
       closeForm();
-      toast.success("Old config backed up and new config.json created");
+      toast.success(
+        result.backupPath
+          ? "Old config backed up and new config.json created"
+          : "Created a new config.json",
+      );
     } catch {
       // MutationCache handles error toast display.
     }
@@ -112,45 +118,15 @@ export function Connections() {
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-6">
         <div className="mx-auto flex w-full max-w-[920px] flex-col gap-3">
           {configError && (
-            <div
-              role="alert"
-              className="flex flex-col gap-2.5 rounded-[6px] border border-line-strong bg-canvas px-3 py-3"
-            >
-              <div className="flex flex-col gap-1">
-                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
-                  Invalid config.json
-                </p>
-                <p className="m-0 text-[12px] leading-4 break-words text-destructive">
-                  {configError}
-                </p>
-                {configPath && (
-                  <p className="m-0 font-mono text-[12px] leading-4 break-all text-ink-3">
-                    File: {configPath}
-                  </p>
-                )}
-                <p className="m-0 pt-0.5 text-[12px] leading-4 text-ink-2">
-                  Back up the existing file with a timestamp and create a fresh
-                  config.json, or fix the file and retry.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  disabled={isResettingConfig}
-                  onClick={() => void handleResetConfig()}
-                >
-                  {isResettingConfig
-                    ? "Backing up..."
-                    : "Backup & Create New Config"}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={connectionsFetching || isResettingConfig}
-                  onClick={retryConnections}
-                >
-                  {connectionsFetching ? "Retrying..." : "Retry"}
-                </Button>
-              </div>
-            </div>
+            <ConfigErrorCard
+              configError={configError}
+              configMissing={configMissing}
+              configPath={configPath}
+              isResetting={isResettingConfig}
+              isRetrying={connectionsFetching}
+              onReset={() => void handleResetConfig()}
+              onRetry={retryConnections}
+            />
           )}
 
           {!configError && connectionsError && (
@@ -276,7 +252,9 @@ export function Connections() {
         left={
           <span>
             {configError
-              ? "Invalid config.json"
+              ? configMissing
+                ? "Config file not found"
+                : "Invalid config.json"
               : connectionsError
                 ? "Error loading connections"
                 : `${connections.length} saved ${connections.length === 1 ? "connection" : "connections"} · Disconnected`}

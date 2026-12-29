@@ -57,6 +57,7 @@ interface ShellContextValue {
   activeConnection: ActiveConnection | null;
   startupError: StartupError | null;
   configError: string | null;
+  configMissing: boolean;
   configPath: string | null;
   connectionsLoading: boolean;
   connectionsFetching: boolean;
@@ -120,6 +121,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   const activeConnection = connectionsData?.activeConnection ?? null;
   const startupError = connectionsData?.startupError ?? null;
   const configError = connectionsData?.configError || null;
+  const configMissing = Boolean(connectionsData?.configMissing);
   const configPath = connectionsData?.configPath || null;
 
   const tablesQuery = useQuery({
@@ -243,6 +245,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       activeConnection,
       startupError,
       configError,
+      configMissing,
       configPath,
       connectionsLoading: connectionsQuery.isPending,
       connectionsFetching: connectionsQuery.isFetching,
@@ -271,6 +274,7 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       activeConnection,
       startupError,
       configError,
+      configMissing,
       configPath,
       connectionsQuery.isPending,
       connectionsQuery.isFetching,
