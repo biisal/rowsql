@@ -4,24 +4,23 @@ package router
 import (
 	"net/http"
 
-	"github.com/biisal/rowsql/configs"
 	"github.com/biisal/rowsql/frontend"
 	"github.com/biisal/rowsql/internal/logger"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
-func NewAPI(mux *http.ServeMux, cfg *configs.Config) huma.API {
+func NewAPI(mux *http.ServeMux) huma.API {
 	config := huma.DefaultConfig("RowSQL API", "1.0.0")
 	config.AllowAdditionalPropertiesByDefault = true
 	api := humago.New(mux, config)
 	return api
 }
 
-func MountRouter(handler DBHandler, cfg *configs.Config) (*http.ServeMux, error) {
+func MountRouter(handler DBHandler) (*http.ServeMux, error) {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", frontend.ReactHandler("/"))
-	api := NewAPI(mux, cfg)
+	api := NewAPI(mux)
 	RegisterRoutes(api, handler)
 	huma.NewErrorWithContext = func(_ huma.Context, status int, msg string, errs ...error) huma.StatusError {
 		for _, err := range errs {

@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/biisal/rowsql/configs"
 	"github.com/biisal/rowsql/internal/logger"
 	"github.com/biisal/rowsql/internal/router"
 )
@@ -13,7 +12,7 @@ import (
 func main() {
 	mux := http.NewServeMux()
 
-	api := router.NewAPI(mux, &configs.Config{})
+	api := router.NewAPI(mux)
 	router.RegisterRoutes(api, router.DBHandler{})
 
 	b, err := json.MarshalIndent(api.OpenAPI(), "", "\t")

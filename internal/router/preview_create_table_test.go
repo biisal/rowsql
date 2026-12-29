@@ -25,7 +25,7 @@ func newPreviewMux(t *testing.T, driver configs.Driver) *http.ServeMux {
 	handler := NewHandler(dbService, 10)
 
 	mux := http.NewServeMux()
-	RegisterRoutes(NewAPI(mux, &configs.Config{}), handler)
+	RegisterRoutes(NewAPI(mux), handler)
 	return mux
 }
 

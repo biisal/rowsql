@@ -120,10 +120,24 @@ func TestExecute(t *testing.T) {
 			wantStdout: "rowsql version dev\n",
 		},
 		{
-			name:           "help output",
-			ver:            "1.2.3",
-			args:           []string{"--help"},
-			wantStdoutSubs: []string{"-e, --env", "-d, --dev", "-v, --version", "version"},
+			name: "help output",
+			ver:  "1.2.3",
+			args: []string{"--help"},
+			wantStdoutSubs: []string{
+				"-c, --config",
+				"-e, --env",
+				"-d, --dev",
+				"--host",
+				"--port",
+				"-v, --version",
+				"version",
+			},
+		},
+		{
+			name:    "both config and env rejected",
+			ver:     "1.2.3",
+			args:    []string{"--config", "a.json", "--env", "b.json"},
+			wantErr: true,
 		},
 		{
 			name:    "unknown flag",
