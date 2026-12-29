@@ -3,12 +3,15 @@ import { useNavigate } from "react-router-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Clock,
+  Database,
   LayoutGrid,
   Plus,
   Search,
   SquareTerminal,
   Table2,
+  Unplug,
 } from "lucide-react";
+import { formatDriverLabel } from "@/components/connections/ConnectionForm";
 import { useShell } from "@/components/shell/ShellContext";
 import { cn } from "@/lib/utils";
 
@@ -16,9 +19,17 @@ interface QuickItem {
   id: string;
   label: string;
   hint: string;
-  to: string;
-  group: "Actions" | "Tables";
-  icon: "overview" | "editor" | "history" | "new" | "table";
+  to?: string;
+  onSelect?: () => void;
+  group: "Actions" | "Tables" | "Connections";
+  icon:
+    | "overview"
+    | "editor"
+    | "history"
+    | "new"
+    | "table"
+    | "connection"
+    | "disconnect";
 }
 
 function renderIcon(kind: QuickItem["icon"]) {
@@ -33,12 +44,17 @@ function renderIcon(kind: QuickItem["icon"]) {
       return <Plus className="h-4 w-4 shrink-0 text-ink-3" />;
     case "table":
       return <Table2 className="h-4 w-4 shrink-0 text-ink-3" />;
+    case "connection":
+      return <Database className="h-4 w-4 shrink-0 text-ink-3" />;
+    case "disconnect":
+      return <Unplug className="h-4 w-4 shrink-0 text-ink-3" />;
   }
 }
 
 function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
-  const { tables } = useShell();
+  const { tables, connections, activeConnection, connectTo, disconnect } =
+    useShell();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -76,6 +92,14 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
         group: "Actions",
         icon: "new",
       },
+      {
+        id: "action-disconnect",
+        label: "Switch / Manage Connections",
+        hint: "Disconnect",
+        onSelect: () => void disconnect(),
+        group: "Actions",
+        icon: "disconnect",
+      },
     ];
     const tableItems: QuickItem[] = tables.map((table) => ({
       id: `table-${table.tableName}`,
@@ -85,23 +109,39 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
       group: "Tables",
       icon: "table",
     }));
+    const connectionItems: QuickItem[] = connections
+      .filter((conn) => conn.id !== activeConnection?.id)
+      .map((conn) => ({
+        id: `conn-${conn.id}`,
+        label: conn.name,
+        hint: `Switch · ${formatDriverLabel(conn.driver)}`,
+        onSelect: () => void connectTo(conn.id),
+        group: "Connections",
+        icon: "connection",
+      }));
 
     const q = query.trim().toLowerCase();
-    const all = [...tableItems, ...actions];
+    const all = [...tableItems, ...connectionItems, ...actions];
     if (!q) return all;
     return all.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.hint.toLowerCase().includes(q),
     );
-  }, [query, tables]);
+  }, [activeConnection?.id, connectTo, connections, disconnect, query, tables]);
 
   const safeActiveIndex = Math.min(activeIndex, Math.max(0, items.length - 1));
 
   const selectItem = (item: QuickItem | undefined) => {
     if (!item) return;
     onClose();
-    navigate(item.to);
+    if (item.onSelect) {
+      item.onSelect();
+      return;
+    }
+    if (item.to) {
+      navigate(item.to);
+    }
   };
 
   return (

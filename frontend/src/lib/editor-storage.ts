@@ -112,9 +112,17 @@ export function parseEditorState(raw: string | null): EditorTabsState {
   }
 }
 
-export function loadEditorState(): EditorTabsState {
+export function getEditorStorageKey(connectionId?: string | null): string {
+  return connectionId
+    ? `${EDITOR_STORAGE_KEY}:${connectionId}`
+    : EDITOR_STORAGE_KEY;
+}
+
+export function loadEditorState(connectionId?: string | null): EditorTabsState {
   try {
-    return parseEditorState(window.localStorage.getItem(EDITOR_STORAGE_KEY));
+    return parseEditorState(
+      window.localStorage.getItem(getEditorStorageKey(connectionId)),
+    );
   } catch {
     return createDefaultEditorState();
   }
@@ -162,7 +170,10 @@ export function reconcileRemoteEditorState(
   return areEditorStatesEqual(current, next) ? current : next;
 }
 
-export function saveEditorState(state: EditorTabsState): boolean {
+export function saveEditorState(
+  state: EditorTabsState,
+  connectionId?: string | null,
+): boolean {
   try {
     const payload: PersistedEditorTabs = {
       version: STORAGE_VERSION,
@@ -170,7 +181,10 @@ export function saveEditorState(state: EditorTabsState): boolean {
       activeTabId: state.activeTabId,
       nextTabNum: state.nextTabNum,
     };
-    window.localStorage.setItem(EDITOR_STORAGE_KEY, JSON.stringify(payload));
+    window.localStorage.setItem(
+      getEditorStorageKey(connectionId),
+      JSON.stringify(payload),
+    );
     return true;
   } catch {
     return false;

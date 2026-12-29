@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/resizable";
 import { useTheme } from "@/components/theme-provider";
 import {
-  EDITOR_STORAGE_KEY,
+  getEditorStorageKey,
   loadEditorState,
   mergeIncomingSql,
   parseEditorState,
@@ -109,17 +109,30 @@ const registerGraphiteThemes: BeforeMount = (monaco) => {
 };
 
 export function Editor() {
+  const { activeConnection } = useShell();
+  const connectionId = activeConnection?.id ?? null;
+  return (
+    <EditorWorkspace
+      key={connectionId ?? "default"}
+      connectionId={connectionId}
+    />
+  );
+}
+
+function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { resolvedTheme } = useTheme();
   const { tables } = useShell();
+  const storageKey = getEditorStorageKey(connectionId);
+  const modelPrefix = connectionId ?? "default";
 
   const initialSqlFromState =
     (location.state as { sql?: string } | null)?.sql || "";
 
   const [editorState, setEditorState] = useState<EditorTabsState>(() =>
-    mergeIncomingSql(loadEditorState(), initialSqlFromState),
+    mergeIncomingSql(loadEditorState(connectionId), initialSqlFromState),
   );
   const { tabs, activeTabId } = editorState;
 
@@ -149,15 +162,18 @@ export function Editor() {
   const completionDisposableRef = useRef<monacoEditor.IDisposable | null>(null);
   const tablesRef = useRef(tables);
 
-  const persistState = useCallback((state: EditorTabsState) => {
-    const saved = saveEditorState(state);
-    if (!saved && !storageWarnedRef.current) {
-      storageWarnedRef.current = true;
-      toast.warning("Could not save editor tabs to local storage.");
-    } else if (saved) {
-      storageWarnedRef.current = false;
-    }
-  }, []);
+  const persistState = useCallback(
+    (state: EditorTabsState) => {
+      const saved = saveEditorState(state, connectionId);
+      if (!saved && !storageWarnedRef.current) {
+        storageWarnedRef.current = true;
+        toast.warning("Could not save editor tabs to local storage.");
+      } else if (saved) {
+        storageWarnedRef.current = false;
+      }
+    },
+    [connectionId],
+  );
 
   useEffect(() => {
     tablesRef.current = tables;
@@ -211,7 +227,7 @@ export function Editor() {
 
     const handleStorage = (event: StorageEvent) => {
       if (event.storageArea !== window.localStorage) return;
-      if (event.key !== null && event.key !== EDITOR_STORAGE_KEY) return;
+      if (event.key !== null && event.key !== storageKey) return;
 
       const current = latestEditorStateRef.current;
       const remote = parseEditorState(event.newValue);
@@ -245,7 +261,7 @@ export function Editor() {
       window.removeEventListener("storage", handleStorage);
       flushPendingSave();
     };
-  }, [persistState]);
+  }, [persistState, storageKey]);
 
   useEffect(() => {
     const monaco = monacoRef.current;
@@ -257,12 +273,14 @@ export function Editor() {
 
     for (const id of idsToDispose) {
       if (openIds.has(id)) continue;
-      const model = monaco.editor.getModel(monaco.Uri.parse(id));
+      const model = monaco.editor.getModel(
+        monaco.Uri.parse(`${modelPrefix}/${id}`),
+      );
       if (model && model !== activeModel) {
         model.dispose();
       }
     }
-  }, [tabs]);
+  }, [modelPrefix, tabs]);
 
   useEffect(() => {
     return () => {
@@ -565,7 +583,7 @@ export function Editor() {
                 <MonacoEditor
                   height="100%"
                   language="sql"
-                  path={activeTab.id}
+                  path={`${modelPrefix}/${activeTab.id}`}
                   value={activeTab.sql}
                   onChange={updateActiveSql}
                   beforeMount={registerGraphiteThemes}
