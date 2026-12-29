@@ -25,7 +25,7 @@ type DBService interface {
 	CreateTable(ctx context.Context, tableName string, inputs []models.ColValue) error
 	GetRowCount(ctx context.Context, tableName string) (int, error)
 	DeleteRow(ctx context.Context, tableName, key string) error
-	GetTableFormDataTypes() *FormDatatype
+	GetTableFormDataTypes() (*FormDatatype, error)
 	DeleteTable(ctx context.Context, tableName, verificationQuery string) error
 	ListHistory(ctx context.Context, page int) ([]models.History, error)
 	HasNextPage(ctx context.Context, total, page int) bool
@@ -118,26 +118,26 @@ type FormDatatype struct {
 	StringDataType  []database.VarianDataType `json:"stringType"`
 }
 
-func (s *svc) GetTableFormDataTypes() *FormDatatype {
+func (s *svc) GetTableFormDataTypes() (*FormDatatype, error) {
 	driver := s.repo.GetDriver()
 	switch driver {
 	case configs.DriverMySQL:
 		return &FormDatatype{
 			NumericDataType: database.MySQLNumericDataTypes,
 			StringDataType:  database.MySQLStringDataTypes,
-		}
+		}, nil
 	case configs.DriverPostgres:
 		return &FormDatatype{
 			NumericDataType: database.PostgresNumericDataTypes,
 			StringDataType:  database.PostgresStringDataTypes,
-		}
+		}, nil
 	case configs.DriverSQLite:
 		return &FormDatatype{
 			NumericDataType: database.SqliteNumericDataTypes,
 			StringDataType:  database.SqliteStringDataTypes,
-		}
+		}, nil
 	}
-	return nil
+	return nil, apperr.ErrorInvalidDriver
 }
 
 func (s *svc) ListHistory(ctx context.Context, page int) ([]models.History, error) {

@@ -11,18 +11,11 @@ import (
 	"time"
 
 	"github.com/biisal/rowsql/configs"
-	"github.com/biisal/rowsql/internal/apperr"
-	"github.com/biisal/rowsql/internal/database/queries"
-	"github.com/biisal/rowsql/internal/database/repo"
 	"github.com/biisal/rowsql/internal/logger"
 	"github.com/biisal/rowsql/internal/router"
 	"github.com/biisal/rowsql/internal/service"
 	"github.com/biisal/rowsql/internal/utils"
 	"github.com/fatih/color"
-	_ "github.com/go-sql-driver/mysql"
-	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/jmoiron/sqlx"
-	_ "modernc.org/sqlite"
 )
 
 type Options struct {
@@ -66,7 +59,7 @@ func Run(opts Options) error {
 		logger.ErrorWriteOnlyFile("Error while updating: %s", err)
 	}
 
-	if err := mount(&cfg); err != nil {
+	if err := mount(store, &cfg); err != nil {
 		return fmt.Errorf("failed to mount app: %w", err)
 	}
 
@@ -86,10 +79,9 @@ func printLogo(version string) {
 }
 
 const (
-	databaseConnectTimeout = 15 * time.Second
-	readHeaderTimeout      = 10 * time.Second
-	idleTimeout            = 2 * time.Minute
-	shutdownTimeout        = 5 * time.Second
+	readHeaderTimeout = 10 * time.Second
+	idleTimeout       = 2 * time.Minute
+	shutdownTimeout   = 5 * time.Second
 )
 
 func shutdownOnSignal(ctx context.Context, server *http.Server) {
@@ -101,7 +93,7 @@ func shutdownOnSignal(ctx context.Context, server *http.Server) {
 	}
 }
 
-func mount(cfg *configs.AppConfig) error {
+func mount(store *configs.Store, cfg *configs.AppConfig) error {
 	signalCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
 	ctx := context.Background()
@@ -122,50 +114,19 @@ func mount(cfg *configs.AppConfig) error {
 
 	logger.Info("All logs will be written in %s", cfg.LogFilePath)
 
-	target, ok := configs.StartupTarget(cfg.Connections)
-	if !ok {
-		return apperr.ErrorNoActiveConnection
-	}
-
-	dsn := target.DBString
-	driver, err := utils.DetectDriver(&dsn)
-	if err != nil {
-		return err
-	}
-	logger.Info("Database driver detected: %s", driver)
-	logger.Info("Connecting to %s database...", driver)
-	connectCtx, cancelConnect := context.WithTimeout(ctx, databaseConnectTimeout)
-	defer cancelConnect()
-	dbConn, err := sqlx.ConnectContext(connectCtx, string(driver), dsn)
-	if err != nil {
-		logger.Errorln("Failed to connect to database:", err)
-		return err
-	}
+	connManager := service.NewConnectionManager(store, cfg.MaxItemsPerPage)
 	defer func() {
-		err := dbConn.Close()
-		if err != nil {
-			logger.Errorln("Failed to close database connection:", err)
+		if closeErr := connManager.Close(); closeErr != nil {
+			logger.Errorln("Failed to close database connection:", closeErr)
 		}
 	}()
 
-	logger.Info("Connected to %s database successfully", driver)
+	connManager.ConnectStartup(ctx)
 
-	queryBuilder, err := queries.NewBuilder(driver, cfg.MaxItemsPerPage)
-	if err != nil {
-		return err
-	}
+	dbHandler := router.NewHandler(connManager, cfg.MaxItemsPerPage)
+	connHandler := router.NewConnectionHandler(connManager)
 
-	dbRepo := repo.New(dbConn, driver, queryBuilder, cfg.MaxItemsPerPage)
-
-	if err = dbRepo.Init(ctx); err != nil {
-		logger.Errorln("Failed to initialize database repository:", err)
-		return err
-	}
-
-	dbService := service.NewService(dbRepo, cfg.MaxItemsPerPage)
-	dbHandler := router.NewHandler(dbService, cfg.MaxItemsPerPage)
-
-	mux, err := router.MountRouter(dbHandler)
+	mux, err := router.MountRouter(dbHandler, connHandler)
 	if err != nil {
 		logger.Errorln("Failed to mount router:", err)
 		return err
