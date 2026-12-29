@@ -26,45 +26,60 @@ curl -fsSL https://raw.githubusercontent.com/biisal/rowsql/refs/heads/main/insta
 
 ## How to use
 
-Follow these steps to get started:
+1. **Start RowSQL**: Run `rowsql` in your terminal. On first run, RowSQL creates `~/.rowsql/config.json` automatically with no terminal prompts and opens your browser.
+2. **Choose or add a database**:
+   - If a saved connection has `"default": true`, RowSQL connects to it automatically.
+   - If only one connection exists, RowSQL connects to it automatically.
+   - Otherwise (or if the startup connection fails), RowSQL opens the web Connection Picker where you can test, add, edit, delete, or connect to a database.
+   - If `config.json` is invalid, the web UI lets you back up the old file with a timestamp and create a fresh `config.json`.
+3. **Switch or manage connections**: While connected, switch databases from the sidebar selector or `Cmd+K`, and manage saved connections on the **Settings** page (`/settings`). All changes are written atomically to `config.json`.
 
-1.  **Start RowSQL**: Type `rowsql` in your terminal. 
-2.  **Setup Configuration**: If it's your first run, RowSQL will ask to create a default configuration file. Type `y` and press Enter.
-3.  **Find your config**: The settings are stored in a file named `config.json` in your home directory:
-    - **Unix/Mac**: `~/.rowsql/config.json`
-    - **Windows**: `%USERPROFILE%\.rowsql\config.json`
-4.  **Connect your database**: Open `config.json` and add your database details. Here is a full example with multiple databases:
-    ```json
-    {
-      "connections": [
-        {
-          "port": 8000,
-          "db_string": "my_local_data.db"
-        },
-        {
-          "port": 8081,
-          "db_string": "postgres://admin:password@localhost:5432/customers"
-        }
-      ],
-      "disable_auto_update": false,
-      "max_items_per_page": 50,
-      "log_file_path": "/home/user/.rowsql/rowsql.log"
-    }
-    ```
-    > **Note:** If you make changes to your configuration file, you must restart RowSQL for the new settings to take effect.
+### CLI Flags
 
-5.  **Open in browser**: Visit `http://localhost:8000` to start managing your data.
+- **`-c, --config`**: Path to `config.json` (default `~/.rowsql/config.json`).
+- **`-e, --env`**: Alias for `--config`.
+- **`--host`**: Override the server bind host from `config.json`.
+- **`--port`**: Override the server listen port from `config.json`.
+- **`-d, --dev`**: Run in development mode (skips the session token and enables debug logging).
+- **`-v, --version`**: Print the current version.
 
 ### Configuration Details
 
-Here is what each setting in your `config.json` does:
+Settings are stored in `~/.rowsql/config.json` (or `%USERPROFILE%\.rowsql\config.json` on Windows):
 
-- **`connections`**: A list of your database settings. You can add more than one database here.
-  - **`port`**: The number you type into your browser to see your data (for example, `8000`).
-  - **`db_string`**: The location of your database (either a file path or a web address).
-- **`disable_auto_update`**: If set to `true`, RowSQL will stop checking for new versions automatically.
-- **`max_items_per_page`**: The maximum number of rows to show on one page (default is 100).
-- **`log_file_path`**: The file where RowSQL saves error messages if something goes wrong.
+```json
+{
+  "host": "127.0.0.1",
+  "port": 8080,
+  "disable_auto_update": false,
+  "max_items_per_page": 50,
+  "min_items_per_page": 5,
+  "log_file_path": "~/.rowsql/rowsql.log",
+  "connections": [
+    {
+      "id": "conn_1",
+      "name": "Local SQLite",
+      "db_string": "my_local_data.db",
+      "default": true
+    },
+    {
+      "id": "conn_2",
+      "name": "Customers Postgres",
+      "db_string": "postgres://admin:password@localhost:5432/customers"
+    }
+  ]
+}
+```
+
+- **`host` / `port`**: Bind address and starting port for the RowSQL web server.
+- **`connections`**: Saved database connections managed through the web UI (or edited directly).
+  - **`id`**: Unique identifier for the connection.
+  - **`name`**: Display name shown in the Connection Picker, sidebar switcher, and Settings.
+  - **`db_string`**: Database file path or connection URL.
+  - **`default`**: Optional boolean. When `true`, RowSQL connects to this database on startup.
+- **`disable_auto_update`**: If set to `true`, RowSQL stops checking for new versions automatically.
+- **`max_items_per_page` / `min_items_per_page`**: Row pagination limits.
+- **`log_file_path`**: File where RowSQL writes logs.
 
 ### Connection Examples
 

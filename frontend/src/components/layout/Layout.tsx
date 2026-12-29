@@ -7,6 +7,7 @@ import {
   PanelLeftClose,
   Plus,
   Search,
+  Settings as SettingsIcon,
   SquareTerminal,
 } from "lucide-react";
 import { Toaster } from "sonner";
@@ -15,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShellProvider, useShell } from "@/components/shell/ShellContext";
 import { QuickSwitcher } from "@/components/shell/QuickSwitcher";
+import { Connections } from "@/pages/Connections";
 import { useTableSearch } from "@/hooks/useTableSearch";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useTheme } from "@/components/theme-provider";
@@ -23,7 +25,17 @@ import { cn } from "@/lib/utils";
 function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { toggleSidebar, tables, tablesLoading, defaultSchema } = useShell();
+  const {
+    toggleSidebar,
+    tables,
+    tablesLoading,
+    defaultSchema,
+    connections,
+    activeConnection,
+    isSwitchingConnection,
+    connectTo,
+    disconnect,
+  } = useShell();
 
   const { searchText, setSearchText, filteredTables, isSearching } =
     useTableSearch(tables);
@@ -56,6 +68,12 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
       label: "History",
       icon: Clock,
       active: location.pathname === "/history",
+    },
+    {
+      to: "/settings",
+      label: "Settings",
+      icon: SettingsIcon,
+      active: location.pathname === "/settings",
     },
   ];
 
@@ -106,6 +124,34 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
             <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.5} />
           </Button>
         </div>
+      </div>
+
+      <div className="flex h-9 shrink-0 items-center border-b border-line bg-sidebar px-2">
+        <select
+          aria-label="Active connection"
+          className="macos-select w-full min-w-0 truncate"
+          value={activeConnection?.id ?? ""}
+          disabled={isSwitchingConnection}
+          onChange={(event) => {
+            const nextId = event.target.value;
+            if (!nextId || nextId === activeConnection?.id) return;
+            onNavigate?.();
+            if (nextId === "__disconnect__") {
+              void disconnect();
+              return;
+            }
+            void connectTo(nextId);
+          }}
+        >
+          {connections.map((conn) => (
+            <option key={conn.id} value={conn.id}>
+              {conn.name}
+            </option>
+          ))}
+          <option value="__disconnect__">
+            Disconnect / Manage Connections...
+          </option>
+        </select>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-2">
@@ -261,8 +307,57 @@ function Sidebar() {
   );
 }
 
+function LoadingShell() {
+  return (
+    <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink">
+      <aside className="hidden h-full w-[224px] shrink-0 flex-col border-r border-line bg-sidebar sm:flex">
+        <div className="flex h-11 items-center border-b border-line px-4">
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <div className="flex h-9 items-center border-b border-line px-2">
+          <Skeleton className="h-7 w-full" />
+        </div>
+        <div className="flex flex-col gap-2 p-2">
+          <Skeleton className="h-7 w-full" />
+          <Skeleton className="h-7 w-4/5" />
+          <Skeleton className="h-7 w-3/4" />
+        </div>
+      </aside>
+      <main className="flex h-full min-w-0 flex-1 flex-col bg-bar">
+        <div className="flex h-11 items-center border-b border-line bg-bar px-3">
+          <Skeleton className="h-4 w-32" />
+        </div>
+        <div className="flex flex-1 flex-col gap-3 p-3">
+          <Skeleton className="h-24 w-full rounded-[6px]" />
+          <Skeleton className="h-48 w-full rounded-[6px]" />
+        </div>
+      </main>
+    </div>
+  );
+}
+
 function LayoutShell() {
   const { resolvedTheme } = useTheme();
+  const { connectionStatus } = useShell();
+
+  if (connectionStatus === "loading") {
+    return (
+      <>
+        <LoadingShell />
+        <Toaster theme={resolvedTheme} position="bottom-right" />
+      </>
+    );
+  }
+
+  if (connectionStatus === "disconnected") {
+    return (
+      <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink">
+        <Connections />
+        <Toaster theme={resolvedTheme} position="bottom-right" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink">
       <Sidebar />

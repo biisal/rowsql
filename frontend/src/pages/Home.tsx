@@ -7,6 +7,7 @@ import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
 import { StatusBar } from "@/components/shell/StatusBar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatDriverLabel } from "@/components/connections/ConnectionForm";
 import { useShell } from "@/components/shell/ShellContext";
 import {
   formatEventTime,
@@ -17,7 +18,7 @@ import { cn } from "@/lib/utils";
 
 export function Home() {
   const navigate = useNavigate();
-  const { tables, tablesLoading, defaultSchema } = useShell();
+  const { tables, tablesLoading, defaultSchema, activeConnection } = useShell();
   const { data: recentRaw, isLoading: historyLoading } = useQuery(
     listRecentHistoryOptions(),
   );
@@ -65,6 +66,20 @@ export function Home() {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 border-b border-line bg-canvas px-3 py-4 sm:grid-cols-[120px_minmax(0,1fr)]">
+          <span className="text-right text-[12px] leading-4 text-ink-2">
+            Connection
+          </span>
+          <span className="truncate text-[13px] leading-4 text-ink">
+            {activeConnection?.name || "—"}
+          </span>
+
+          <span className="text-right text-[12px] leading-4 text-ink-2">
+            Driver
+          </span>
+          <span className="truncate text-[13px] leading-4 text-ink">
+            {formatDriverLabel(activeConnection?.driver)}
+          </span>
+
           <span className="text-right text-[12px] leading-4 text-ink-2">
             Schema
           </span>

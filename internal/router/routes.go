@@ -4,25 +4,25 @@ package router
 import (
 	"net/http"
 
-	"github.com/biisal/rowsql/configs"
 	"github.com/biisal/rowsql/frontend"
 	"github.com/biisal/rowsql/internal/logger"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
-func NewAPI(mux *http.ServeMux, cfg *configs.Config) huma.API {
+func NewAPI(mux *http.ServeMux) huma.API {
 	config := huma.DefaultConfig("RowSQL API", "1.0.0")
 	config.AllowAdditionalPropertiesByDefault = true
 	api := humago.New(mux, config)
 	return api
 }
 
-func MountRouter(handler DBHandler, cfg *configs.Config) (*http.ServeMux, error) {
+func MountRouter(handler DBHandler, connHandler ConnectionHandler) (*http.ServeMux, error) {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", frontend.ReactHandler("/"))
-	api := NewAPI(mux, cfg)
+	api := NewAPI(mux)
 	RegisterRoutes(api, handler)
+	RegisterConnectionRoutes(api, connHandler)
 	huma.NewErrorWithContext = func(_ huma.Context, status int, msg string, errs ...error) huma.StatusError {
 		for _, err := range errs {
 			logger.Errorln(err)
@@ -135,4 +135,70 @@ func RegisterRoutes(api huma.API, h DBHandler) {
 		Summary:     "Run SQL query",
 		Tags:        []string{"sql"},
 	}, h.HandleRunSQLQuery)
+}
+
+func RegisterConnectionRoutes(api huma.API, h ConnectionHandler) {
+	huma.Register(api, huma.Operation{
+		OperationID: "listConnections",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/connections",
+		Summary:     "List saved connections and active status",
+		Tags:        []string{"connections"},
+	}, h.ListConnections)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "createConnection",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections",
+		Summary:     "Save a new database connection",
+		Tags:        []string{"connections"},
+	}, h.CreateConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "updateConnection",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/connections/{id}",
+		Summary:     "Update a saved database connection",
+		Tags:        []string{"connections"},
+	}, h.UpdateConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "deleteConnection",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/connections/{id}",
+		Summary:     "Delete a saved database connection",
+		Tags:        []string{"connections"},
+	}, h.DeleteConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "testConnection",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections/test",
+		Summary:     "Test a database connection string",
+		Tags:        []string{"connections"},
+	}, h.TestConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "connectConnection",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections/{id}/connect",
+		Summary:     "Connect to a saved database connection",
+		Tags:        []string{"connections"},
+	}, h.ConnectConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "disconnectConnection",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections/disconnect",
+		Summary:     "Disconnect the active database connection",
+		Tags:        []string{"connections"},
+	}, h.DisconnectConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "resetConfig",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections/reset-config",
+		Summary:     "Back up config.json with a timestamp and create a fresh default config",
+		Tags:        []string{"connections"},
+	}, h.ResetConfig)
 }

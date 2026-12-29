@@ -1,11 +1,11 @@
 package command
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
 	"github.com/biisal/rowsql/internal/server"
-	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
 
@@ -14,7 +14,10 @@ func Execute(ver string) error {
 		ver = "dev"
 	}
 
+	var configPath string
 	var envPath string
+	var host string
+	var port int
 	var devMode bool
 
 	cmd := &cobra.Command{
@@ -27,21 +30,45 @@ func Execute(ver string) error {
 		},
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
+			if cmd.Flags().Changed("config") && cmd.Flags().Changed("env") {
+				return errors.New("cannot specify both --config and --env")
+			}
+			resolvedConfigPath := configPath
+			if resolvedConfigPath == "" {
+				resolvedConfigPath = envPath
+			}
 			return server.Run(server.Options{
-				Command: os.Args[0],
-				Version: ver,
-				EnvPath: envPath,
-				DevMode: devMode,
+				Command:    os.Args[0],
+				Version:    ver,
+				ConfigPath: resolvedConfigPath,
+				Host:       host,
+				HostSet:    cmd.Flags().Changed("host"),
+				Port:       port,
+				PortSet:    cmd.Flags().Changed("port"),
+				DevMode:    devMode,
 			})
 		},
 	}
 
 	cmd.SetVersionTemplate("rowsql version {{.Version}}\n")
 
-	envUsage := color.CyanString("Path to the environment file (e.g. rowsql --env=./.env)")
-	devUsage := "Run in development mode: uses the first connection in the config and skips the session token"
-	cmd.Flags().StringVarP(&envPath, "env", "e", "", envUsage)
-	cmd.Flags().BoolVarP(&devMode, "dev", "d", false, devUsage)
+	cmd.Flags().StringVarP(
+		&configPath,
+		"config",
+		"c",
+		"",
+		"Path to the config.json file (default ~/.rowsql/config.json)",
+	)
+	cmd.Flags().StringVarP(&envPath, "env", "e", "", "Alias for --config")
+	cmd.Flags().StringVar(&host, "host", "", "Override the server bind host from config.json")
+	cmd.Flags().IntVar(&port, "port", 0, "Override the server listen port from config.json")
+	cmd.Flags().BoolVarP(
+		&devMode,
+		"dev",
+		"d",
+		false,
+		"Run in development mode: skips the session token and enables debug logging",
+	)
 
 	cmd.AddCommand(&cobra.Command{
 		Use:   "version",

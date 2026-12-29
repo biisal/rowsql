@@ -23,6 +23,7 @@ import { Editor } from "@/pages/Editor";
 import { History } from "@/pages/History";
 import { Home } from "@/pages/Home";
 import { NotFound } from "@/pages/NotFound";
+import { Settings } from "@/pages/Settings";
 import { TableForm } from "@/pages/TableForm";
 import { TablePage } from "@/pages/TableRows";
 import { installSessionToken } from "@/lib/session-token";
@@ -72,6 +73,7 @@ createRoot(document.getElementById("root")!).render(
                 element={<RedirectToTable />}
               />
               <Route path="/history" element={<History />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/docs" element={<Docs />} />
               <Route path="*" element={<NotFound />} />
             </Route>
