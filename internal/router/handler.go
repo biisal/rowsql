@@ -2,8 +2,10 @@ package router
 
 import (
 	"context"
+	"errors"
 	"strings"
 
+	"github.com/biisal/rowsql/internal/apperr"
 	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/logger"
 	"github.com/biisal/rowsql/internal/service"
@@ -33,6 +35,9 @@ func NewHandler(service service.DBService, itemsLimit int) DBHandler {
 
 func (h *DBHandler) checkTableExists(ctx context.Context, tableName string) error {
 	if err := h.service.CheckTableExists(ctx, tableName); err != nil {
+		if errors.Is(err, apperr.ErrorNoActiveConnection) {
+			return toHTTPError(err)
+		}
 		return huma.Error404NotFound("table not found", err)
 	}
 	return nil
@@ -41,7 +46,7 @@ func (h *DBHandler) checkTableExists(ctx context.Context, tableName string) erro
 func (h DBHandler) ListTables(ctx context.Context, input *struct{}) (*struct{ Body []models.ListTablesRow }, error) {
 	tables, err := h.service.ListTables(ctx)
 	if err != nil {
-		return nil, err
+		return nil, toHTTPError(err)
 	}
 
 	logger.Info("Fetched %d tables", len(tables))
@@ -61,7 +66,7 @@ func (h DBHandler) ListColumns(
 	}
 	cols, err := h.service.ListCols(ctx, input.TableName)
 	if err != nil {
-		return nil, err
+		return nil, toHTTPError(err)
 	}
 	return &struct{ Body []models.ColValue }{Body: cols}, nil
 }
@@ -91,12 +96,12 @@ func (h DBHandler) ListRows(ctx context.Context, input *ListRowsInput) (*ListRow
 
 	cols, err := h.service.ListCols(ctx, tableName)
 	if err != nil {
-		return nil, err
+		return nil, toHTTPError(err)
 	}
 
 	count, err := h.service.GetRowCount(ctx, tableName)
 	if err != nil {
-		return nil, err
+		return nil, toHTTPError(err)
 	}
 
 	return &ListRowsOutput{
@@ -132,7 +137,7 @@ func (h DBHandler) RowInsertOrUpdateForm(
 	}
 	colsMeta, err := h.service.ListCols(ctx, input.TableName)
 	if err != nil {
-		return nil, err
+		return nil, toHTTPError(err)
 	}
 	if input.Key != "" {
 		initialRow, err := h.service.GetRow(ctx, input.TableName, input.Key)
@@ -206,7 +211,10 @@ func (h DBHandler) NewTableFormFields(
 	ctx context.Context,
 	input *struct{},
 ) (*struct{ Body *service.FormDatatype }, error) {
-	fields := h.service.GetTableFormDataTypes()
+	fields, err := h.service.GetTableFormDataTypes()
+	if err != nil {
+		return nil, toHTTPError(err)
+	}
 	if fields == nil {
 		return nil, huma.Error500InternalServerError("no data found")
 	}
@@ -283,7 +291,7 @@ func (h *DBHandler) ListHistory(
 
 	history, err := h.service.ListHistory(ctx, pageInt)
 	if err != nil {
-		return nil, err
+		return nil, toHTTPError(err)
 	}
 
 	logger.Debug("Retrieved %d history entries (page %d)", len(history), pageInt)
@@ -293,7 +301,7 @@ func (h *DBHandler) ListHistory(
 func (h *DBHandler) ListRecentHistory(ctx context.Context, input *struct{}) (*struct{ Body []models.History }, error) {
 	history, err := h.service.ListHistory(ctx, 1)
 	if err != nil {
-		return nil, err
+		return nil, toHTTPError(err)
 	}
 
 	if len(history) > 10 {
@@ -318,7 +326,7 @@ type RunSQLQueryOutput struct {
 func (h *DBHandler) HandleRunSQLQuery(ctx context.Context, input *RunSQLQueryInput) (*RunSQLQueryOutput, error) {
 	result, err := h.service.RunSQLQuery(ctx, input.Body.Query)
 	if err != nil {
-		return nil, err
+		return nil, toHTTPError(err)
 	}
 	return &RunSQLQueryOutput{
 		Body: struct {

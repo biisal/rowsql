@@ -22,14 +22,19 @@ var badRequestErrors = []error{
 	apperr.ErrorEmptyTableName,
 	apperr.ErrorInvalidTableName,
 	apperr.ErrorVerificationFailed,
+	apperr.ErrorInvalidConnection,
+	apperr.ErrorInvalidJSONFile,
 }
 
 func toHTTPError(err error) error {
 	if err == nil {
 		return nil
 	}
-	if errors.Is(err, apperr.ErrorRowNotFound) {
+	if errors.Is(err, apperr.ErrorRowNotFound) || errors.Is(err, apperr.ErrorNoActiveConnection) {
 		return huma.Error409Conflict(err.Error())
+	}
+	if errors.Is(err, apperr.ErrorConnectionNotFound) {
+		return huma.Error404NotFound(err.Error())
 	}
 	for _, badRequest := range badRequestErrors {
 		if errors.Is(err, badRequest) {

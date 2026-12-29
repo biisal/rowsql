@@ -14,6 +14,7 @@ func main() {
 
 	api := router.NewAPI(mux)
 	router.RegisterRoutes(api, router.DBHandler{})
+	router.RegisterConnectionRoutes(api, router.ConnectionHandler{})
 
 	b, err := json.MarshalIndent(api.OpenAPI(), "", "\t")
 	if err != nil {

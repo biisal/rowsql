@@ -17,11 +17,12 @@ func NewAPI(mux *http.ServeMux) huma.API {
 	return api
 }
 
-func MountRouter(handler DBHandler) (*http.ServeMux, error) {
+func MountRouter(handler DBHandler, connHandler ConnectionHandler) (*http.ServeMux, error) {
 	mux := http.NewServeMux()
 	mux.Handle("GET /", frontend.ReactHandler("/"))
 	api := NewAPI(mux)
 	RegisterRoutes(api, handler)
+	RegisterConnectionRoutes(api, connHandler)
 	huma.NewErrorWithContext = func(_ huma.Context, status int, msg string, errs ...error) huma.StatusError {
 		for _, err := range errs {
 			logger.Errorln(err)
@@ -134,4 +135,62 @@ func RegisterRoutes(api huma.API, h DBHandler) {
 		Summary:     "Run SQL query",
 		Tags:        []string{"sql"},
 	}, h.HandleRunSQLQuery)
+}
+
+func RegisterConnectionRoutes(api huma.API, h ConnectionHandler) {
+	huma.Register(api, huma.Operation{
+		OperationID: "listConnections",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/connections",
+		Summary:     "List saved connections and active status",
+		Tags:        []string{"connections"},
+	}, h.ListConnections)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "createConnection",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections",
+		Summary:     "Save a new database connection",
+		Tags:        []string{"connections"},
+	}, h.CreateConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "updateConnection",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/connections/{id}",
+		Summary:     "Update a saved database connection",
+		Tags:        []string{"connections"},
+	}, h.UpdateConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "deleteConnection",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/connections/{id}",
+		Summary:     "Delete a saved database connection",
+		Tags:        []string{"connections"},
+	}, h.DeleteConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "testConnection",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections/test",
+		Summary:     "Test a database connection string",
+		Tags:        []string{"connections"},
+	}, h.TestConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "connectConnection",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections/{id}/connect",
+		Summary:     "Connect to a saved database connection",
+		Tags:        []string{"connections"},
+	}, h.ConnectConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "disconnectConnection",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections/disconnect",
+		Summary:     "Disconnect the active database connection",
+		Tags:        []string{"connections"},
+	}, h.DisconnectConnection)
 }
