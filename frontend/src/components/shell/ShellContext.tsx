@@ -6,10 +6,25 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useQuery } from "@tanstack/react-query";
-import type { ListTablesRow } from "@/client";
-import { listTablesOptions } from "@/client/@tanstack/react-query.gen";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import type {
+  ActiveConnection,
+  ConnectionSummary,
+  ListTablesRow,
+  StartupError,
+} from "@/client";
+import {
+  connectConnectionMutation,
+  disconnectConnectionMutation,
+  listConnectionsOptions,
+  listConnectionsQueryKey,
+  listTablesOptions,
+} from "@/client/@tanstack/react-query.gen";
 import { useIsMobile } from "@/hooks/use-mobile";
+
+export type ConnectionStatus = "loading" | "connected" | "disconnected";
 
 interface ShellContextValue {
   isMobile: boolean;
@@ -19,6 +34,16 @@ interface ShellContextValue {
   closeMobileSidebar: () => void;
   quickSwitcherOpen: boolean;
   setQuickSwitcherOpen: (open: boolean) => void;
+  connectionStatus: ConnectionStatus;
+  connections: ConnectionSummary[];
+  activeConnection: ActiveConnection | null;
+  startupError: StartupError | null;
+  connectionsLoading: boolean;
+  isSwitchingConnection: boolean;
+  switchingConnectionId: string | null;
+  connectTo: (id: string) => Promise<void>;
+  disconnect: () => Promise<void>;
+  clearDatabaseQueries: () => void;
   tables: ListTablesRow[];
   tablesLoading: boolean;
   defaultSchema: string;
@@ -28,13 +53,108 @@ const ShellContext = createContext<ShellContextValue | null>(null);
 
 export function ShellProvider({ children }: { children: ReactNode }) {
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [quickSwitcherOpen, setQuickSwitcherOpen] = useState(false);
+  const [switchingConnectionId, setSwitchingConnectionId] = useState<
+    string | null
+  >(null);
 
-  const { data, isLoading } = useQuery(listTablesOptions());
-  const tables = useMemo(() => (Array.isArray(data) ? data : []), [data]);
+  const connectionsQuery = useQuery(listConnectionsOptions());
+  const connectionsData = connectionsQuery.data;
+
+  const connectionStatus: ConnectionStatus =
+    connectionsQuery.isPending && !connectionsData
+      ? "loading"
+      : connectionsData?.status === "connected" &&
+          Boolean(connectionsData.activeConnection)
+        ? "connected"
+        : "disconnected";
+
+  const connections = useMemo<ConnectionSummary[]>(
+    () =>
+      Array.isArray(connectionsData?.connections)
+        ? connectionsData.connections
+        : [],
+    [connectionsData?.connections],
+  );
+  const activeConnection = connectionsData?.activeConnection ?? null;
+  const startupError = connectionsData?.startupError ?? null;
+
+  const tablesQuery = useQuery({
+    ...listTablesOptions(),
+    enabled: connectionStatus === "connected",
+  });
+
+  const tables = useMemo<ListTablesRow[]>(
+    () =>
+      connectionStatus === "connected" && Array.isArray(tablesQuery.data)
+        ? tablesQuery.data
+        : [],
+    [connectionStatus, tablesQuery.data],
+  );
+  const tablesLoading =
+    connectionStatus === "connected" && tablesQuery.isLoading;
   const defaultSchema = tables[0]?.tableSchema || "";
+
+  const clearDatabaseQueries = useCallback(() => {
+    queryClient.removeQueries({
+      predicate: (q) => {
+        const first = q.queryKey[0] as { _id?: string } | undefined;
+        return first?._id !== "listConnections";
+      },
+    });
+  }, [queryClient]);
+
+  const connectMutation = useMutation(connectConnectionMutation());
+  const disconnectMutation = useMutation(disconnectConnectionMutation());
+  const connectAsync = connectMutation.mutateAsync;
+  const disconnectAsync = disconnectMutation.mutateAsync;
+
+  const connectTo = useCallback(
+    async (id: string) => {
+      setSwitchingConnectionId(id);
+      try {
+        const active = await connectAsync({ path: { id } });
+        clearDatabaseQueries();
+        await queryClient.invalidateQueries({
+          queryKey: listConnectionsQueryKey(),
+        });
+        if (
+          location.pathname.startsWith("/tables/") ||
+          location.pathname === "/new-table"
+        ) {
+          navigate("/", { replace: true });
+        }
+        toast.success(`Connected to ${active.name}`);
+      } finally {
+        setSwitchingConnectionId(null);
+      }
+    },
+    [
+      clearDatabaseQueries,
+      connectAsync,
+      location.pathname,
+      navigate,
+      queryClient,
+    ],
+  );
+
+  const disconnect = useCallback(async () => {
+    await disconnectAsync({});
+    clearDatabaseQueries();
+    await queryClient.invalidateQueries({
+      queryKey: listConnectionsQueryKey(),
+    });
+    navigate("/", { replace: true });
+  }, [clearDatabaseQueries, disconnectAsync, navigate, queryClient]);
+
+  const isSwitchingConnection =
+    connectMutation.isPending || disconnectMutation.isPending;
 
   const sidebarOpen = isMobile ? mobileSidebarOpen : desktopSidebarOpen;
 
@@ -70,8 +190,18 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       closeMobileSidebar,
       quickSwitcherOpen,
       setQuickSwitcherOpen,
+      connectionStatus,
+      connections,
+      activeConnection,
+      startupError,
+      connectionsLoading: connectionsQuery.isPending,
+      isSwitchingConnection,
+      switchingConnectionId,
+      connectTo,
+      disconnect,
+      clearDatabaseQueries,
       tables,
-      tablesLoading: isLoading,
+      tablesLoading,
       defaultSchema,
     }),
     [
@@ -81,8 +211,18 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       toggleSidebar,
       closeMobileSidebar,
       quickSwitcherOpen,
+      connectionStatus,
+      connections,
+      activeConnection,
+      startupError,
+      connectionsQuery.isPending,
+      isSwitchingConnection,
+      switchingConnectionId,
+      connectTo,
+      disconnect,
+      clearDatabaseQueries,
       tables,
-      isLoading,
+      tablesLoading,
       defaultSchema,
     ],
   );

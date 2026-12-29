@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import type { ConnectionSummary } from "@/client";
+import { ConnectionForm } from "@/components/connections/ConnectionForm";
+import { ConnectionList } from "@/components/connections/ConnectionList";
+import { StatusBar } from "@/components/shell/StatusBar";
+import { useShell } from "@/components/shell/ShellContext";
+import { Button } from "@/components/ui/button";
+
+export function Connections() {
+  const {
+    connections,
+    activeConnection,
+    startupError,
+    isSwitchingConnection,
+    switchingConnectionId,
+    connectTo,
+  } = useShell();
+
+  const [formMode, setFormMode] = useState<"closed" | "create" | "edit">(
+    "closed",
+  );
+  const [editingConnection, setEditingConnection] =
+    useState<ConnectionSummary | null>(null);
+
+  const failedConnection = startupError
+    ? (connections.find((conn) => conn.id === startupError.connectionId) ??
+      null)
+    : null;
+
+  const openCreate = () => {
+    setEditingConnection(null);
+    setFormMode("create");
+  };
+
+  const openEdit = (conn: ConnectionSummary) => {
+    setEditingConnection(conn);
+    setFormMode("edit");
+  };
+
+  const closeForm = () => {
+    setEditingConnection(null);
+    setFormMode("closed");
+  };
+
+  const showCreateInline = connections.length === 0 || formMode === "create";
+  const showEditInline = formMode === "edit" && editingConnection !== null;
+
+  return (
+    <div className="@container/workspace flex h-full w-full flex-col overflow-hidden bg-bar">
+      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-bar px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] bg-logo p-[2px]">
+            <img
+              src="/logo.png"
+              alt="RowSQL"
+              className="h-full w-full object-contain"
+            />
+          </span>
+          <h1 className="m-0 truncate text-[13px] leading-4 font-semibold text-ink">
+            RowSQL
+          </h1>
+          <span className="truncate text-[12px] leading-4 text-ink-3">
+            Connections
+          </span>
+        </div>
+
+        {connections.length > 0 && !showCreateInline && (
+          <Button onClick={openCreate}>
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <span>Add Connection</span>
+          </Button>
+        )}
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-6">
+        <div className="mx-auto flex w-full max-w-[920px] flex-col gap-3">
+          {startupError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-start justify-between gap-3 rounded-[6px] border border-line-strong bg-canvas px-3 py-2.5"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
+                  Could not connect to &ldquo;{startupError.connectionName}
+                  &rdquo;
+                </p>
+                <p className="m-0 text-[12px] leading-4 break-words text-destructive">
+                  {startupError.message}
+                </p>
+              </div>
+              {failedConnection && (
+                <Button
+                  variant="secondary"
+                  onClick={() => openEdit(failedConnection)}
+                >
+                  Edit Connection
+                </Button>
+              )}
+            </div>
+          )}
+
+          {connections.length > 0 && (
+            <ConnectionList
+              connections={connections}
+              activeConnectionId={activeConnection?.id ?? null}
+              onEdit={openEdit}
+              onConnect={(id) => void connectTo(id)}
+              isSwitching={isSwitchingConnection}
+              switchingId={switchingConnectionId}
+            />
+          )}
+
+          {(showCreateInline || showEditInline) && (
+            <ConnectionForm
+              key={showEditInline ? editingConnection.id : "new"}
+              mode={showEditInline ? "edit" : "create"}
+              initialConnection={showEditInline ? editingConnection : null}
+              showCancel={connections.length > 0}
+              onCancel={closeForm}
+              onSaved={closeForm}
+              onSavedAndConnected={closeForm}
+            />
+          )}
+        </div>
+      </div>
+
+      <StatusBar
+        left={
+          <span>
+            {connections.length} saved{" "}
+            {connections.length === 1 ? "connection" : "connections"} ·
+            Disconnected
+          </span>
+        }
+        right={<span className="hidden sm:inline">RowSQL local workspace</span>}
+      />
+    </div>
+  );
+}
