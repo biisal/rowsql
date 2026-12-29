@@ -93,7 +93,7 @@ export function ConnectionList({
 
   return (
     <>
-      <section className="overflow-hidden rounded-[6px] border border-line bg-canvas">
+      <section className="@container/connlist overflow-hidden rounded-[6px] border border-line bg-canvas">
         <div className="flex h-8 items-center justify-between border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2">
           <span>Saved Connections</span>
           <span className="font-medium text-ink-3 tabular-nums">
@@ -102,112 +102,95 @@ export function ConnectionList({
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
-            <thead>
-              <tr>
-                <th className="h-8 w-[190px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
-                  Name
-                </th>
-                <th className="h-8 w-[104px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
-                  Driver
-                </th>
-                <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
-                  Connection string
-                </th>
-                <th className="h-8 w-[228px] border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {connections.map((conn, index) => {
-                const isActive = conn.id === activeConnectionId;
-                const isConnecting = switchingId === conn.id;
-                return (
-                  <tr
-                    key={conn.id}
-                    className={cn(
-                      "h-8",
-                      index % 2 === 0 ? "bg-canvas" : "bg-zebra",
-                    )}
-                  >
-                    <td className="h-8 px-3">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="truncate text-ink">{conn.name}</span>
-                        {isActive && (
-                          <span className="shrink-0 text-[11px] text-ink-3">
-                            Active
-                          </span>
-                        )}
-                        {conn.default && (
-                          <span className="shrink-0 text-[11px] text-ink-3">
-                            Default
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="h-8 truncate px-3 text-[12px] text-ink-2">
+        <ul className="m-0 list-none divide-y divide-line-subtle p-0">
+          {connections.map((conn, index) => {
+            const isActive = conn.id === activeConnectionId;
+            const isConnecting = switchingId === conn.id;
+            return (
+              <li
+                key={conn.id}
+                className={cn(
+                  "flex flex-col gap-2 px-3 py-2.5 transition-colors @[560px]/connlist:flex-row @[560px]/connlist:items-center @[560px]/connlist:justify-between @[560px]/connlist:gap-4",
+                  index % 2 === 0
+                    ? "bg-canvas hover:bg-hover"
+                    : "bg-zebra hover:bg-hover",
+                )}
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span className="truncate text-[13px] leading-4 font-semibold text-ink">
+                      {conn.name}
+                    </span>
+                    <span className="shrink-0 text-[12px] leading-4 text-ink-3">
                       {formatDriverLabel(conn.driver)}
-                    </td>
-                    <td
-                      title={conn.dbString}
-                      className="h-8 truncate px-3 font-mono text-[12px] text-ink-2"
+                    </span>
+                    {isActive && (
+                      <span className="shrink-0 text-[12px] leading-4 text-ink-2">
+                        · Active
+                      </span>
+                    )}
+                    {conn.default && (
+                      <span className="shrink-0 text-[12px] leading-4 text-ink-3">
+                        · Default
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    title={conn.dbString}
+                    className="truncate font-mono text-[12px] leading-4 text-ink-2"
+                  >
+                    {conn.dbString}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  {isActive ? (
+                    onDisconnect ? (
+                      <Button
+                        variant="secondary"
+                        disabled={isSwitching}
+                        onClick={onDisconnect}
+                      >
+                        Disconnect
+                      </Button>
+                    ) : (
+                      <span className="px-1.5 text-[12px] leading-4 text-ink-3">
+                        Connected
+                      </span>
+                    )
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      disabled={isSwitching}
+                      onClick={() => onConnect(conn.id)}
                     >
-                      {conn.dbString}
-                    </td>
-                    <td className="h-8 px-3">
-                      <div className="flex items-center gap-3">
-                        {isActive ? (
-                          onDisconnect ? (
-                            <Button
-                              variant="link"
-                              disabled={isSwitching}
-                              onClick={onDisconnect}
-                            >
-                              Disconnect
-                            </Button>
-                          ) : (
-                            <span className="text-[12px] text-ink-3">
-                              Connected
-                            </span>
-                          )
-                        ) : (
-                          <Button
-                            variant="link"
-                            disabled={isSwitching}
-                            onClick={() => onConnect(conn.id)}
-                          >
-                            {isConnecting ? "Connecting..." : "Connect"}
-                          </Button>
-                        )}
-                        {!conn.default && (
-                          <Button
-                            variant="link"
-                            disabled={defaultUpdatingId === conn.id}
-                            onClick={() => void handleSetDefault(conn)}
-                          >
-                            Set Default
-                          </Button>
-                        )}
-                        <Button variant="link" onClick={() => onEdit(conn)}>
-                          Edit
-                        </Button>
-                        <Button
-                          variant="link"
-                          className="text-destructive decoration-destructive/40 hover:decoration-destructive"
-                          onClick={() => setPendingDelete(conn)}
-                        >
-                          Delete
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      {isConnecting ? "Connecting..." : "Connect"}
+                    </Button>
+                  )}
+                  {!conn.default && (
+                    <Button
+                      variant="ghost"
+                      disabled={defaultUpdatingId === conn.id}
+                      onClick={() => void handleSetDefault(conn)}
+                    >
+                      Set Default
+                    </Button>
+                  )}
+                  <Button variant="ghost" onClick={() => onEdit(conn)}>
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => setPendingDelete(conn)}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <AlertDialog
