@@ -3,6 +3,8 @@ package apperr
 
 import (
 	"errors"
+	"path/filepath"
+	"runtime"
 	"strconv"
 )
 
@@ -29,4 +31,54 @@ var (
 
 func ErrorLimitTooLarge(max int) error {
 	return errors.New("limit cannot be greater than " + strconv.Itoa(max))
+}
+
+type SourceFile struct {
+	Name     string
+	LineInfo string
+}
+
+type AppErr struct {
+	SvcErr     error
+	Cause      error
+	SourceFile SourceFile
+}
+
+var _ error = AppErr{}
+
+func (ap AppErr) Error() string {
+	if ap.Cause != nil {
+		return ap.Cause.Error()
+	}
+	if ap.SvcErr != nil {
+		return ap.SvcErr.Error()
+	}
+	return ""
+}
+
+func (ap AppErr) Unwrap() []error {
+	return []error{ap.SvcErr, ap.Cause}
+}
+
+func NewAppErr(svcErr, cause error) AppErr {
+	return newAppErrAtCaller(svcErr, cause, 2)
+}
+
+func New(cause error) AppErr {
+	return newAppErrAtCaller(nil, cause, 2)
+}
+
+func newAppErrAtCaller(svcErr, cause error, skip int) AppErr {
+	var source SourceFile
+	if _, file, line, ok := runtime.Caller(skip); ok {
+		source = SourceFile{
+			Name:     filepath.Base(file),
+			LineInfo: strconv.Itoa(line),
+		}
+	}
+	return AppErr{
+		SvcErr:     svcErr,
+		Cause:      cause,
+		SourceFile: source,
+	}
 }

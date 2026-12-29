@@ -2,6 +2,7 @@
 package logger
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/biisal/rowsql/internal/apperr"
 	"github.com/fatih/color"
 )
 
@@ -123,6 +125,18 @@ func getCaller(skip int) string {
 	return fmt.Sprintf("%s:%d", filepath.Base(file), line)
 }
 
+func appErrCaller(args []any) string {
+	for _, arg := range args {
+		if err, ok := arg.(error); ok {
+			var appErr apperr.AppErr
+			if errors.As(err, &appErr) && appErr.SourceFile.Name != "" {
+				return fmt.Sprintf("%s:%s", appErr.SourceFile.Name, appErr.SourceFile.LineInfo)
+			}
+		}
+	}
+	return ""
+}
+
 func Info(format string, args ...any) {
 	if !checkLevel(LevelInfo) {
 		return
@@ -196,7 +210,10 @@ func Error(format string, args ...any) {
 	defer mu.Unlock()
 
 	msg := fmt.Sprintf(format, args...)
-	caller := getCaller(2)
+	caller := appErrCaller(args)
+	if caller == "" {
+		caller = getCaller(2)
+	}
 
 	if noColor {
 		logMsg := fmt.Sprintf("ERROR:    [%s] [%s] %s\n", timestamp(), caller, msg)
@@ -224,7 +241,10 @@ func Errorln(args ...any) {
 	defer mu.Unlock()
 	msg := fmt.Sprintln(args...)
 	msg = strings.TrimSuffix(msg, "\n")
-	caller := getCaller(2)
+	caller := appErrCaller(args)
+	if caller == "" {
+		caller = getCaller(3)
+	}
 	if noColor {
 		logMsg := fmt.Sprintf("ERROR:    [%s] [%s] %s\n", timestamp(), caller, msg)
 		fmt.Print(logMsg)
@@ -248,7 +268,10 @@ func ErrorWriteOnlyFile(format string, args ...any) {
 	defer mu.Unlock()
 
 	msg := fmt.Sprintf(format, args...)
-	caller := getCaller(2)
+	caller := appErrCaller(args)
+	if caller == "" {
+		caller = getCaller(2)
+	}
 
 	plain := fmt.Sprintf("ERROR:    [%s] [%s] %s\n", timestamp(), caller, msg)
 	writeToFile(plain)

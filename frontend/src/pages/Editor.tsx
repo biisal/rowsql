@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Editor as MonacoEditor,
   type BeforeMount,
@@ -30,6 +30,16 @@ import {
 } from "@/components/ui/resizable";
 import { useTheme } from "@/components/theme-provider";
 import {
+  EDITOR_STORAGE_KEY,
+  loadEditorState,
+  mergeIncomingSql,
+  parseEditorState,
+  reconcileRemoteEditorState,
+  saveEditorState,
+  type EditorTabsState,
+  type QueryTab,
+} from "@/lib/editor-storage";
+import {
   formatInlineValue,
   formatPrettyIfJson,
   isJsonObjectOrArray,
@@ -38,14 +48,9 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-interface QueryTab {
-  id: string;
-  title: string;
-  sql: string;
-}
-
 type SqlRow = (unknown[] | null) | undefined;
 
+const SAVE_DEBOUNCE_MS = 300;
 const READONLY_PREFIX = /^(SELECT|WITH|EXPLAIN|SHOW|PRAGMA|DESCRIBE)\b/i;
 
 function isReadOnlyQuery(sql: string): boolean {
@@ -105,6 +110,7 @@ const registerGraphiteThemes: BeforeMount = (monaco) => {
 
 export function Editor() {
   const location = useLocation();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { resolvedTheme } = useTheme();
   const { tables } = useShell();
@@ -112,15 +118,10 @@ export function Editor() {
   const initialSqlFromState =
     (location.state as { sql?: string } | null)?.sql || "";
 
-  const [tabs, setTabs] = useState<QueryTab[]>([
-    {
-      id: "query-1",
-      title: "query_1.sql",
-      sql: initialSqlFromState || "-- Write a SQL query and press Cmd+Enter\n",
-    },
-  ]);
-  const [activeTabId, setActiveTabId] = useState("query-1");
-  const nextTabNumRef = useRef(2);
+  const [editorState, setEditorState] = useState<EditorTabsState>(() =>
+    mergeIncomingSql(loadEditorState(), initialSqlFromState),
+  );
+  const { tabs, activeTabId } = editorState;
 
   const [queryResult, setQueryResult] = useState<RunSqlQueryOutputBody | null>(
     null,
@@ -138,12 +139,130 @@ export function Editor() {
   const editorRef = useRef<monacoEditor.editor.IStandaloneCodeEditor | null>(
     null,
   );
+  const monacoRef = useRef<typeof monacoEditor | null>(null);
+  const pendingDisposeIdsRef = useRef<string[]>([]);
+  const latestEditorStateRef = useRef(editorState);
+  const lastSyncedStateRef = useRef<EditorTabsState | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const hasPendingSaveRef = useRef(false);
+  const storageWarnedRef = useRef(false);
   const completionDisposableRef = useRef<monacoEditor.IDisposable | null>(null);
   const tablesRef = useRef(tables);
+
+  const persistState = useCallback((state: EditorTabsState) => {
+    const saved = saveEditorState(state);
+    if (!saved && !storageWarnedRef.current) {
+      storageWarnedRef.current = true;
+      toast.warning("Could not save editor tabs to local storage.");
+    } else if (saved) {
+      storageWarnedRef.current = false;
+    }
+  }, []);
 
   useEffect(() => {
     tablesRef.current = tables;
   }, [tables]);
+
+  useEffect(() => {
+    if (initialSqlFromState) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [initialSqlFromState, location.pathname, navigate]);
+
+  useEffect(() => {
+    latestEditorStateRef.current = editorState;
+    if (lastSyncedStateRef.current === editorState) {
+      lastSyncedStateRef.current = null;
+      return;
+    }
+    hasPendingSaveRef.current = true;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      hasPendingSaveRef.current = false;
+      persistState(latestEditorStateRef.current);
+    }, SAVE_DEBOUNCE_MS);
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [editorState, persistState]);
+
+  useEffect(() => {
+    const flushPendingSave = () => {
+      if (!hasPendingSaveRef.current) return;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      hasPendingSaveRef.current = false;
+      persistState(latestEditorStateRef.current);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushPendingSave();
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage) return;
+      if (event.key !== null && event.key !== EDITOR_STORAGE_KEY) return;
+
+      const current = latestEditorStateRef.current;
+      const remote = parseEditorState(event.newValue);
+      const next = reconcileRemoteEditorState(current, remote);
+      if (next === current) return;
+
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      hasPendingSaveRef.current = false;
+
+      const nextIds = new Set(next.tabs.map((tab) => tab.id));
+      for (const tab of current.tabs) {
+        if (!nextIds.has(tab.id)) {
+          pendingDisposeIdsRef.current.push(tab.id);
+        }
+      }
+
+      lastSyncedStateRef.current = next;
+      latestEditorStateRef.current = next;
+      setEditorState(next);
+    };
+
+    window.addEventListener("beforeunload", flushPendingSave);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("beforeunload", flushPendingSave);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("storage", handleStorage);
+      flushPendingSave();
+    };
+  }, [persistState]);
+
+  useEffect(() => {
+    const monaco = monacoRef.current;
+    if (!monaco || pendingDisposeIdsRef.current.length === 0) return;
+
+    const idsToDispose = pendingDisposeIdsRef.current.splice(0);
+    const activeModel = editorRef.current?.getModel();
+    const openIds = new Set(tabs.map((tab) => tab.id));
+
+    for (const id of idsToDispose) {
+      if (openIds.has(id)) continue;
+      const model = monaco.editor.getModel(monaco.Uri.parse(id));
+      if (model && model !== activeModel) {
+        model.dispose();
+      }
+    }
+  }, [tabs]);
 
   useEffect(() => {
     return () => {
@@ -232,6 +351,7 @@ export function Editor() {
 
   const handleMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
+    monacoRef.current = monaco;
     editor.onDidChangeCursorSelection((event) => {
       setRunLabel(event.selection.isEmpty() ? "Run Query" : "Run Selected");
     });
@@ -269,34 +389,60 @@ export function Editor() {
       });
   };
 
-  const updateActiveSql = (value: string | undefined) => {
+  const updateActiveSql = useCallback((value: string | undefined) => {
     const nextSql = value ?? "";
-    setTabs((prev) =>
-      prev.map((tab) =>
-        tab.id === activeTab.id ? { ...tab, sql: nextSql } : tab,
-      ),
+    setEditorState((prev) => {
+      const current = prev.tabs.find((tab) => tab.id === prev.activeTabId);
+      if (!current || current.sql === nextSql) return prev;
+      return {
+        ...prev,
+        tabs: prev.tabs.map((tab) =>
+          tab.id === prev.activeTabId ? { ...tab, sql: nextSql } : tab,
+        ),
+      };
+    });
+  }, []);
+
+  const selectTab = (id: string) => {
+    setEditorState((prev) =>
+      prev.activeTabId === id ? prev : { ...prev, activeTabId: id },
     );
   };
 
   const addTab = () => {
-    const num = nextTabNumRef.current++;
-    const next: QueryTab = {
-      id: `query-${num}`,
-      title: `query_${num}.sql`,
-      sql: "",
-    };
-    setTabs((prev) => [...prev, next]);
-    setActiveTabId(next.id);
+    setEditorState((prev) => {
+      const num = prev.nextTabNum;
+      const next: QueryTab = {
+        id: `query-${num}`,
+        title: `query_${num}.sql`,
+        sql: "",
+      };
+      return {
+        tabs: [...prev.tabs, next],
+        activeTabId: next.id,
+        nextTabNum: num + 1,
+      };
+    });
   };
 
   const closeTab = (id: string) => {
     if (tabs.length <= 1) return;
-    const index = tabs.findIndex((tab) => tab.id === id);
-    const nextTabs = tabs.filter((tab) => tab.id !== id);
-    setTabs(nextTabs);
-    if (activeTabId === id) {
-      setActiveTabId(nextTabs[Math.max(0, index - 1)].id);
-    }
+    pendingDisposeIdsRef.current.push(id);
+    setEditorState((prev) => {
+      if (prev.tabs.length <= 1) return prev;
+      const index = prev.tabs.findIndex((tab) => tab.id === id);
+      if (index === -1) return prev;
+      const nextTabs = prev.tabs.filter((tab) => tab.id !== id);
+      const nextActiveTabId =
+        prev.activeTabId === id
+          ? nextTabs[Math.max(0, index - 1)].id
+          : prev.activeTabId;
+      return {
+        ...prev,
+        tabs: nextTabs,
+        activeTabId: nextActiveTabId,
+      };
+    });
   };
 
   const resultColumns = useMemo<DataGridColumn<SqlRow>[]>(() => {
@@ -374,7 +520,7 @@ export function Editor() {
             return (
               <div
                 key={tab.id}
-                onClick={() => setActiveTabId(tab.id)}
+                onClick={() => selectTab(tab.id)}
                 className={cn(
                   "flex min-w-[112px] max-w-[200px] cursor-pointer items-center justify-between gap-2 border-r border-line px-3 text-[12px] leading-4 whitespace-nowrap sm:min-w-[140px]",
                   isActive
