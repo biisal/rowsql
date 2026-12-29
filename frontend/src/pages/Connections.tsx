@@ -7,6 +7,13 @@ import { ConnectionList } from "@/components/connections/ConnectionList";
 import { StatusBar } from "@/components/shell/StatusBar";
 import { useShell } from "@/components/shell/ShellContext";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export function Connections() {
   const {
@@ -70,10 +77,10 @@ export function Connections() {
   };
 
   const hasBlockingConfigIssue = Boolean(configError || connectionsError);
-  const showCreateInline =
-    (!hasBlockingConfigIssue && connections.length === 0) ||
-    formMode === "create";
-  const showEditInline = formMode === "edit" && editingConnection !== null;
+  const showEmptyCreateInline =
+    !hasBlockingConfigIssue && connections.length === 0;
+  const dialogOpen = connections.length > 0 && formMode !== "closed";
+  const isEditing = formMode === "edit" && editingConnection !== null;
 
   return (
     <div className="@container/workspace flex h-full w-full flex-col overflow-hidden bg-bar">
@@ -94,7 +101,7 @@ export function Connections() {
           </span>
         </div>
 
-        {connections.length > 0 && !showCreateInline && (
+        {connections.length > 0 && (
           <Button onClick={openCreate}>
             <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
             <span>Add Connection</span>
@@ -226,19 +233,44 @@ export function Connections() {
             />
           )}
 
-          {(showCreateInline || showEditInline) && (
+          {showEmptyCreateInline && (
             <ConnectionForm
-              key={showEditInline ? editingConnection.id : "new"}
-              mode={showEditInline ? "edit" : "create"}
-              initialConnection={showEditInline ? editingConnection : null}
-              showCancel={connections.length > 0}
-              onCancel={closeForm}
+              key="new"
+              mode="create"
               onSaved={closeForm}
               onSavedAndConnected={closeForm}
             />
           )}
         </div>
       </div>
+
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          if (!open) closeForm();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {isEditing ? "Edit Connection" : "Add Connection"}
+            </DialogTitle>
+            <DialogDescription>SQLite, PostgreSQL, or MySQL</DialogDescription>
+          </DialogHeader>
+          {dialogOpen && (
+            <ConnectionForm
+              key={isEditing ? editingConnection.id : "new"}
+              embedded
+              mode={isEditing ? "edit" : "create"}
+              initialConnection={isEditing ? editingConnection : null}
+              showCancel
+              onCancel={closeForm}
+              onSaved={closeForm}
+              onSavedAndConnected={closeForm}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <StatusBar
         left={

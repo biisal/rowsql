@@ -40,6 +40,7 @@ interface ConnectionFormProps {
   onSavedAndConnected?: (saved: ConnectionSummary) => void;
   onCancel?: () => void;
   showCancel?: boolean;
+  embedded?: boolean;
 }
 
 export function ConnectionForm({
@@ -49,6 +50,7 @@ export function ConnectionForm({
   onSavedAndConnected,
   onCancel,
   showCancel = false,
+  embedded = false,
 }: ConnectionFormProps) {
   const queryClient = useQueryClient();
   const { connectTo } = useShell();
@@ -175,16 +177,21 @@ export function ConnectionForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-3 rounded-[6px] border border-line bg-canvas p-3 sm:p-4"
+      className={cn(
+        "flex flex-col gap-3",
+        !embedded && "rounded-[6px] border border-line bg-canvas p-3 sm:p-4",
+      )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 text-[13px] leading-4 font-semibold text-ink">
-          {mode === "edit" ? "Edit Connection" : "Add Connection"}
-        </h2>
-        <span className="text-[12px] leading-4 text-ink-3">
-          SQLite, PostgreSQL, or MySQL
-        </span>
-      </div>
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 text-[13px] leading-4 font-semibold text-ink">
+            {mode === "edit" ? "Edit Connection" : "Add Connection"}
+          </h2>
+          <span className="text-[12px] leading-4 text-ink-3">
+            SQLite, PostgreSQL, or MySQL
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[140px_minmax(0,1fr)] sm:items-center sm:gap-y-2.5">
         <label
