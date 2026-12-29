@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import type { ConnectionSummary } from "@/client";
 import { ConnectionForm } from "@/components/connections/ConnectionForm";
 import { ConnectionList } from "@/components/connections/ConnectionList";
@@ -12,9 +13,13 @@ export function Connections() {
     connections,
     activeConnection,
     startupError,
+    configError,
+    configPath,
     connectionsError,
     connectionsFetching,
     retryConnections,
+    isResettingConfig,
+    resetConfig,
     isSwitchingConnection,
     switchingConnectionId,
     connectTo,
@@ -25,6 +30,10 @@ export function Connections() {
   );
   const [editingConnection, setEditingConnection] =
     useState<ConnectionSummary | null>(null);
+  const [backupNotice, setBackupNotice] = useState<{
+    backupPath?: string;
+    configPath: string;
+  } | null>(null);
 
   const failedConnection = startupError
     ? (connections.find((conn) => conn.id === startupError.connectionId) ??
@@ -46,8 +55,24 @@ export function Connections() {
     setFormMode("closed");
   };
 
+  const handleResetConfig = async () => {
+    try {
+      const result = await resetConfig();
+      setBackupNotice({
+        backupPath: result.backupPath,
+        configPath: result.configPath,
+      });
+      closeForm();
+      toast.success("Old config backed up and new config.json created");
+    } catch {
+      // MutationCache handles error toast display.
+    }
+  };
+
+  const hasBlockingConfigIssue = Boolean(configError || connectionsError);
   const showCreateInline =
-    (!connectionsError && connections.length === 0) || formMode === "create";
+    (!hasBlockingConfigIssue && connections.length === 0) ||
+    formMode === "create";
   const showEditInline = formMode === "edit" && editingConnection !== null;
 
   return (
@@ -79,7 +104,49 @@ export function Connections() {
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-6">
         <div className="mx-auto flex w-full max-w-[920px] flex-col gap-3">
-          {connectionsError && (
+          {configError && (
+            <div
+              role="alert"
+              className="flex flex-col gap-2.5 rounded-[6px] border border-line-strong bg-canvas px-3 py-3"
+            >
+              <div className="flex flex-col gap-1">
+                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
+                  Invalid config.json
+                </p>
+                <p className="m-0 text-[12px] leading-4 break-words text-destructive">
+                  {configError}
+                </p>
+                {configPath && (
+                  <p className="m-0 font-mono text-[12px] leading-4 break-all text-ink-3">
+                    File: {configPath}
+                  </p>
+                )}
+                <p className="m-0 pt-0.5 text-[12px] leading-4 text-ink-2">
+                  Back up the existing file with a timestamp and create a fresh
+                  config.json, or fix the file and retry.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  disabled={isResettingConfig}
+                  onClick={() => void handleResetConfig()}
+                >
+                  {isResettingConfig
+                    ? "Backing up..."
+                    : "Backup & Create New Config"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={connectionsFetching || isResettingConfig}
+                  onClick={retryConnections}
+                >
+                  {connectionsFetching ? "Retrying..." : "Retry"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {!configError && connectionsError && (
             <div
               role="alert"
               className="flex flex-wrap items-start justify-between gap-3 rounded-[6px] border border-line-strong bg-canvas px-3 py-2.5"
@@ -98,6 +165,27 @@ export function Connections() {
                 onClick={retryConnections}
               >
                 {connectionsFetching ? "Retrying..." : "Retry"}
+              </Button>
+            </div>
+          )}
+
+          {backupNotice && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-line bg-canvas px-3 py-2.5"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
+                  Created a new config.json.
+                </p>
+                {backupNotice.backupPath && (
+                  <p className="m-0 font-mono text-[12px] leading-4 break-all text-ink-2">
+                    Previous config backed up to {backupNotice.backupPath}
+                  </p>
+                )}
+              </div>
+              <Button variant="ghost" onClick={() => setBackupNotice(null)}>
+                Dismiss
               </Button>
             </div>
           )}
@@ -155,9 +243,11 @@ export function Connections() {
       <StatusBar
         left={
           <span>
-            {connectionsError
-              ? "Error loading connections"
-              : `${connections.length} saved ${connections.length === 1 ? "connection" : "connections"} · Disconnected`}
+            {configError
+              ? "Invalid config.json"
+              : connectionsError
+                ? "Error loading connections"
+                : `${connections.length} saved ${connections.length === 1 ? "connection" : "connections"} · Disconnected`}
           </span>
         }
         right={<span className="hidden sm:inline">RowSQL local workspace</span>}

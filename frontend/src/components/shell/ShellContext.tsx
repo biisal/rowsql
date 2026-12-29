@@ -14,6 +14,7 @@ import type {
   ConnectionSummary,
   ErrorModel,
   ListTablesRow,
+  ResetConfigResult,
   StartupError,
 } from "@/client";
 import {
@@ -22,6 +23,7 @@ import {
   listConnectionsOptions,
   listConnectionsQueryKey,
   listTablesOptions,
+  resetConfigMutation,
 } from "@/client/@tanstack/react-query.gen";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -54,10 +56,14 @@ interface ShellContextValue {
   connections: ConnectionSummary[];
   activeConnection: ActiveConnection | null;
   startupError: StartupError | null;
+  configError: string | null;
+  configPath: string | null;
   connectionsLoading: boolean;
   connectionsFetching: boolean;
   connectionsError: string | null;
   retryConnections: () => void;
+  isResettingConfig: boolean;
+  resetConfig: () => Promise<ResetConfigResult>;
   isSwitchingConnection: boolean;
   switchingConnectionId: string | null;
   connectTo: (id: string) => Promise<void>;
@@ -113,6 +119,8 @@ export function ShellProvider({ children }: { children: ReactNode }) {
   );
   const activeConnection = connectionsData?.activeConnection ?? null;
   const startupError = connectionsData?.startupError ?? null;
+  const configError = connectionsData?.configError || null;
+  const configPath = connectionsData?.configPath || null;
 
   const tablesQuery = useQuery({
     ...listTablesOptions(),
@@ -141,8 +149,10 @@ export function ShellProvider({ children }: { children: ReactNode }) {
 
   const connectMutation = useMutation(connectConnectionMutation());
   const disconnectMutation = useMutation(disconnectConnectionMutation());
+  const resetMutation = useMutation(resetConfigMutation());
   const connectAsync = connectMutation.mutateAsync;
   const disconnectAsync = disconnectMutation.mutateAsync;
+  const resetConfigAsync = resetMutation.mutateAsync;
 
   const connectTo = useCallback(
     async (id: string) => {
@@ -181,6 +191,15 @@ export function ShellProvider({ children }: { children: ReactNode }) {
     });
     navigate("/", { replace: true });
   }, [clearDatabaseQueries, disconnectAsync, navigate, queryClient]);
+
+  const resetConfig = useCallback(async () => {
+    const result = await resetConfigAsync({});
+    clearDatabaseQueries();
+    await queryClient.invalidateQueries({
+      queryKey: listConnectionsQueryKey(),
+    });
+    return result;
+  }, [clearDatabaseQueries, queryClient, resetConfigAsync]);
 
   const isSwitchingConnection =
     connectMutation.isPending || disconnectMutation.isPending;
@@ -223,10 +242,14 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       connections,
       activeConnection,
       startupError,
+      configError,
+      configPath,
       connectionsLoading: connectionsQuery.isPending,
       connectionsFetching: connectionsQuery.isFetching,
       connectionsError,
       retryConnections,
+      isResettingConfig: resetMutation.isPending,
+      resetConfig,
       isSwitchingConnection,
       switchingConnectionId,
       connectTo,
@@ -247,10 +270,14 @@ export function ShellProvider({ children }: { children: ReactNode }) {
       connections,
       activeConnection,
       startupError,
+      configError,
+      configPath,
       connectionsQuery.isPending,
       connectionsQuery.isFetching,
       connectionsError,
       retryConnections,
+      resetMutation.isPending,
+      resetConfig,
       isSwitchingConnection,
       switchingConnectionId,
       connectTo,
