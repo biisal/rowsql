@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Plus,
   Search,
+  Settings as SettingsIcon,
   SquareTerminal,
   Table2,
   Unplug,
@@ -26,6 +27,7 @@ interface QuickItem {
     | "overview"
     | "editor"
     | "history"
+    | "settings"
     | "new"
     | "table"
     | "connection"
@@ -40,6 +42,8 @@ function renderIcon(kind: QuickItem["icon"]) {
       return <SquareTerminal className="h-4 w-4 shrink-0 text-ink-3" />;
     case "history":
       return <Clock className="h-4 w-4 shrink-0 text-ink-3" />;
+    case "settings":
+      return <SettingsIcon className="h-4 w-4 shrink-0 text-ink-3" />;
     case "new":
       return <Plus className="h-4 w-4 shrink-0 text-ink-3" />;
     case "table":
@@ -83,6 +87,14 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
         to: "/history",
         group: "Actions",
         icon: "history",
+      },
+      {
+        id: "route-settings",
+        label: "Settings",
+        hint: "Connections",
+        to: "/settings",
+        group: "Actions",
+        icon: "settings",
       },
       {
         id: "route-new-table",

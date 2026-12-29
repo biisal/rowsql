@@ -7,6 +7,7 @@ import {
   PanelLeftClose,
   Plus,
   Search,
+  Settings as SettingsIcon,
   SquareTerminal,
 } from "lucide-react";
 import { Toaster } from "sonner";
@@ -67,6 +68,12 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
       label: "History",
       icon: Clock,
       active: location.pathname === "/history",
+    },
+    {
+      to: "/settings",
+      label: "Settings",
+      icon: SettingsIcon,
+      active: location.pathname === "/settings",
     },
   ];
 
