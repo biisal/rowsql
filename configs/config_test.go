@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -104,9 +105,61 @@ func TestOpenStoreRejectsMalformedAndInvalidConfig(t *testing.T) {
 			t.Parallel()
 			path := filepath.Join(t.TempDir(), "config.json")
 			writeTestConfigFile(t, path, tt.content)
-			_, err := OpenStore(path)
+			store, err := OpenStore(path)
+			assertErrorIs(t, err, nil)
+			_, err = store.Load()
 			assertErrorIs(t, err, tt.wantErr)
 		})
+	}
+}
+
+func TestStoreBackupAndReset(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "config.json")
+	brokenRaw := `{"connections":[{"id":"c1","name":"Broken","db_string":""}]}`
+	writeTestConfigFile(t, path, brokenRaw)
+
+	store, err := OpenStore(path)
+	assertErrorIs(t, err, nil)
+
+	backup1, err := store.BackupAndReset()
+	assertErrorIs(t, err, nil)
+	if backup1 == "" || !strings.Contains(filepath.Base(backup1), "config.backup-") {
+		t.Fatalf("unexpected backup1 path: %q", backup1)
+	}
+	backupRaw, err := os.ReadFile(backup1)
+	assertErrorIs(t, err, nil)
+	if string(backupRaw) != brokenRaw {
+		t.Fatalf("backup1 contents = %q, want %q", string(backupRaw), brokenRaw)
+	}
+	info, err := os.Stat(backup1)
+	assertErrorIs(t, err, nil)
+	if perm := info.Mode().Perm(); perm != 0o600 {
+		t.Fatalf("backup1 perm = %o, want 600", perm)
+	}
+
+	cfg, err := store.Load()
+	assertErrorIs(t, err, nil)
+	if len(cfg.Connections) != 0 {
+		t.Fatalf("expected reset config to have 0 connections, got %+v", cfg.Connections)
+	}
+	newInfo, err := os.Stat(path)
+	assertErrorIs(t, err, nil)
+	if perm := newInfo.Mode().Perm(); perm != 0o600 {
+		t.Fatalf("reset config perm = %o, want 600", perm)
+	}
+
+	// Second reset must create a distinct backup path instead of overwriting backup1.
+	backup2, err := store.BackupAndReset()
+	assertErrorIs(t, err, nil)
+	if backup2 == backup1 {
+		t.Fatalf("expected distinct backup paths, both were %q", backup1)
+	}
+	if _, err := os.Stat(backup1); err != nil {
+		t.Fatalf("expected backup1 to remain on disk: %v", err)
+	}
+	if _, err := os.Stat(backup2); err != nil {
+		t.Fatalf("expected backup2 to exist on disk: %v", err)
 	}
 }
 

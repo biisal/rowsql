@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/biisal/rowsql/internal/apperr"
 )
@@ -46,15 +47,58 @@ func OpenStore(path string) (*Store, error) {
 		return nil, fmt.Errorf("checking config file: %w", err)
 	}
 
-	store := &Store{path: fullPath}
-	if _, err := store.Load(); err != nil {
-		return nil, err
-	}
-	return store, nil
+	return &Store{path: fullPath}, nil
 }
 
 func (s *Store) Path() string {
 	return s.path
+}
+
+func (s *Store) BackupAndReset() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var backupPath string
+	raw, err := os.ReadFile(s.path)
+	if err == nil {
+		backupPath, err = nextBackupPath(s.path, time.Now())
+		if err != nil {
+			return "", err
+		}
+		if err := atomicWriteFile(backupPath, raw); err != nil {
+			return "", fmt.Errorf("backing up config file: %w", err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return "", fmt.Errorf("reading existing config for backup: %w", err)
+	}
+
+	if err := writeConfigFile(s.path, DefaultAppConfig()); err != nil {
+		return "", fmt.Errorf("resetting config file: %w", err)
+	}
+	return backupPath, nil
+}
+
+func nextBackupPath(path string, now time.Time) (string, error) {
+	dir := filepath.Dir(path)
+	base := filepath.Base(path)
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	timestamp := now.Format("20060102-150405")
+
+	for attempt := 0; ; attempt++ {
+		suffix := ""
+		if attempt > 0 {
+			suffix = fmt.Sprintf("-%d", attempt)
+		}
+		candidate := filepath.Join(dir, fmt.Sprintf("%s.backup-%s%s%s", stem, timestamp, suffix, ext))
+		_, err := os.Stat(candidate)
+		if errors.Is(err, os.ErrNotExist) {
+			return candidate, nil
+		}
+		if err != nil {
+			return "", fmt.Errorf("checking backup path: %w", err)
+		}
+	}
 }
 
 func (s *Store) Load() (AppConfig, error) {

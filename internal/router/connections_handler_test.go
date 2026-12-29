@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -185,5 +186,73 @@ func TestConnectionRoutesLifecycleAndAuth(t *testing.T) {
 	delRec := doJSONRequest(t, guarded, http.MethodDelete, "/api/v1/connections/"+created.ID, token, nil)
 	if delRec.Code != http.StatusOK && delRec.Code != http.StatusNoContent {
 		t.Fatalf("DELETE connection status = %d, want 200 or 204", delRec.Code)
+	}
+}
+
+func TestInvalidConfigSnapshotAndResetRoute(t *testing.T) {
+	t.Parallel()
+	const token = "reset-test-token"
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	broken := `{"connections":[{"id":"c1","name":"Bad","db_string":""}]}`
+	if err := os.WriteFile(cfgPath, []byte(broken), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	store, err := configs.OpenStore(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgr := service.NewConnectionManager(store, 10)
+	t.Cleanup(func() { _ = mgr.Close() })
+
+	mux, err := MountRouter(NewHandler(mgr, 10), NewConnectionHandler(mgr))
+	if err != nil {
+		t.Fatal(err)
+	}
+	guarded := RequireLocalAccess(token)(mux)
+
+	snapRec := doJSONRequest(t, guarded, http.MethodGet, "/api/v1/connections", token, nil)
+	if snapRec.Code != http.StatusOK {
+		t.Fatalf("GET /api/v1/connections status = %d, want 200; body = %s", snapRec.Code, snapRec.Body.String())
+	}
+	var snap service.ConnectionSnapshot
+	if err := json.Unmarshal(snapRec.Body.Bytes(), &snap); err != nil {
+		t.Fatal(err)
+	}
+	if snap.ConfigError == "" || snap.ConfigPath != cfgPath {
+		t.Fatalf("expected configError and configPath, got %+v", snap)
+	}
+
+	unauthReset := doJSONRequest(t, guarded, http.MethodPost, "/api/v1/connections/reset-config", "", nil)
+	if unauthReset.Code != http.StatusUnauthorized {
+		t.Fatalf("unauth reset-config status = %d, want 401", unauthReset.Code)
+	}
+
+	resetRec := doJSONRequest(t, guarded, http.MethodPost, "/api/v1/connections/reset-config", token, nil)
+	if resetRec.Code != http.StatusOK {
+		t.Fatalf("POST reset-config status = %d, want 200; body = %s", resetRec.Code, resetRec.Body.String())
+	}
+	var resetRes service.ResetConfigResult
+	if err := json.Unmarshal(resetRec.Body.Bytes(), &resetRes); err != nil {
+		t.Fatal(err)
+	}
+	backupRaw, err := os.ReadFile(resetRes.BackupPath)
+	if err != nil {
+		t.Fatalf("expected backup file at %q: %v", resetRes.BackupPath, err)
+	}
+	if string(backupRaw) != broken {
+		t.Fatalf("backup content = %q, want %q", string(backupRaw), broken)
+	}
+
+	afterRec := doJSONRequest(t, guarded, http.MethodGet, "/api/v1/connections", token, nil)
+	if afterRec.Code != http.StatusOK {
+		t.Fatalf("after reset GET status = %d, want 200", afterRec.Code)
+	}
+	var afterSnap service.ConnectionSnapshot
+	if err := json.Unmarshal(afterRec.Body.Bytes(), &afterSnap); err != nil {
+		t.Fatal(err)
+	}
+	if afterSnap.ConfigError != "" {
+		t.Fatalf("expected empty configError after reset, got %q", afterSnap.ConfigError)
 	}
 }

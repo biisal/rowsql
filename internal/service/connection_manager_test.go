@@ -332,3 +332,53 @@ func TestConnectionManagerTestConnectionBehavior(t *testing.T) {
 		}
 	})
 }
+
+func TestConnectionManagerInvalidConfigSnapshotAndReset(t *testing.T) {
+	t.Parallel()
+	cfgPath := filepath.Join(t.TempDir(), "config.json")
+	broken := `{"connections":[{"id":"c1","name":"Bad","db_string":""}]}`
+	if err := os.WriteFile(cfgPath, []byte(broken), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	store, err := configs.OpenStore(cfgPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mgr := NewConnectionManager(store, 10)
+	t.Cleanup(func() { _ = mgr.Close() })
+
+	snap, err := mgr.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snap.Status != ConnectionStatusDisconnected || snap.ConfigError == "" || snap.ConfigPath != cfgPath {
+		t.Fatalf("unexpected invalid config snapshot: %+v", snap)
+	}
+	if len(snap.Connections) != 0 {
+		t.Fatalf("expected empty connections slice, got %+v", snap.Connections)
+	}
+
+	res, err := mgr.ResetConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.ConfigPath != cfgPath || res.BackupPath == "" {
+		t.Fatalf("unexpected reset result: %+v", res)
+	}
+	backupRaw, err := os.ReadFile(res.BackupPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(backupRaw) != broken {
+		t.Fatalf("backup content = %q, want %q", string(backupRaw), broken)
+	}
+
+	snap, err = mgr.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snap.ConfigError != "" {
+		t.Fatalf("expected configError to clear after reset, got %q", snap.ConfigError)
+	}
+}

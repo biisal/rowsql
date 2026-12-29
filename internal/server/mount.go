@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/biisal/rowsql/configs"
+	"github.com/biisal/rowsql/internal/apperr"
 	"github.com/biisal/rowsql/internal/logger"
 	"github.com/biisal/rowsql/internal/router"
 	"github.com/biisal/rowsql/internal/service"
@@ -39,7 +40,12 @@ func Run(opts Options) error {
 
 	cfg, err := store.Load()
 	if err != nil {
-		return fmt.Errorf("failed to load config: %w", err)
+		if errors.Is(err, apperr.ErrorInvalidJSONFile) || errors.Is(err, apperr.ErrorInvalidConnection) {
+			logger.Warning("Invalid config file %s: %v", store.Path(), err)
+			cfg = configs.DefaultAppConfig()
+		} else {
+			return fmt.Errorf("failed to load config: %w", err)
+		}
 	}
 
 	if opts.DevMode {

@@ -147,3 +147,18 @@ func (h ConnectionHandler) DisconnectConnection(
 	}
 	return nil, nil
 }
+
+type ResetConfigOutput struct {
+	Body *service.ResetConfigResult
+}
+
+func (h ConnectionHandler) ResetConfig(
+	_ context.Context,
+	_ *struct{},
+) (*ResetConfigOutput, error) {
+	result, err := h.service.ResetConfig()
+	if err != nil {
+		return nil, toHTTPError(err)
+	}
+	return &ResetConfigOutput{Body: result}, nil
+}

@@ -57,7 +57,14 @@ type ConnectionSnapshot struct {
 	Status           string              `json:"status"`
 	ActiveConnection *ActiveConnection   `json:"activeConnection,omitempty"`
 	StartupError     *StartupError       `json:"startupError,omitempty"`
+	ConfigError      string              `json:"configError,omitempty"`
+	ConfigPath       string              `json:"configPath,omitempty"`
 	Connections      []ConnectionSummary `json:"connections"`
+}
+
+type ResetConfigResult struct {
+	ConfigPath string `json:"configPath"`
+	BackupPath string `json:"backupPath,omitempty"`
 }
 
 type TestConnectionResult struct {
@@ -74,6 +81,7 @@ type ConnectionService interface {
 	TestConnection(ctx context.Context, dbString string) (*TestConnectionResult, error)
 	Connect(ctx context.Context, id string) (*ActiveConnection, error)
 	Disconnect() error
+	ResetConfig() (*ResetConfigResult, error)
 }
 
 type activeSession struct {
@@ -142,6 +150,14 @@ func (m *ConnectionManager) ConnectStartup(ctx context.Context) {
 func (m *ConnectionManager) Snapshot() (*ConnectionSnapshot, error) {
 	cfg, err := m.store.Load()
 	if err != nil {
+		if errors.Is(err, apperr.ErrorInvalidJSONFile) || errors.Is(err, apperr.ErrorInvalidConnection) {
+			return &ConnectionSnapshot{
+				Status:      ConnectionStatusDisconnected,
+				ConfigError: err.Error(),
+				ConfigPath:  m.store.Path(),
+				Connections: []ConnectionSummary{},
+			}, nil
+		}
 		return nil, err
 	}
 
@@ -162,6 +178,7 @@ func (m *ConnectionManager) Snapshot() (*ConnectionSnapshot, error) {
 
 	snapshot := &ConnectionSnapshot{
 		Status:      ConnectionStatusDisconnected,
+		ConfigPath:  m.store.Path(),
 		Connections: summaries,
 	}
 
@@ -446,6 +463,36 @@ func (m *ConnectionManager) Disconnect() error {
 		}
 	}
 	return nil
+}
+
+func (m *ConnectionManager) ResetConfig() (*ResetConfigResult, error) {
+	m.connectMu.Lock()
+	defer m.connectMu.Unlock()
+
+	backupPath, err := m.store.BackupAndReset()
+	if err != nil {
+		return nil, err
+	}
+
+	var oldDB *sqlx.DB
+	m.stateMu.Lock()
+	if m.active != nil {
+		oldDB = m.active.db
+		m.active = nil
+	}
+	m.startupErr = nil
+	m.stateMu.Unlock()
+
+	if oldDB != nil {
+		if closeErr := oldDB.Close(); closeErr != nil {
+			logger.Errorln("Failed to close database connection during config reset:", closeErr)
+		}
+	}
+
+	return &ResetConfigResult{
+		ConfigPath: m.store.Path(),
+		BackupPath: backupPath,
+	}, nil
 }
 
 func (m *ConnectionManager) Close() error {

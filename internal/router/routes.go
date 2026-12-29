@@ -193,4 +193,12 @@ func RegisterConnectionRoutes(api huma.API, h ConnectionHandler) {
 		Summary:     "Disconnect the active database connection",
 		Tags:        []string{"connections"},
 	}, h.DisconnectConnection)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "resetConfig",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/connections/reset-config",
+		Summary:     "Back up config.json with a timestamp and create a fresh default config",
+		Tags:        []string{"connections"},
+	}, h.ResetConfig)
 }
