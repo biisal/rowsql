@@ -30,12 +30,11 @@ func (q *Queries) CheckTableExistsInDB(ctx context.Context, tableName string) er
 	query, args := q.queryBuilder.CheckTableExists(tableName)
 	rows, err := q.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		logger.Error("failed to query: %v", err)
-		return err
+		return apperr.New(err)
 	}
 	defer closeRows(rows)
 	if !rows.Next() {
-		return ErrorInvalidTable(tableName)
+		return apperr.New(ErrorInvalidTable(tableName))
 	}
 	return nil
 }
@@ -48,8 +47,7 @@ func (q *Queries) ListColsMetaData(ctx context.Context, tableName string) ([]mod
 	query, args := q.queryBuilder.ListColumns(tableName)
 	rows, err := q.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		logger.Error("failed to query: %v", err)
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	defer closeRows(rows)
 
@@ -66,16 +64,14 @@ func (q *Queries) ListColsMetaData(ctx context.Context, tableName string) ([]mod
 			&column.ColumnType.PkPosition,
 		)
 		if err != nil {
-			logger.Error("failed to scan rows in list cols: %v", err)
-			return nil, err
+			return nil, apperr.New(err)
 		}
 		column.ColumnType.IsPk = column.ColumnType.PkPosition > 0
 		column.ColumnType.InputType = utils.GetInputType(column.ColumnType.DataType)
 		items = append(items, column)
 	}
 	if err := rows.Err(); err != nil {
-		logger.Error("failed to scan rows: %v", err)
-		return nil, err
+		return nil, apperr.New(err)
 	}
 
 	q.columnCache.set(tableName, items)
@@ -85,7 +81,7 @@ func (q *Queries) ListColsMetaData(ctx context.Context, tableName string) ([]mod
 func (q *Queries) ListTables(ctx context.Context) ([]models.ListTablesRow, error) {
 	rows, err := q.db.QueryContext(ctx, q.queryBuilder.ListTables())
 	if err != nil {
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	defer closeRows(rows)
 
@@ -93,8 +89,7 @@ func (q *Queries) ListTables(ctx context.Context) ([]models.ListTablesRow, error
 	for rows.Next() {
 		var table models.ListTablesRow
 		if err := rows.Scan(&table.TableSchema, &table.TableName); err != nil {
-			logger.Error("failed to scan rows: %v", err)
-			return nil, err
+			return nil, apperr.New(err)
 		}
 		if table.TableName == historyTableName {
 			continue
@@ -102,8 +97,7 @@ func (q *Queries) ListTables(ctx context.Context) ([]models.ListTablesRow, error
 		items = append(items, table)
 	}
 	if err := rows.Err(); err != nil {
-		logger.Error("failed to scan rows: %v", err)
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	return items, nil
 }
@@ -122,7 +116,7 @@ func (q *Queries) ListRows(ctx context.Context, props ListDataProps) ([]models.R
 		return nil, err
 	}
 	if props.Column != "" && !hasColumn(columns, props.Column) {
-		return nil, apperr.ErrorInvalidColumn
+		return nil, apperr.NewAppErr(apperr.ErrorInvalidColumn, apperr.ErrorInvalidColumn)
 	}
 
 	plan := q.planRowKey(columns)
@@ -135,13 +129,12 @@ func (q *Queries) ListRows(ctx context.Context, props ListDataProps) ([]models.R
 		IncludePhysicalRowID: plan.kind == rowkey.KindPhysical,
 	})
 	if err != nil {
-		return nil, err
+		return nil, apperr.New(err)
 	}
 
 	rows, err := q.db.QueryxContext(ctx, query, args...)
 	if err != nil {
-		logger.Errorln(err.Error())
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	defer closeRows(rows)
 
@@ -153,13 +146,12 @@ func (q *Queries) ListRows(ctx context.Context, props ListDataProps) ([]models.R
 		}
 		key, err := plan.buildKey(valuesByName(rowColumns), physicalRowID).Encode()
 		if err != nil {
-			return nil, err
+			return nil, apperr.New(err)
 		}
 		data = append(data, models.RowSet{Columns: rowColumns, Key: key})
 	}
 	if err := rows.Err(); err != nil {
-		logger.Errorln(err.Error())
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	return data, nil
 }
@@ -167,12 +159,11 @@ func (q *Queries) ListRows(ctx context.Context, props ListDataProps) ([]models.R
 func scanRow(rows *sqlx.Rows, schema []models.ColValue) ([]models.ColValue, any, error) {
 	resultColumns, err := rows.Columns()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, apperr.New(err)
 	}
 	values, err := rows.SliceScan()
 	if err != nil {
-		logger.Errorln(err.Error())
-		return nil, nil, err
+		return nil, nil, apperr.New(err)
 	}
 
 	schemaByName := make(map[string]models.ColValue, len(schema))
@@ -218,12 +209,11 @@ func hasColumn(columns []models.ColValue, name string) bool {
 func (q *Queries) GetRowCount(ctx context.Context, tableName string) (int, error) {
 	countQuery, err := q.queryBuilder.CountRows(tableName)
 	if err != nil {
-		return 0, err
+		return 0, apperr.New(err)
 	}
 	var count int
 	if err := q.db.QueryRowxContext(ctx, countQuery).Scan(&count); err != nil {
-		logger.Errorln(err.Error())
-		return 0, err
+		return 0, apperr.New(err)
 	}
 	return count, nil
 }
@@ -239,12 +229,11 @@ func (q *Queries) InsertRow(ctx context.Context, tableName string, form []models
 	}
 	query, args, err := q.queryBuilder.InsertRow(tableName, values)
 	if err != nil {
-		return err
+		return apperr.New(err)
 	}
 
 	if _, err := q.db.ExecContext(ctx, query, args...); err != nil {
-		logger.Errorln(err)
-		return err
+		return apperr.New(err)
 	}
 	q.InsertHistory(ctx, fmt.Sprintf("Inserted row into table '%s'", tableName))
 	return nil
@@ -253,7 +242,7 @@ func (q *Queries) InsertRow(ctx context.Context, tableName string, form []models
 func (q *Queries) GetRow(ctx context.Context, tableName, encodedKey string) ([]models.ColValue, error) {
 	key, err := rowkey.Decode(encodedKey)
 	if err != nil {
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	schema, err := q.ListColsMetaData(ctx, tableName)
 	if err != nil {
@@ -261,20 +250,20 @@ func (q *Queries) GetRow(ctx context.Context, tableName, encodedKey string) ([]m
 	}
 	query, args, err := q.queryBuilder.SelectRow(tableName, key)
 	if err != nil {
-		return nil, err
+		return nil, apperr.New(err)
 	}
 
 	rows, err := q.db.QueryxContext(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	defer closeRows(rows)
 
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
-			return nil, err
+			return nil, apperr.New(err)
 		}
-		return nil, apperr.ErrorRowNotFound
+		return nil, apperr.NewAppErr(apperr.ErrorRowNotFound, apperr.ErrorRowNotFound)
 	}
 	rowColumns, _, err := scanRow(rows, schema)
 	return rowColumns, err
@@ -283,11 +272,11 @@ func (q *Queries) GetRow(ctx context.Context, tableName, encodedKey string) ([]m
 func (q *Queries) DeleteRow(ctx context.Context, tableName, encodedKey string) error {
 	key, err := rowkey.Decode(encodedKey)
 	if err != nil {
-		return err
+		return apperr.New(err)
 	}
 	query, args, err := q.queryBuilder.DeleteRow(tableName, key)
 	if err != nil {
-		return err
+		return apperr.New(err)
 	}
 	if err := q.execExpectingOneRow(ctx, query, args); err != nil {
 		return err
@@ -299,7 +288,7 @@ func (q *Queries) DeleteRow(ctx context.Context, tableName, encodedKey string) e
 func (q *Queries) UpdateRow(ctx context.Context, tableName, encodedKey string, form []models.ColValue) error {
 	key, err := rowkey.Decode(encodedKey)
 	if err != nil {
-		return err
+		return apperr.New(err)
 	}
 	schema, err := q.ListColsMetaData(ctx, tableName)
 	if err != nil {
@@ -311,7 +300,7 @@ func (q *Queries) UpdateRow(ctx context.Context, tableName, encodedKey string, f
 	}
 	query, args, err := q.queryBuilder.UpdateRow(tableName, changes, key)
 	if err != nil {
-		return err
+		return apperr.New(err)
 	}
 	if err := q.execExpectingOneRow(ctx, query, args); err != nil {
 		return err
@@ -323,15 +312,14 @@ func (q *Queries) UpdateRow(ctx context.Context, tableName, encodedKey string, f
 func (q *Queries) execExpectingOneRow(ctx context.Context, query string, args []any) error {
 	result, err := q.db.ExecContext(ctx, query, args...)
 	if err != nil {
-		logger.Errorln(err)
-		return err
+		return apperr.New(err)
 	}
 	affected, err := result.RowsAffected()
 	if err != nil {
-		return err
+		return apperr.New(err)
 	}
 	if affected == 0 {
-		return apperr.ErrorRowNotFound
+		return apperr.NewAppErr(apperr.ErrorRowNotFound, apperr.ErrorRowNotFound)
 	}
 	return nil
 }
@@ -342,7 +330,11 @@ type CreateTableProps struct {
 }
 
 func (q *Queries) PreviewCreateTable(props CreateTableProps) (string, error) {
-	return q.queryBuilder.CreateTable(props.TableName, props.Inputs)
+	query, err := q.queryBuilder.CreateTable(props.TableName, props.Inputs)
+	if err != nil {
+		return "", apperr.New(err)
+	}
+	return query, nil
 }
 
 func (q *Queries) CreateTable(ctx context.Context, props CreateTableProps) error {
@@ -351,8 +343,7 @@ func (q *Queries) CreateTable(ctx context.Context, props CreateTableProps) error
 		return err
 	}
 	if _, err := q.db.ExecContext(ctx, query); err != nil {
-		logger.Errorln(err)
-		return err
+		return apperr.New(err)
 	}
 
 	q.columnCache.clear()
@@ -362,8 +353,7 @@ func (q *Queries) CreateTable(ctx context.Context, props CreateTableProps) error
 
 func (q *Queries) DeleteTable(ctx context.Context, tableName string) error {
 	if _, err := q.db.ExecContext(ctx, q.queryBuilder.DeleteTable(tableName)); err != nil {
-		logger.Errorln(err)
-		return err
+		return apperr.New(err)
 	}
 
 	q.columnCache.clear()
@@ -387,13 +377,13 @@ var readOnlyStatementKeywords = map[string]bool{
 func (q *Queries) RunSQLQuery(ctx context.Context, query string) (*models.RunSQLQueryOutput, error) {
 	rows, err := q.db.QueryxContext(ctx, query)
 	if err != nil {
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	defer closeRows(rows)
 
 	cols, err := rows.Columns()
 	if err != nil {
-		return nil, err
+		return nil, apperr.New(err)
 	}
 
 	output := &models.RunSQLQueryOutput{Columns: cols}
@@ -404,12 +394,12 @@ func (q *Queries) RunSQLQuery(ctx context.Context, query string) (*models.RunSQL
 		}
 		values, err := rows.SliceScan()
 		if err != nil {
-			return nil, err
+			return nil, apperr.New(err)
 		}
 		output.Rows = append(output.Rows, displayValues(values))
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return nil, apperr.New(err)
 	}
 
 	q.afterUserSQL(ctx, query)

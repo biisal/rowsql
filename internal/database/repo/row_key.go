@@ -70,7 +70,7 @@ func alignWithSchema(submitted []models.ColValue, schema []models.ColValue) ([]m
 	for _, column := range submitted {
 		known, found := schemaByName[column.ColumnName]
 		if !found {
-			return nil, apperr.ErrorInvalidColumn
+			return nil, apperr.NewAppErr(apperr.ErrorInvalidColumn, apperr.ErrorInvalidColumn)
 		}
 		known.Value = column.Value
 		aligned = append(aligned, known)

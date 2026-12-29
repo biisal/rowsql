@@ -6,6 +6,7 @@ import (
 
 	"github.com/biisal/rowsql/configs"
 	"github.com/biisal/rowsql/frontend"
+	"github.com/biisal/rowsql/internal/logger"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
@@ -13,7 +14,8 @@ import (
 func NewAPI(mux *http.ServeMux, cfg *configs.Config) huma.API {
 	config := huma.DefaultConfig("RowSQL API", "1.0.0")
 	config.AllowAdditionalPropertiesByDefault = true
-	return humago.New(mux, config)
+	api := humago.New(mux, config)
+	return api
 }
 
 func MountRouter(handler DBHandler, cfg *configs.Config) (*http.ServeMux, error) {
@@ -21,6 +23,12 @@ func MountRouter(handler DBHandler, cfg *configs.Config) (*http.ServeMux, error)
 	mux.Handle("GET /", frontend.ReactHandler("/"))
 	api := NewAPI(mux, cfg)
 	RegisterRoutes(api, handler)
+	huma.NewErrorWithContext = func(_ huma.Context, status int, msg string, errs ...error) huma.StatusError {
+		for _, err := range errs {
+			logger.Errorln(err)
+		}
+		return huma.NewError(status, msg, errs...)
+	}
 	return mux, nil
 }
 

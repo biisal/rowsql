@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/biisal/rowsql/configs"
+	"github.com/biisal/rowsql/internal/apperr"
 	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/logger"
 	"github.com/go-sql-driver/mysql"
@@ -97,8 +98,7 @@ func (q *Queries) CreateHistoryTable(ctx context.Context) error {
 	}
 	_, err := q.db.ExecContext(ctx, query)
 	if err != nil {
-		logger.Errorln(err)
-		return err
+		return apperr.New(err)
 	}
 	return nil
 }
@@ -117,8 +117,7 @@ func (q *Queries) ListHistory(ctx context.Context, limit, offset int) ([]models.
 	}
 	rows, err := q.db.QueryxContext(ctx, query, limit, offset)
 	if err != nil {
-		logger.Errorln(err)
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	defer func() {
 		if err := rows.Close(); err != nil {
@@ -129,14 +128,12 @@ func (q *Queries) ListHistory(ctx context.Context, limit, offset int) ([]models.
 	for rows.Next() {
 		var i models.History
 		if err := rows.Scan(&i.ID, &i.Message, &i.Time); err != nil {
-			logger.Error("failed to scan rows in list cols: %v", err)
-			return nil, err
+			return nil, apperr.New(err)
 		}
 		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
-		logger.Error("failed to scan rows: %v", err)
-		return nil, err
+		return nil, apperr.New(err)
 	}
 	return items, nil
 }

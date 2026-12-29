@@ -33,7 +33,6 @@ func NewHandler(service service.DBService, itemsLimit int) DBHandler {
 
 func (h *DBHandler) checkTableExists(ctx context.Context, tableName string) error {
 	if err := h.service.CheckTableExists(ctx, tableName); err != nil {
-		logger.Error("%s", err)
 		return huma.Error404NotFound("table not found", err)
 	}
 	return nil
@@ -42,7 +41,6 @@ func (h *DBHandler) checkTableExists(ctx context.Context, tableName string) erro
 func (h DBHandler) ListTables(ctx context.Context, input *struct{}) (*struct{ Body []models.ListTablesRow }, error) {
 	tables, err := h.service.ListTables(ctx)
 	if err != nil {
-		logger.Error("%s", err)
 		return nil, err
 	}
 
@@ -63,7 +61,6 @@ func (h DBHandler) ListColumns(
 	}
 	cols, err := h.service.ListCols(ctx, input.TableName)
 	if err != nil {
-		logger.Error("%s", err)
 		return nil, err
 	}
 	return &struct{ Body []models.ColValue }{Body: cols}, nil
@@ -135,7 +132,6 @@ func (h DBHandler) RowInsertOrUpdateForm(
 	}
 	colsMeta, err := h.service.ListCols(ctx, input.TableName)
 	if err != nil {
-		logger.Error("%s", err)
 		return nil, err
 	}
 	if input.Key != "" {
@@ -177,7 +173,6 @@ func (h DBHandler) InsertOrUpdateRow(ctx context.Context, input *InsertOrUpdateR
 
 	if key != "" {
 		if err := h.service.UpdateRow(ctx, tableName, key, form); err != nil {
-			logger.Error("Failed to update row in table '%s': %s", tableName, err)
 			return nil, toHTTPError(err)
 		}
 		logger.Success("Row updated successfully in table '%s'", tableName)
@@ -185,7 +180,6 @@ func (h DBHandler) InsertOrUpdateRow(ctx context.Context, input *InsertOrUpdateR
 	}
 
 	if err := h.service.InsertRow(ctx, tableName, form); err != nil {
-		logger.Error("Failed to insert row in table '%s': %s", tableName, err)
 		return nil, toHTTPError(err)
 	}
 	logger.Success("Row inserted successfully in table '%s'", tableName)
@@ -202,7 +196,6 @@ func (h DBHandler) DeleteRow(ctx context.Context, input *DeleteRowInput) (*struc
 		return nil, err
 	}
 	if err := h.service.DeleteRow(ctx, input.TableName, input.Key); err != nil {
-		logger.Error("Failed to delete row from table '%s': %s", input.TableName, err)
 		return nil, toHTTPError(err)
 	}
 	logger.Success("Row deleted successfully from table '%s'", input.TableName)
@@ -255,7 +248,6 @@ func (h DBHandler) PreviewCreateTable(
 func (h DBHandler) CreateNewTable(ctx context.Context, input *CreateNewTableInput) (*struct{}, error) {
 	req := input.Body
 	if err := h.service.CreateTable(ctx, req.TableName, req.Inputs); err != nil {
-		logger.Error("Failed to create table '%s': %s", req.TableName, err)
 		return nil, toHTTPError(err)
 	}
 	logger.Success("Table '%s' created successfully with %d columns", req.TableName, len(req.Inputs))
@@ -273,7 +265,6 @@ func (h *DBHandler) DeleteTable(ctx context.Context, input *struct{ Body DeleteT
 		return nil, err
 	}
 	if err := h.service.DeleteTable(ctx, req.TableName, req.VerificationQuery); err != nil {
-		logger.Error("Failed to delete table '%s': %s", req.TableName, err)
 		return nil, toHTTPError(err)
 	}
 	logger.Success("Table '%s' deleted successfully", req.TableName)
@@ -292,7 +283,6 @@ func (h *DBHandler) ListHistory(
 
 	history, err := h.service.ListHistory(ctx, pageInt)
 	if err != nil {
-		logger.Error("Failed to list history: %v", err)
 		return nil, err
 	}
 
@@ -303,7 +293,6 @@ func (h *DBHandler) ListHistory(
 func (h *DBHandler) ListRecentHistory(ctx context.Context, input *struct{}) (*struct{ Body []models.History }, error) {
 	history, err := h.service.ListHistory(ctx, 1)
 	if err != nil {
-		logger.Error("Failed to list recent history: %v", err)
 		return nil, err
 	}
 
@@ -329,7 +318,6 @@ type RunSQLQueryOutput struct {
 func (h *DBHandler) HandleRunSQLQuery(ctx context.Context, input *RunSQLQueryInput) (*RunSQLQueryOutput, error) {
 	result, err := h.service.RunSQLQuery(ctx, input.Body.Query)
 	if err != nil {
-		logger.Error("Failed to run SQL query: %v", err)
 		return nil, err
 	}
 	return &RunSQLQueryOutput{
