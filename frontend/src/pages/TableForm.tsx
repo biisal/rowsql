@@ -26,12 +26,6 @@ import { SqlCodeBlock } from "@/components/data/SqlCodeBlock";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { cn } from "@/lib/utils";
 
-const IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
-function isValidSqlIdentifier(name: string): boolean {
-  return IDENTIFIER_PATTERN.test(name.trim());
-}
-
 function buildCreateTableInputs(columns: DraftColumn[]): ColValue[] {
   return columns.map((col) => {
     const trimmedDefault = col.defaultValue.trim();
@@ -41,7 +35,7 @@ function buildCreateTableInputs(columns: DraftColumn[]): ColValue[] {
       defaultValue: hasDefault ? trimmedDefault : undefined,
       columnType: {
         dataType: col.dataType.trim(),
-        hasAutoIncrement: col.hasAutoIncrement && col.isPk,
+        hasAutoIncrement: col.hasAutoIncrement,
         hasDefault,
         isNull: col.isPk ? false : col.isNull,
         isPk: col.isPk,
@@ -132,23 +126,12 @@ export function TableForm() {
     });
   };
 
-  const validationError = useMemo(() => {
+  const missingInputError = useMemo(() => {
     if (!tableName.trim()) return "Enter a table name.";
-    if (!isValidSqlIdentifier(tableName)) {
-      return "Use letters, numbers, and underscores only (cannot start with a number).";
-    }
     if (effectiveColumns.length === 0) return "Add at least one column.";
-    const seen = new Set<string>();
     for (const col of effectiveColumns) {
-      const trimmed = col.columnName.trim();
-      if (!trimmed) return "Every column needs a name.";
-      if (!isValidSqlIdentifier(trimmed)) {
-        return `Invalid column name "${trimmed}".`;
-      }
+      if (!col.columnName.trim()) return "Every column needs a name.";
       if (!col.dataType.trim()) return "Every column needs a data type.";
-      const lower = trimmed.toLowerCase();
-      if (seen.has(lower)) return `Duplicate column name "${trimmed}".`;
-      seen.add(lower);
     }
     return null;
   }, [tableName, effectiveColumns]);
@@ -216,11 +199,12 @@ export function TableForm() {
         "Unable to preview SQL."
       : null;
 
+  const submitError = previewErrorMessage || missingInputError;
   const createMutation = useMutation(createNewTableMutation());
 
   const handleSubmit = () => {
-    if (validationError) {
-      toast.error(validationError);
+    if (submitError) {
+      toast.error(submitError);
       return;
     }
 
@@ -263,7 +247,7 @@ export function TableForm() {
       allowInEditable: true,
       handler: (event) => {
         event.preventDefault();
-        if (!validationError && !createMutation.isPending) handleSubmit();
+        if (!submitError && !createMutation.isPending) handleSubmit();
       },
     },
   ]);
@@ -310,8 +294,8 @@ export function TableForm() {
                 </span>
               </Button>
               <Button
-                disabled={Boolean(validationError) || createMutation.isPending}
-                title={validationError || "Create table (Cmd+S)"}
+                disabled={Boolean(submitError) || createMutation.isPending}
+                title={submitError || "Create table (Cmd+S)"}
                 onClick={handleSubmit}
               >
                 {createMutation.isPending ? (
@@ -484,17 +468,12 @@ export function TableForm() {
                           <Input
                             type="text"
                             value={col.defaultValue}
-                            onChange={(event) => {
-                              const nextDefault = event.target.value;
+                            onChange={(event) =>
                               updateColumn(col.id, {
-                                defaultValue: nextDefault,
-                                hasAutoIncrement:
-                                  nextDefault.trim() !== ""
-                                    ? false
-                                    : col.hasAutoIncrement,
-                              });
-                            }}
-                            placeholder="None"
+                                defaultValue: event.target.value,
+                              })
+                            }
+                            placeholder="'value', 0, now()"
                             className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
                           />
                         </td>
@@ -510,9 +489,6 @@ export function TableForm() {
                                 isNull: event.target.checked
                                   ? false
                                   : col.isNull,
-                                hasAutoIncrement: event.target.checked
-                                  ? col.hasAutoIncrement
-                                  : false,
                               })
                             }
                           />
@@ -553,13 +529,6 @@ export function TableForm() {
                             onChange={(event) =>
                               updateColumn(col.id, {
                                 hasAutoIncrement: event.target.checked,
-                                isPk: event.target.checked ? true : col.isPk,
-                                isNull: event.target.checked
-                                  ? false
-                                  : col.isNull,
-                                defaultValue: event.target.checked
-                                  ? ""
-                                  : col.defaultValue,
                               })
                             }
                           />
@@ -591,19 +560,26 @@ export function TableForm() {
             </span>
           }
           right={
-            validationError ? (
+            previewErrorMessage ? (
               <span
-                title={validationError}
+                title={previewErrorMessage}
+                className="max-w-[200px] truncate text-destructive sm:max-w-[360px] md:max-w-none"
+              >
+                {previewErrorMessage}
+              </span>
+            ) : missingInputError ? (
+              <span
+                title={missingInputError}
                 className="max-w-[200px] truncate text-warn sm:max-w-[360px] md:max-w-none"
               >
-                {validationError}
+                {missingInputError}
               </span>
             ) : (
               <span
-                title="Valid table definition"
+                title="Ready"
                 className="max-w-[200px] truncate text-ok sm:max-w-[360px] md:max-w-none"
               >
-                Valid table definition
+                Ready
               </span>
             )
           }
@@ -705,14 +681,14 @@ export function TableForm() {
                   "flex-1 text-[12px]",
                   previewErrorMessage
                     ? "text-destructive"
-                    : validationError
+                    : missingInputError
                       ? "text-warn"
                       : "text-ok",
                 )}
               >
                 {previewErrorMessage
                   ? "Invalid"
-                  : validationError
+                  : missingInputError
                     ? "Incomplete"
                     : "Ready to create"}
               </span>
