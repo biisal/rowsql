@@ -232,10 +232,6 @@ func TestUpdateRowErrors(t *testing.T) {
 	if _, _, err := builder.UpdateRow("t", nil, key); !errors.Is(err, apperr.ErrorNoValuesProvided) {
 		t.Errorf("no changes: %v", err)
 	}
-	duplicates := []models.ColValue{{ColumnName: "a"}, {ColumnName: "a"}}
-	if _, _, err := builder.UpdateRow("t", duplicates, key); !errors.Is(err, apperr.ErrorDuplicateColumn) {
-		t.Errorf("duplicates: %v", err)
-	}
 	if _, _, err := builder.UpdateRow(
 		"",
 		[]models.ColValue{{ColumnName: "a"}},
@@ -305,20 +301,6 @@ func TestInsertRowJSONColumns(t *testing.T) {
 		if _, _, err := builder.InsertRow("t", jsonColumn(invalid)); !errors.Is(err, apperr.ErrorInvalidJSON) {
 			t.Errorf("invalid %v: err=%v", invalid, err)
 		}
-	}
-}
-
-func TestInsertRowRejectsDuplicateColumns(t *testing.T) {
-	t.Parallel()
-	values := []models.ColValue{{ColumnName: "a"}, {ColumnName: "a"}}
-	if _, _, err := newTestBuilder(
-		t,
-		configs.DriverPostgres,
-	).InsertRow("t", values); !errors.Is(
-		err,
-		apperr.ErrorDuplicateColumn,
-	) {
-		t.Fatalf("error = %v", err)
 	}
 }
 

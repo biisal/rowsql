@@ -15,7 +15,6 @@ var (
 	ErrorInvalidTableName         = errors.New("invalid table name")
 	ErrorInvalidPagination        = errors.New("invalid limit or offset, limit must be > 0 and offset must be >= 0")
 	ErrorNoValuesProvided         = errors.New("no values provided")
-	ErrorDuplicateColumn          = errors.New("duplicate column name")
 	ErrorInvalidJSON              = errors.New("invalid JSON")
 	ErrorNoColumnsInArgs          = errors.New("no colums in args")
 	ErrorInvalidAutoIncrement     = errors.New("auto-increment is not valid for this column")

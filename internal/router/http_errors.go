@@ -11,7 +11,6 @@ import (
 var badRequestErrors = []error{
 	rowkey.ErrInvalidKey,
 	apperr.ErrorInvalidColumn,
-	apperr.ErrorDuplicateColumn,
 	apperr.ErrorInvalidJSON,
 	apperr.ErrorNoValuesProvided,
 	apperr.ErrorNoColumnsInArgs,
