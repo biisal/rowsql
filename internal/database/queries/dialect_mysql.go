@@ -2,6 +2,7 @@ package queries
 
 import (
 	"github.com/biisal/rowsql/configs"
+	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/database/sqlb"
 )
 
@@ -15,8 +16,25 @@ func (mysqlDialect) QuoteIdentifier(identifier string) string {
 
 func (mysqlDialect) BindVariable(int) string { return "?" }
 
-func (mysqlDialect) ApplyAutoIncrement(typeName string) (string, string, error) {
-	return typeName, " AUTO_INCREMENT", nil
+func (mysqlDialect) AutoIncrementClause() string { return " AUTO_INCREMENT" }
+
+func (mysqlDialect) TypePresets() []models.ColumnTypePreset {
+	return []models.ColumnTypePreset{
+		{Type: "bigint", AutoIncrement: true},
+		{Type: "int", AutoIncrement: true},
+		{Type: "varchar(255)"},
+		{Type: "text"},
+		{Type: "decimal(18, 2)"},
+		{Type: "double"},
+		{Type: "boolean"},
+		{Type: "date"},
+		{Type: "datetime(6)"},
+		{Type: "timestamp"},
+		{Type: "time(6)"},
+		{Type: "json"},
+		{Type: "char(36)"},
+		{Type: "longtext"},
+	}
 }
 
 func (mysqlDialect) InsertDefaultValuesClause() string { return "() VALUES ()" }

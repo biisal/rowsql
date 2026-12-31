@@ -134,6 +134,7 @@ func TestScenariosAcrossDatabases(t *testing.T) {
 		"column metadata":                        scenarioColumnMetadata,
 		"ordering and paging":                    scenarioOrderingAndPaging,
 		"create table with auto increment":       scenarioCreateTable,
+		"create table composite pk and update":   scenarioCreateCompositePKAndUpdate,
 		"json column insert and update":          scenarioJSONColumn,
 		"list tables stays in current database":  scenarioListTables,
 		"history records writes":                 scenarioHistory,
@@ -348,9 +349,8 @@ func scenarioCreateTable(t *testing.T, database scenarioDatabase) {
 		{ColumnName: "id", ColumnType: models.ColType{DataType: "INTEGER", IsPk: true, HasAutoIncrement: true}},
 		{
 			ColumnName:   "status",
-			DefaultValue: "it's new",
-			Size:         50,
-			ColumnType:   models.ColType{DataType: "VARCHAR", IsNull: true},
+			DefaultValue: "'it''s new'",
+			ColumnType:   models.ColType{DataType: "VARCHAR(50)", IsNull: true},
 		},
 	}})
 	if err != nil {
@@ -365,6 +365,53 @@ func scenarioCreateTable(t *testing.T, database scenarioDatabase) {
 
 	rows := allRows(t, repository, "sc_created")
 	if len(rows) != 2 || rows[0]["id"] == rows[1]["id"] || rows[0]["status"] != "it's new" {
+		t.Fatalf("rows = %v", rows)
+	}
+
+	// Verify UpdateRow succeeds when sending unchanged PK/identity column.
+	first := findRow(t, repository, "sc_created", map[string]string{"id": rows[0]["id"]})
+	update := formFor(map[string]any{"id": rows[0]["id"], "status": "updated"}, "id", "status")
+	if err := repository.UpdateRow(ctx, "sc_created", first.Key, update); err != nil {
+		t.Fatal(err)
+	}
+	findRow(t, repository, "sc_created", map[string]string{"id": rows[0]["id"], "status": "updated"})
+}
+
+func scenarioCreateCompositePKAndUpdate(t *testing.T, database scenarioDatabase) {
+	database.exec(t, "DROP TABLE IF EXISTS sc_comp_created")
+	repository := database.repository(t)
+	ctx := context.Background()
+
+	err := repository.CreateTable(ctx, CreateTableProps{TableName: "sc_comp_created", Inputs: []models.ColValue{
+		{ColumnName: "user_id", ColumnType: models.ColType{DataType: "INTEGER", IsPk: true}},
+		{ColumnName: "role_id", ColumnType: models.ColType{DataType: "INTEGER", IsPk: true}},
+		{ColumnName: "active", DefaultValue: true, ColumnType: models.ColType{DataType: "BOOLEAN"}},
+		{
+			ColumnName:   "label",
+			DefaultValue: "'member'",
+			ColumnType:   models.ColType{DataType: "VARCHAR(50)"},
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repository.InsertRow(
+		ctx,
+		"sc_comp_created",
+		formFor(map[string]any{"user_id": 1, "role_id": 10}, "user_id", "role_id"),
+	); err != nil {
+		t.Fatal(err)
+	}
+	if err := repository.InsertRow(
+		ctx,
+		"sc_comp_created",
+		formFor(map[string]any{"user_id": 1, "role_id": 20}, "user_id", "role_id"),
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	rows := allRows(t, repository, "sc_comp_created")
+	if len(rows) != 2 || rows[0]["label"] != "member" || rows[1]["role_id"] != "20" {
 		t.Fatalf("rows = %v", rows)
 	}
 }

@@ -18,7 +18,6 @@ import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 interface RowFormField {
   columnName: string;
   columnType: ColValue["columnType"];
-  size?: number;
   defaultValue?: unknown;
   rawValue: string;
   boolValue: boolean;
@@ -44,7 +43,6 @@ function toFormFields(cols: ColValue[], isInsert: boolean): RowFormField[] {
     return {
       columnName: col.columnName,
       columnType: col.columnType,
-      size: col.size,
       defaultValue: col.defaultValue,
       rawValue,
       boolValue: isBool ? Boolean(col.value) : false,

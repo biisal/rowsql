@@ -3,6 +3,7 @@ package queries
 import (
 	"github.com/biisal/rowsql/configs"
 	"github.com/biisal/rowsql/internal/apperr"
+	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/database/sqlb"
 )
 
@@ -25,7 +26,8 @@ type Dialect interface {
 	CheckTableExists(tableName string) (string, []any)
 	ListTables() string
 	ListColumns(tableName string) (string, []any)
-	ApplyAutoIncrement(typeName string) (resultType string, suffix string, err error)
+	AutoIncrementClause() string
+	TypePresets() []models.ColumnTypePreset
 	InsertDefaultValuesClause() string
 	LimitsWritesToOneRow() bool
 	PhysicalRowID() (physicalRowID PhysicalRowID, supported bool)

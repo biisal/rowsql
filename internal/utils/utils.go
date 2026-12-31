@@ -132,107 +132,33 @@ const (
 	jsonInput     = "json"
 )
 
-var dataTypeMap = map[string]string{
-	"smallint":         numberInput,
-	"integer":          numberInput,
-	"bigint":           numberInput,
-	"decimal":          numberInput,
-	"numeric":          numberInput,
-	"real":             numberInput,
-	"double precision": numberInput,
-	"smallserial":      numberInput,
-	"serial":           numberInput,
-	"bigserial":        numberInput,
-	"money":            numberInput,
-
-	"boolean": checkboxInput,
-	"bool":    checkboxInput,
-
-	"text":  textAreaInput,
-	"json":  jsonInput,
-	"jsonb": textAreaInput,
-	"xml":   textAreaInput,
-	"bytea": textAreaInput,
-
-	"character":         textInput,
-	"character varying": textInput,
-	"varchar":           textInput,
-	"uuid":              textInput,
-
-	"date":                        textInput,
-	"time":                        textInput,
-	"time without time zone":      textInput,
-	"time with time zone":         textInput,
-	"timestamp":                   textInput,
-	"timestamp without time zone": textInput,
-	"timestamp with time zone":    textInput,
-	"interval":                    textInput,
-
-	"inet":          textInput,
-	"cidr":          textInput,
-	"macaddr":       textInput,
-	"macaddr8":      textInput,
-	"bit":           textInput,
-	"bit varying":   textInput,
-	"point":         textInput,
-	"line":          textInput,
-	"lseg":          textInput,
-	"box":           textInput,
-	"path":          textInput,
-	"polygon":       textInput,
-	"circle":        textInput,
-	"tsvector":      textInput,
-	"tsquery":       textInput,
-	"pg_lsn":        textInput,
-	"pg_snapshot":   textInput,
-	"txid_snapshot": textInput,
-
-	"tinyint":   numberInput,
-	"mediumint": numberInput,
-	"float":     numberInput,
-	"double":    numberInput,
-	"year":      numberInput,
-
-	"tinyblob":   textAreaInput,
-	"mediumblob": textAreaInput,
-	"blob":       textAreaInput,
-	"longblob":   textAreaInput,
-	"binary":     textAreaInput,
-	"varbinary":  textAreaInput,
-
-	"tinytext":   textAreaInput,
-	"mediumtext": textAreaInput,
-	"longtext":   textAreaInput,
-
-	"enum": selectInput,
-	"set":  selectInput,
-
-	"int":              numberInput,
-	"int2":             numberInput,
-	"int8":             numberInput,
-	"unsigned big int": numberInput,
-
-	"clob":     textAreaInput,
-	"datetime": textInput,
-
-	"native character":  textInput,
-	"nchar":             textInput,
-	"nvarchar":          textInput,
-	"varying character": textInput,
-}
-
 func GetInputType(dbType string) string {
-	lowerType := strings.ToLower(dbType)
-
+	lowerType := strings.TrimSpace(strings.ToLower(dbType))
+	if strings.HasSuffix(lowerType, "[]") {
+		return textAreaInput
+	}
 	if idx := strings.Index(lowerType, "("); idx != -1 {
-		lowerType = lowerType[:idx]
+		lowerType = strings.TrimSpace(lowerType[:idx])
 	}
+	lowerType = strings.TrimSpace(strings.TrimSuffix(lowerType, " zerofill"))
+	lowerType = strings.TrimSpace(strings.TrimSuffix(lowerType, " unsigned"))
 
-	lowerType = strings.TrimSuffix(lowerType, " unsigned")
-
-	if val, ok := dataTypeMap[lowerType]; ok {
-		return val
+	switch lowerType {
+	case "json", "jsonb":
+		return jsonInput
+	case "bool", "boolean":
+		return checkboxInput
+	case "enum", "set":
+		return selectInput
+	case "tinyint", "smallint", "mediumint", "int", "integer", "int2", "int4", "int8", "bigint",
+		"unsigned big int", "decimal", "dec", "numeric", "real", "float", "float4", "float8",
+		"double", "double precision", "smallserial", "serial", "serial2", "serial4", "serial8",
+		"bigserial", "money", "year":
+		return numberInput
+	case "text", "tinytext", "mediumtext", "longtext", "clob", "xml",
+		"bytea", "blob", "tinyblob", "mediumblob", "longblob", "binary", "varbinary":
+		return textAreaInput
+	default:
+		return textInput
 	}
-	logger.Warning("unknown data type: %s", dbType)
-	return textInput
 }

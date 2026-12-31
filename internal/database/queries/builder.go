@@ -37,6 +37,7 @@ type Builder interface {
 	DeleteTable(tableName string) string
 	QuoteName(name string) string
 	PhysicalRowID() (PhysicalRowID, bool)
+	TypePresets() []models.ColumnTypePreset
 }
 
 type builder struct {
@@ -70,6 +71,10 @@ func (b *builder) QuoteName(name string) string {
 
 func (b *builder) PhysicalRowID() (PhysicalRowID, bool) {
 	return b.dialect.PhysicalRowID()
+}
+
+func (b *builder) TypePresets() []models.ColumnTypePreset {
+	return b.dialect.TypePresets()
 }
 
 func (b *builder) statement() *sqlb.Statement {
@@ -199,12 +204,11 @@ func (b *builder) InsertRow(tableName string, values []models.ColValue) (string,
 		return query, arguments, nil
 	}
 
-	if err := rejectDuplicateColumns(values); err != nil {
-		return "", nil, err
-	}
-
 	statement.Raw(" (")
 	for index, value := range values {
+		if value.ColumnName == "" {
+			return "", nil, apperr.ErrorInvalidColumn
+		}
 		if index > 0 {
 			statement.Raw(", ")
 		}
@@ -234,12 +238,11 @@ func (b *builder) UpdateRow(tableName string, changes []models.ColValue, key row
 	if len(changes) == 0 {
 		return "", nil, apperr.ErrorNoValuesProvided
 	}
-	if err := rejectDuplicateColumns(changes); err != nil {
-		return "", nil, err
-	}
-
 	statement := b.statement().Raw("UPDATE ").Identifier(tableName).Raw(" SET ")
 	for index, change := range changes {
+		if change.ColumnName == "" {
+			return "", nil, apperr.ErrorInvalidColumn
+		}
 		if index > 0 {
 			statement.Raw(", ")
 		}
@@ -275,20 +278,6 @@ func (b *builder) DeleteRow(tableName string, key rowkey.Key) (string, []any, er
 func (b *builder) DeleteTable(tableName string) string {
 	query, _ := b.statement().Raw("DROP TABLE ").Identifier(tableName).Build()
 	return query
-}
-
-func rejectDuplicateColumns(values []models.ColValue) error {
-	seen := make(map[string]bool, len(values))
-	for _, value := range values {
-		if value.ColumnName == "" {
-			return apperr.ErrorInvalidColumn
-		}
-		if seen[value.ColumnName] {
-			return apperr.ErrorDuplicateColumn
-		}
-		seen[value.ColumnName] = true
-	}
-	return nil
 }
 
 func isJSONColumn(dataType string) bool {

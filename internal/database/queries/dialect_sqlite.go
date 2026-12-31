@@ -2,9 +2,8 @@ package queries
 
 import (
 	"github.com/biisal/rowsql/configs"
-	"github.com/biisal/rowsql/internal/apperr"
+	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/database/sqlb"
-	"strings"
 )
 
 type sqliteDialect struct{}
@@ -17,11 +16,19 @@ func (sqliteDialect) QuoteIdentifier(identifier string) string {
 
 func (sqliteDialect) BindVariable(position int) string { return sqlb.PositionalDollar(position) }
 
-func (sqliteDialect) ApplyAutoIncrement(typeName string) (string, string, error) {
-	if !strings.EqualFold(typeName, "INTEGER") {
-		return "", "", apperr.ErrorInvalidAutoIncrement
+func (sqliteDialect) AutoIncrementClause() string { return " AUTOINCREMENT" }
+
+func (sqliteDialect) TypePresets() []models.ColumnTypePreset {
+	return []models.ColumnTypePreset{
+		{Type: "integer", AutoIncrement: true},
+		{Type: "text"},
+		{Type: "real"},
+		{Type: "numeric"},
+		{Type: "blob"},
+		{Type: "boolean"},
+		{Type: "date"},
+		{Type: "datetime"},
 	}
-	return typeName, " AUTOINCREMENT", nil
 }
 
 func (sqliteDialect) InsertDefaultValuesClause() string { return "DEFAULT VALUES" }

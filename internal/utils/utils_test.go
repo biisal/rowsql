@@ -97,3 +97,34 @@ func TestReplaceTildeWithHomeDir(t *testing.T) {
 		}
 	}
 }
+
+func TestGetInputType(t *testing.T) {
+	t.Parallel()
+	tests := map[string]string{
+		"jsonb":                     "json",
+		"JSON":                      "json",
+		"boolean":                   "checkbox",
+		"bool":                      "checkbox",
+		"integer":                   "number",
+		"int(11) unsigned":          "number",
+		"int(11) unsigned zerofill": "number",
+		"decimal(18, 2)":            "number",
+		"double precision":          "number",
+		"BIGSERIAL":                 "number",
+		"varchar(255)":              "text",
+		"timestamptz":               "text",
+		"text[]":                    "textarea",
+		"integer[]":                 "textarea",
+		"bytea":                     "textarea",
+		"longblob":                  "textarea",
+		"enum('a','b')":             "select",
+		"set('x','y')":              "select",
+		"my_custom_enum":            "text",
+		"geometry(Point, 4326)":     "text",
+	}
+	for input, want := range tests {
+		if got := GetInputType(input); got != want {
+			t.Errorf("GetInputType(%q) = %q, want %q", input, got, want)
+		}
+	}
+}
