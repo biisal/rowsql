@@ -210,7 +210,7 @@ func (h DBHandler) DeleteRow(ctx context.Context, input *DeleteRowInput) (*struc
 func (h DBHandler) NewTableFormFields(
 	ctx context.Context,
 	input *struct{},
-) (*struct{ Body *service.FormDatatype }, error) {
+) (*struct{ Body *service.TableFormOptions }, error) {
 	fields, err := h.service.GetTableFormDataTypes()
 	if err != nil {
 		return nil, toHTTPError(err)
@@ -219,7 +219,7 @@ func (h DBHandler) NewTableFormFields(
 		return nil, huma.Error500InternalServerError("no data found")
 	}
 
-	return &struct{ Body *service.FormDatatype }{Body: fields}, nil
+	return &struct{ Body *service.TableFormOptions }{Body: fields}, nil
 }
 
 type CreateNewTableInput struct {

@@ -6,9 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/biisal/rowsql/configs"
 	"github.com/biisal/rowsql/internal/apperr"
-	"github.com/biisal/rowsql/internal/database"
 	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/database/repo"
 )
@@ -25,7 +23,7 @@ type DBService interface {
 	CreateTable(ctx context.Context, tableName string, inputs []models.ColValue) error
 	GetRowCount(ctx context.Context, tableName string) (int, error)
 	DeleteRow(ctx context.Context, tableName, key string) error
-	GetTableFormDataTypes() (*FormDatatype, error)
+	GetTableFormDataTypes() (*TableFormOptions, error)
 	DeleteTable(ctx context.Context, tableName, verificationQuery string) error
 	ListHistory(ctx context.Context, page int) ([]models.History, error)
 	HasNextPage(ctx context.Context, total, page int) bool
@@ -113,31 +111,12 @@ func (s *svc) GetRowCount(ctx context.Context, tableName string) (int, error) {
 	return s.repo.GetRowCount(ctx, tableName)
 }
 
-type FormDatatype struct {
-	NumericDataType []database.VarianDataType `json:"numericType"`
-	StringDataType  []database.VarianDataType `json:"stringType"`
+type TableFormOptions struct {
+	Types []models.ColumnTypePreset `json:"types"`
 }
 
-func (s *svc) GetTableFormDataTypes() (*FormDatatype, error) {
-	driver := s.repo.GetDriver()
-	switch driver {
-	case configs.DriverMySQL:
-		return &FormDatatype{
-			NumericDataType: database.MySQLNumericDataTypes,
-			StringDataType:  database.MySQLStringDataTypes,
-		}, nil
-	case configs.DriverPostgres:
-		return &FormDatatype{
-			NumericDataType: database.PostgresNumericDataTypes,
-			StringDataType:  database.PostgresStringDataTypes,
-		}, nil
-	case configs.DriverSQLite:
-		return &FormDatatype{
-			NumericDataType: database.SqliteNumericDataTypes,
-			StringDataType:  database.SqliteStringDataTypes,
-		}, nil
-	}
-	return nil, apperr.ErrorInvalidDriver
+func (s *svc) GetTableFormDataTypes() (*TableFormOptions, error) {
+	return &TableFormOptions{Types: s.repo.TypePresets()}, nil
 }
 
 func (s *svc) ListHistory(ctx context.Context, page int) ([]models.History, error) {

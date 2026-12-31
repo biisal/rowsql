@@ -37,6 +37,7 @@ type Builder interface {
 	DeleteTable(tableName string) string
 	QuoteName(name string) string
 	PhysicalRowID() (PhysicalRowID, bool)
+	TypePresets() []models.ColumnTypePreset
 }
 
 type builder struct {
@@ -70,6 +71,10 @@ func (b *builder) QuoteName(name string) string {
 
 func (b *builder) PhysicalRowID() (PhysicalRowID, bool) {
 	return b.dialect.PhysicalRowID()
+}
+
+func (b *builder) TypePresets() []models.ColumnTypePreset {
+	return b.dialect.TypePresets()
 }
 
 func (b *builder) statement() *sqlb.Statement {

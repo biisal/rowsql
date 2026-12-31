@@ -599,7 +599,7 @@ func (m *ConnectionManager) DeleteRow(ctx context.Context, tableName, key string
 	return svc.DeleteRow(ctx, tableName, key)
 }
 
-func (m *ConnectionManager) GetTableFormDataTypes() (*FormDatatype, error) {
+func (m *ConnectionManager) GetTableFormDataTypes() (*TableFormOptions, error) {
 	svc, err := m.activeService()
 	if err != nil {
 		return nil, err

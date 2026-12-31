@@ -1,7 +1,11 @@
 package queries
 
 import (
+	"strings"
+
 	"github.com/biisal/rowsql/configs"
+	"github.com/biisal/rowsql/internal/apperr"
+	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/database/sqlb"
 )
 
@@ -15,8 +19,39 @@ func (mysqlDialect) QuoteIdentifier(identifier string) string {
 
 func (mysqlDialect) BindVariable(int) string { return "?" }
 
-func (mysqlDialect) ApplyAutoIncrement(typeName string) (string, string, error) {
-	return typeName, " AUTO_INCREMENT", nil
+var mysqlAutoIncrementTypes = map[string]bool{
+	"TINYINT": true, "SMALLINT": true, "MEDIUMINT": true,
+	"INT": true, "INTEGER": true, "BIGINT": true,
+}
+
+func (mysqlDialect) ApplyAutoIncrement(typeName string, compositePK bool) (string, string, error) {
+	trimmed := strings.TrimSpace(typeName)
+	if compositePK || strings.Contains(trimmed, "[") {
+		return "", "", apperr.ErrorInvalidAutoIncrement
+	}
+	if !mysqlAutoIncrementTypes[baseTypeName(trimmed)] {
+		return "", "", apperr.ErrorInvalidAutoIncrement
+	}
+	return trimmed, " AUTO_INCREMENT", nil
+}
+
+func (mysqlDialect) TypePresets() []models.ColumnTypePreset {
+	return []models.ColumnTypePreset{
+		{Type: "bigint", AutoIncrement: true},
+		{Type: "int", AutoIncrement: true},
+		{Type: "varchar(255)"},
+		{Type: "text"},
+		{Type: "decimal(18, 2)"},
+		{Type: "double"},
+		{Type: "boolean"},
+		{Type: "date"},
+		{Type: "datetime(6)"},
+		{Type: "timestamp"},
+		{Type: "time(6)"},
+		{Type: "json"},
+		{Type: "char(36)"},
+		{Type: "longtext"},
+	}
 }
 
 func (mysqlDialect) InsertDefaultValuesClause() string { return "() VALUES ()" }

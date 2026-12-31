@@ -365,6 +365,10 @@ func (q *Queries) GetDriver() configs.Driver {
 	return q.driver
 }
 
+func (q *Queries) TypePresets() []models.ColumnTypePreset {
+	return q.queryBuilder.TypePresets()
+}
+
 const (
 	maxSQLEditorRows       = 1000
 	historyQueryPreviewLen = 100
