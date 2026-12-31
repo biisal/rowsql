@@ -148,28 +148,13 @@ func TestPreviewCreateTable(t *testing.T) {
 			wantCode: http.StatusBadRequest,
 		},
 		{
-			name:      "invalid table name returns 400",
+			name:      "empty table name returns 400",
 			driver:    configs.DriverPostgres,
-			tableName: "123bad",
+			tableName: "",
 			inputs: []models.ColValue{
 				{
 					ColumnName: "id",
 					ColumnType: models.ColType{DataType: "integer"},
-				},
-			},
-			wantCode: http.StatusBadRequest,
-		},
-		{
-			name:      "auto increment without primary key returns 400",
-			driver:    configs.DriverMySQL,
-			tableName: "users",
-			inputs: []models.ColValue{
-				{
-					ColumnName: "id",
-					ColumnType: models.ColType{
-						DataType:         "int",
-						HasAutoIncrement: true,
-					},
 				},
 			},
 			wantCode: http.StatusBadRequest,

@@ -2,47 +2,20 @@ package queries
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/biisal/rowsql/internal/apperr"
 	"github.com/biisal/rowsql/internal/database/models"
-	"github.com/biisal/rowsql/internal/database/sqlb"
 )
-
-var (
-	validTableName         = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	numericLiteralPattern  = regexp.MustCompile(`^-?(?:0|[1-9]\d*)(?:\.\d+)?$`)
-	functionDefaultPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*\(.*\)$`)
-)
-
-var defaultExpressions = map[string]bool{
-	"CURRENT_TIMESTAMP": true,
-	"CURRENT_DATE":      true,
-	"CURRENT_TIME":      true,
-	"NULL":              true,
-	"TRUE":              true,
-	"FALSE":             true,
-}
-
-var numericBaseTypes = map[string]bool{
-	"TINYINT": true, "SMALLINT": true, "MEDIUMINT": true,
-	"INT": true, "INTEGER": true, "INT2": true, "INT4": true, "INT8": true, "BIGINT": true,
-	"SMALLSERIAL": true, "SERIAL": true, "SERIAL2": true, "SERIAL4": true, "SERIAL8": true, "BIGSERIAL": true,
-	"DECIMAL": true, "DEC": true, "NUMERIC": true,
-	"REAL": true, "FLOAT": true, "FLOAT4": true, "FLOAT8": true, "DOUBLE": true,
-	"MONEY": true, "YEAR": true,
-}
 
 func (b *builder) CreateTable(tableName string, columns []models.ColValue) (string, error) {
-	if !validTableName.MatchString(tableName) {
-		return "", apperr.ErrorInvalidCreateTableName
+	if err := validateName(tableName, apperr.ErrorEmptyTableName); err != nil {
+		return "", err
 	}
 
 	active := make([]models.ColValue, 0, len(columns))
 	var pkColumns []string
-	autoIncCount := 0
 	for _, column := range columns {
 		if strings.TrimSpace(column.ColumnName) == "" {
 			continue
@@ -51,15 +24,9 @@ func (b *builder) CreateTable(tableName string, columns []models.ColValue) (stri
 		if column.ColumnType.IsPk {
 			pkColumns = append(pkColumns, b.dialect.QuoteIdentifier(column.ColumnName))
 		}
-		if column.ColumnType.HasAutoIncrement {
-			autoIncCount++
-		}
 	}
 	if len(active) == 0 {
 		return "", apperr.ErrorNoColumnsInArgs
-	}
-	if autoIncCount > 1 {
-		return "", apperr.ErrorInvalidAutoIncrement
 	}
 
 	compositePK := len(pkColumns) > 1
@@ -86,21 +53,8 @@ func (b *builder) columnDefinition(column models.ColValue, compositePK bool) (st
 		return "", apperr.ErrorUnsupportedDataType
 	}
 
-	typeName := dataType
-	autoIncrementSuffix := ""
-	if column.ColumnType.HasAutoIncrement {
-		if !column.ColumnType.IsPk || hasNonEmptyDefault(column.DefaultValue) {
-			return "", apperr.ErrorInvalidAutoIncrement
-		}
-		var err error
-		typeName, autoIncrementSuffix, err = b.dialect.ApplyAutoIncrement(dataType, compositePK)
-		if err != nil {
-			return "", err
-		}
-	}
-
 	var definition strings.Builder
-	fmt.Fprintf(&definition, "%s %s", b.dialect.QuoteIdentifier(column.ColumnName), typeName)
+	fmt.Fprintf(&definition, "%s %s", b.dialect.QuoteIdentifier(column.ColumnName), dataType)
 	if column.ColumnType.IsUnique {
 		definition.WriteString(" UNIQUE")
 	}
@@ -110,10 +64,12 @@ func (b *builder) columnDefinition(column models.ColValue, compositePK bool) (st
 	if column.ColumnType.IsPk && !compositePK {
 		definition.WriteString(" PRIMARY KEY")
 	}
-	definition.WriteString(autoIncrementSuffix)
+	if column.ColumnType.HasAutoIncrement {
+		definition.WriteString(b.dialect.AutoIncrementClause())
+	}
 
 	if hasNonEmptyDefault(column.DefaultValue) {
-		literal, err := defaultLiteral(column.DefaultValue, typeName)
+		literal, err := defaultLiteral(column.DefaultValue)
 		if err != nil {
 			return "", err
 		}
@@ -134,10 +90,6 @@ func scanQuoted(text string, start int, quote byte) int {
 		return i
 	}
 	return -1
-}
-
-func isSingleQuotedLiteral(text string) bool {
-	return len(text) >= 2 && text[0] == '\'' && scanQuoted(text, 0, '\'') == len(text)-1
 }
 
 func isWholeClause(text string) bool {
@@ -181,18 +133,6 @@ func isWholeClause(text string) bool {
 	return depth == 0
 }
 
-func baseTypeName(typeExpr string) string {
-	trimmed := strings.TrimSpace(typeExpr)
-	if idx := strings.IndexAny(trimmed, "(["); idx != -1 {
-		trimmed = trimmed[:idx]
-	}
-	fields := strings.Fields(trimmed)
-	if len(fields) == 0 {
-		return ""
-	}
-	return strings.ToUpper(fields[0])
-}
-
 func hasNonEmptyDefault(value any) bool {
 	if value == nil {
 		return false
@@ -203,23 +143,14 @@ func hasNonEmptyDefault(value any) bool {
 	return true
 }
 
-func defaultLiteral(value any, columnType string) (string, error) {
+func defaultLiteral(value any) (string, error) {
 	switch typed := value.(type) {
 	case string:
 		trimmed := strings.TrimSpace(typed)
-		if defaultExpressions[strings.ToUpper(trimmed)] {
-			return strings.ToUpper(trimmed), nil
+		if !isWholeClause(trimmed) {
+			return "", apperr.ErrorUnsupportedDefault
 		}
-		if isSingleQuotedLiteral(trimmed) {
-			return trimmed, nil
-		}
-		if functionDefaultPattern.MatchString(trimmed) && isWholeClause(trimmed) {
-			return trimmed, nil
-		}
-		if numericLiteralPattern.MatchString(trimmed) && numericBaseTypes[baseTypeName(columnType)] {
-			return trimmed, nil
-		}
-		return sqlb.QuoteStringLiteral(typed), nil
+		return trimmed, nil
 	case bool:
 		return strconv.FormatBool(typed), nil
 	case float64:

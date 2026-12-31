@@ -16,8 +16,6 @@ var badRequestErrors = []error{
 	apperr.ErrorNoColumnsInArgs,
 	apperr.ErrorUnsupportedDataType,
 	apperr.ErrorUnsupportedDefault,
-	apperr.ErrorInvalidAutoIncrement,
-	apperr.ErrorInvalidCreateTableName,
 	apperr.ErrorEmptyTableName,
 	apperr.ErrorInvalidTableName,
 	apperr.ErrorVerificationFailed,

@@ -1,10 +1,7 @@
 package queries
 
 import (
-	"strings"
-
 	"github.com/biisal/rowsql/configs"
-	"github.com/biisal/rowsql/internal/apperr"
 	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/database/sqlb"
 )
@@ -19,21 +16,7 @@ func (mysqlDialect) QuoteIdentifier(identifier string) string {
 
 func (mysqlDialect) BindVariable(int) string { return "?" }
 
-var mysqlAutoIncrementTypes = map[string]bool{
-	"TINYINT": true, "SMALLINT": true, "MEDIUMINT": true,
-	"INT": true, "INTEGER": true, "BIGINT": true,
-}
-
-func (mysqlDialect) ApplyAutoIncrement(typeName string, compositePK bool) (string, string, error) {
-	trimmed := strings.TrimSpace(typeName)
-	if compositePK || strings.Contains(trimmed, "[") {
-		return "", "", apperr.ErrorInvalidAutoIncrement
-	}
-	if !mysqlAutoIncrementTypes[baseTypeName(trimmed)] {
-		return "", "", apperr.ErrorInvalidAutoIncrement
-	}
-	return trimmed, " AUTO_INCREMENT", nil
-}
+func (mysqlDialect) AutoIncrementClause() string { return " AUTO_INCREMENT" }
 
 func (mysqlDialect) TypePresets() []models.ColumnTypePreset {
 	return []models.ColumnTypePreset{

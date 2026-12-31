@@ -26,7 +26,7 @@ type Dialect interface {
 	CheckTableExists(tableName string) (string, []any)
 	ListTables() string
 	ListColumns(tableName string) (string, []any)
-	ApplyAutoIncrement(typeName string, compositePK bool) (resultType string, suffix string, err error)
+	AutoIncrementClause() string
 	TypePresets() []models.ColumnTypePreset
 	InsertDefaultValuesClause() string
 	LimitsWritesToOneRow() bool

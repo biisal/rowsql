@@ -349,7 +349,7 @@ func scenarioCreateTable(t *testing.T, database scenarioDatabase) {
 		{ColumnName: "id", ColumnType: models.ColType{DataType: "INTEGER", IsPk: true, HasAutoIncrement: true}},
 		{
 			ColumnName:   "status",
-			DefaultValue: "it's new",
+			DefaultValue: "'it''s new'",
 			ColumnType:   models.ColType{DataType: "VARCHAR(50)", IsNull: true},
 		},
 	}})
@@ -388,7 +388,7 @@ func scenarioCreateCompositePKAndUpdate(t *testing.T, database scenarioDatabase)
 		{ColumnName: "active", DefaultValue: true, ColumnType: models.ColType{DataType: "BOOLEAN"}},
 		{
 			ColumnName:   "label",
-			DefaultValue: "member",
+			DefaultValue: "'member'",
 			ColumnType:   models.ColType{DataType: "VARCHAR(50)"},
 		},
 	}})

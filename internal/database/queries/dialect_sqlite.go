@@ -1,10 +1,7 @@
 package queries
 
 import (
-	"strings"
-
 	"github.com/biisal/rowsql/configs"
-	"github.com/biisal/rowsql/internal/apperr"
 	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/database/sqlb"
 )
@@ -19,13 +16,7 @@ func (sqliteDialect) QuoteIdentifier(identifier string) string {
 
 func (sqliteDialect) BindVariable(position int) string { return sqlb.PositionalDollar(position) }
 
-func (sqliteDialect) ApplyAutoIncrement(typeName string, compositePK bool) (string, string, error) {
-	trimmed := strings.TrimSpace(typeName)
-	if compositePK || !strings.EqualFold(trimmed, "INTEGER") {
-		return "", "", apperr.ErrorInvalidAutoIncrement
-	}
-	return trimmed, " AUTOINCREMENT", nil
-}
+func (sqliteDialect) AutoIncrementClause() string { return " AUTOINCREMENT" }
 
 func (sqliteDialect) TypePresets() []models.ColumnTypePreset {
 	return []models.ColumnTypePreset{
