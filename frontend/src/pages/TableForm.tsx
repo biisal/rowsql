@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   keepPreviousData,
@@ -8,12 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { PanelRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import {
-  previewCreateTable,
-  type ColValue,
-  type ErrorModel,
-  type VarianDataType,
-} from "@/client";
+import { previewCreateTable, type ColValue, type ErrorModel } from "@/client";
 import {
   createNewTableMutation,
   listHistoryQueryKey,
@@ -37,41 +32,17 @@ function isValidSqlIdentifier(name: string): boolean {
   return IDENTIFIER_PATTERN.test(name.trim());
 }
 
-function buildCreateTableInputs(
-  columns: DraftColumn[],
-  typeMetaByName: Map<string, VarianDataType>,
-): ColValue[] {
+function buildCreateTableInputs(columns: DraftColumn[]): ColValue[] {
   return columns.map((col) => {
-    const meta = typeMetaByName.get(col.dataType);
-    const parsedSize =
-      meta?.hasSize && col.size.trim() !== ""
-        ? Number.parseInt(col.size, 10)
-        : undefined;
     const trimmedDefault = col.defaultValue.trim();
-    let defaultValue: unknown = undefined;
-    if (trimmedDefault !== "") {
-      if (meta?.isNumeric) {
-        const numeric = Number(trimmedDefault);
-        defaultValue = Number.isFinite(numeric) ? numeric : trimmedDefault;
-      } else {
-        defaultValue = trimmedDefault;
-      }
-    }
+    const hasDefault = trimmedDefault !== "";
     return {
       columnName: col.columnName.trim(),
-      defaultValue,
-      size:
-        parsedSize && Number.isFinite(parsedSize) && parsedSize > 0
-          ? parsedSize
-          : undefined,
+      defaultValue: hasDefault ? trimmedDefault : undefined,
       columnType: {
-        dataType: col.dataType,
+        dataType: col.dataType.trim(),
         hasAutoIncrement: col.hasAutoIncrement && col.isPk,
-        hasDefault: trimmedDefault !== "",
-        hasDigit: Boolean(meta?.hasDigit),
-        hasSize: Boolean(meta?.hasSize),
-        hasValues: Boolean(meta?.hasValues),
-        inputType: meta?.isNumeric ? "number" : "text",
+        hasDefault,
         isNull: col.isPk ? false : col.isNull,
         isPk: col.isPk,
         isUnique: col.isUnique,
@@ -84,7 +55,6 @@ interface DraftColumn {
   id: string;
   columnName: string;
   dataType: string;
-  size: string;
   defaultValue: string;
   isPk: boolean;
   isNull: boolean;
@@ -92,12 +62,11 @@ interface DraftColumn {
   hasAutoIncrement: boolean;
 }
 
-function makeDraftColumn(typeMeta?: VarianDataType): DraftColumn {
+function makeDraftColumn(dataType = "text"): DraftColumn {
   return {
     id: crypto.randomUUID(),
     columnName: "",
-    dataType: typeMeta?.type || "TEXT",
-    size: "",
+    dataType,
     defaultValue: "",
     isPk: false,
     isNull: true,
@@ -109,22 +78,15 @@ function makeDraftColumn(typeMeta?: VarianDataType): DraftColumn {
 export function TableForm() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const typeListId = useId();
 
   const { data: serverDataTypes, isLoading } = useQuery(
     newTableFormFiledsOptions(),
   );
 
-  const numericTypes = useMemo(
-    () => serverDataTypes?.numericType ?? [],
+  const typePresets = useMemo(
+    () => serverDataTypes?.types ?? [],
     [serverDataTypes],
-  );
-  const stringTypes = useMemo(
-    () => serverDataTypes?.stringType ?? [],
-    [serverDataTypes],
-  );
-  const allTypes = useMemo(
-    () => [...numericTypes, ...stringTypes],
-    [numericTypes, stringTypes],
   );
 
   const [tableName, setTableName] = useState("");
@@ -135,19 +97,16 @@ export function TableForm() {
 
   const effectiveColumns = useMemo(() => {
     if (columns.length > 0) return columns;
-    if (allTypes.length === 0) return [];
-    const first = makeDraftColumn(allTypes[0]);
+    if (typePresets.length === 0) return [];
+    const idPreset =
+      typePresets.find((preset) => preset.autoIncrement)?.type ?? "integer";
+    const first = makeDraftColumn(idPreset);
     first.columnName = "id";
     first.isPk = true;
     first.isNull = false;
-    first.hasAutoIncrement = Boolean(allTypes[0].hasAutoIncrement);
+    first.hasAutoIncrement = true;
     return [first];
-  }, [columns, allTypes]);
-
-  const typeMetaByName = useMemo(
-    () => new Map(allTypes.map((item) => [item.type, item])),
-    [allTypes],
-  );
+  }, [columns, typePresets]);
 
   const updateColumn = (id: string, patch: Partial<DraftColumn>) => {
     setColumns((prev) => {
@@ -159,7 +118,8 @@ export function TableForm() {
   const addColumn = () => {
     setColumns((prev) => {
       const base = prev.length > 0 ? prev : effectiveColumns;
-      const defaultType = stringTypes[0] || allTypes[0];
+      const defaultType =
+        typePresets.find((preset) => !preset.autoIncrement)?.type ?? "text";
       return [...base, makeDraftColumn(defaultType)];
     });
   };
@@ -185,6 +145,7 @@ export function TableForm() {
       if (!isValidSqlIdentifier(trimmed)) {
         return `Invalid column name "${trimmed}".`;
       }
+      if (!col.dataType.trim()) return "Every column needs a data type.";
       const lower = trimmed.toLowerCase();
       if (seen.has(lower)) return `Duplicate column name "${trimmed}".`;
       seen.add(lower);
@@ -193,8 +154,8 @@ export function TableForm() {
   }, [tableName, effectiveColumns]);
 
   const createTableInputs = useMemo(
-    () => buildCreateTableInputs(effectiveColumns, typeMetaByName),
-    [effectiveColumns, typeMetaByName],
+    () => buildCreateTableInputs(effectiveColumns),
+    [effectiveColumns],
   );
 
   const previewBody = useMemo(
@@ -216,12 +177,16 @@ export function TableForm() {
 
   const hasLivePreviewInput =
     previewBody.tableName.length > 0 &&
-    previewBody.inputs.some((c) => c.columnName !== "");
+    previewBody.inputs.some(
+      (c) => c.columnName !== "" && c.columnType.dataType !== "",
+    );
   const canQueryPreview =
     inspectorOpen &&
     hasLivePreviewInput &&
     debouncedPreviewBody.tableName.length > 0 &&
-    debouncedPreviewBody.inputs.some((c) => c.columnName !== "");
+    debouncedPreviewBody.inputs.some(
+      (c) => c.columnName !== "" && c.columnType.dataType !== "",
+    );
 
   const previewQuery = useQuery({
     queryKey: ["previewCreateTable", debouncedPreviewBody],
@@ -333,7 +298,7 @@ export function TableForm() {
                 variant="secondary"
                 title="Add Column"
                 onClick={addColumn}
-                disabled={allTypes.length === 0}
+                disabled={typePresets.length === 0}
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
                 <span>
@@ -393,8 +358,13 @@ export function TableForm() {
         </div>
 
         <div className="macos-table-pad">
+          <datalist id={typeListId}>
+            {typePresets.map((preset) => (
+              <option key={preset.type} value={preset.type} />
+            ))}
+          </datalist>
           <div className="macos-table-frame macos-zebra-36">
-            <table className="w-full min-w-[852px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
+            <table className="w-full min-w-[780px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
               <thead>
                 <tr>
                   <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-line-subtle bg-head px-2 text-right text-[12px] font-medium text-ink-3">
@@ -403,11 +373,8 @@ export function TableForm() {
                   <th className="sticky top-0 z-[4] h-8 w-[180px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
                     Column Name
                   </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[144px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                  <th className="sticky top-0 z-[4] h-8 w-[184px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
                     Data Type
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[72px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
-                    Size
                   </th>
                   <th className="sticky top-0 z-[4] h-8 w-[144px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
                     Default
@@ -455,9 +422,6 @@ export function TableForm() {
                           <Skeleton className="h-6 w-full" />
                         </td>
                         <td className="h-10 px-2">
-                          <Skeleton className="h-5 w-10" />
-                        </td>
-                        <td className="h-10 px-2">
                           <Skeleton className="h-5 w-16" />
                         </td>
                         <td className="h-10 text-center">
@@ -477,177 +441,143 @@ export function TableForm() {
                         </td>
                       </tr>
                     ))
-                  : effectiveColumns.map((col, index) => {
-                      const meta = typeMetaByName.get(col.dataType);
-                      const canSize = Boolean(meta?.hasSize);
-                      const canAutoInc = Boolean(meta?.hasAutoIncrement);
-
-                      return (
-                        <tr
-                          key={col.id}
-                          className={cn(
-                            "h-10",
-                            index % 2 === 0 ? "bg-canvas" : "bg-zebra",
-                          )}
-                        >
-                          <td className="h-10 px-2 text-right text-[12px] text-ink-3 tabular-nums">
-                            {index + 1}
-                          </td>
-                          <td className="h-10 px-2">
-                            <Input
-                              type="text"
-                              value={col.columnName}
-                              onChange={(event) =>
-                                updateColumn(col.id, {
-                                  columnName: event.target.value,
-                                })
-                              }
-                              placeholder="column_name"
-                              className="rounded-[4px] bg-transparent px-1.5 hover:bg-field focus:bg-field-focus"
-                            />
-                          </td>
-                          <td className="h-10 px-2">
-                            <select
-                              value={col.dataType}
-                              onChange={(event) => {
-                                const nextType = event.target.value;
-                                const nextMeta = typeMetaByName.get(nextType);
-                                updateColumn(col.id, {
-                                  dataType: nextType,
-                                  size: nextMeta?.hasSize ? col.size : "",
-                                  hasAutoIncrement: nextMeta?.hasAutoIncrement
-                                    ? col.hasAutoIncrement
-                                    : false,
-                                });
-                              }}
-                              className="macos-select w-full"
-                            >
-                              {numericTypes.length > 0 && (
-                                <optgroup label="Numeric">
-                                  {numericTypes.map((item) => (
-                                    <option key={item.type} value={item.type}>
-                                      {item.type}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              )}
-                              {stringTypes.length > 0 && (
-                                <optgroup label="String">
-                                  {stringTypes.map((item) => (
-                                    <option key={item.type} value={item.type}>
-                                      {item.type}
-                                    </option>
-                                  ))}
-                                </optgroup>
-                              )}
-                            </select>
-                          </td>
-                          <td className="h-10 px-2">
-                            <Input
-                              type="number"
-                              disabled={!canSize}
-                              value={col.size}
-                              onChange={(event) =>
-                                updateColumn(col.id, {
-                                  size: event.target.value,
-                                })
-                              }
-                              placeholder={canSize ? "255" : "—"}
-                              className="rounded-[4px] bg-transparent px-1.5 text-[12px] tabular-nums hover:bg-field focus:bg-field-focus disabled:opacity-40 disabled:hover:bg-transparent"
-                            />
-                          </td>
-                          <td className="h-10 px-2">
-                            <Input
-                              type="text"
-                              value={col.defaultValue}
-                              onChange={(event) =>
-                                updateColumn(col.id, {
-                                  defaultValue: event.target.value,
-                                })
-                              }
-                              placeholder="None"
-                              className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
-                            />
-                          </td>
-                          <td className="h-10 text-center">
-                            <input
-                              type="checkbox"
-                              className="macos-checkbox"
-                              checked={col.isPk}
-                              aria-label={`${col.columnName || "Column"} primary key`}
-                              onChange={(event) =>
-                                updateColumn(col.id, {
-                                  isPk: event.target.checked,
-                                  isNull: event.target.checked
+                  : effectiveColumns.map((col, index) => (
+                      <tr
+                        key={col.id}
+                        className={cn(
+                          "h-10",
+                          index % 2 === 0 ? "bg-canvas" : "bg-zebra",
+                        )}
+                      >
+                        <td className="h-10 px-2 text-right text-[12px] text-ink-3 tabular-nums">
+                          {index + 1}
+                        </td>
+                        <td className="h-10 px-2">
+                          <Input
+                            type="text"
+                            value={col.columnName}
+                            onChange={(event) =>
+                              updateColumn(col.id, {
+                                columnName: event.target.value,
+                              })
+                            }
+                            placeholder="column_name"
+                            className="rounded-[4px] bg-transparent px-1.5 hover:bg-field focus:bg-field-focus"
+                          />
+                        </td>
+                        <td className="h-10 px-2">
+                          <Input
+                            type="text"
+                            list={typeListId}
+                            value={col.dataType}
+                            aria-label={`${col.columnName || "Column"} data type`}
+                            onChange={(event) =>
+                              updateColumn(col.id, {
+                                dataType: event.target.value,
+                              })
+                            }
+                            placeholder="varchar(255)"
+                            className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
+                          />
+                        </td>
+                        <td className="h-10 px-2">
+                          <Input
+                            type="text"
+                            value={col.defaultValue}
+                            onChange={(event) => {
+                              const nextDefault = event.target.value;
+                              updateColumn(col.id, {
+                                defaultValue: nextDefault,
+                                hasAutoIncrement:
+                                  nextDefault.trim() !== ""
                                     ? false
-                                    : col.isNull,
-                                  hasAutoIncrement: event.target.checked
-                                    ? col.hasAutoIncrement
-                                    : false,
-                                })
-                              }
-                            />
-                          </td>
-                          <td className="h-10 text-center">
-                            <input
-                              type="checkbox"
-                              className="macos-checkbox"
-                              checked={col.isPk ? true : !col.isNull}
-                              disabled={col.isPk}
-                              aria-label={`${col.columnName || "Column"} not null`}
-                              onChange={(event) =>
-                                updateColumn(col.id, {
-                                  isNull: !event.target.checked,
-                                })
-                              }
-                            />
-                          </td>
-                          <td className="h-10 text-center">
-                            <input
-                              type="checkbox"
-                              className="macos-checkbox"
-                              checked={col.isUnique}
-                              aria-label={`${col.columnName || "Column"} unique`}
-                              onChange={(event) =>
-                                updateColumn(col.id, {
-                                  isUnique: event.target.checked,
-                                })
-                              }
-                            />
-                          </td>
-                          <td className="h-10 text-center">
-                            <input
-                              type="checkbox"
-                              className="macos-checkbox"
-                              checked={col.hasAutoIncrement}
-                              disabled={!canAutoInc}
-                              aria-label={`${col.columnName || "Column"} auto increment`}
-                              onChange={(event) =>
-                                updateColumn(col.id, {
-                                  hasAutoIncrement: event.target.checked,
-                                  isPk: event.target.checked ? true : col.isPk,
-                                  isNull: event.target.checked
-                                    ? false
-                                    : col.isNull,
-                                })
-                              }
-                            />
-                          </td>
-                          <td className="h-10 text-center">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              disabled={effectiveColumns.length <= 1}
-                              onClick={() => removeColumn(col.id)}
-                              aria-label="Remove column"
-                              className="mx-auto"
-                            >
-                              <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            </Button>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                                    : col.hasAutoIncrement,
+                              });
+                            }}
+                            placeholder="None"
+                            className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
+                          />
+                        </td>
+                        <td className="h-10 text-center">
+                          <input
+                            type="checkbox"
+                            className="macos-checkbox"
+                            checked={col.isPk}
+                            aria-label={`${col.columnName || "Column"} primary key`}
+                            onChange={(event) =>
+                              updateColumn(col.id, {
+                                isPk: event.target.checked,
+                                isNull: event.target.checked
+                                  ? false
+                                  : col.isNull,
+                                hasAutoIncrement: event.target.checked
+                                  ? col.hasAutoIncrement
+                                  : false,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="h-10 text-center">
+                          <input
+                            type="checkbox"
+                            className="macos-checkbox"
+                            checked={col.isPk ? true : !col.isNull}
+                            disabled={col.isPk}
+                            aria-label={`${col.columnName || "Column"} not null`}
+                            onChange={(event) =>
+                              updateColumn(col.id, {
+                                isNull: !event.target.checked,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="h-10 text-center">
+                          <input
+                            type="checkbox"
+                            className="macos-checkbox"
+                            checked={col.isUnique}
+                            aria-label={`${col.columnName || "Column"} unique`}
+                            onChange={(event) =>
+                              updateColumn(col.id, {
+                                isUnique: event.target.checked,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="h-10 text-center">
+                          <input
+                            type="checkbox"
+                            className="macos-checkbox"
+                            checked={col.hasAutoIncrement}
+                            aria-label={`${col.columnName || "Column"} auto increment`}
+                            onChange={(event) =>
+                              updateColumn(col.id, {
+                                hasAutoIncrement: event.target.checked,
+                                isPk: event.target.checked ? true : col.isPk,
+                                isNull: event.target.checked
+                                  ? false
+                                  : col.isNull,
+                                defaultValue: event.target.checked
+                                  ? ""
+                                  : col.defaultValue,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="h-10 text-center">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            disabled={effectiveColumns.length <= 1}
+                            onClick={() => removeColumn(col.id)}
+                            aria-label="Remove column"
+                            className="mx-auto"
+                          >
+                            <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
               </tbody>
             </table>
           </div>
