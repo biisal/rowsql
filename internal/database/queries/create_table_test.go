@@ -272,13 +272,6 @@ func TestCreateTableErrors(t *testing.T) {
 		},
 		{"no columns", configs.DriverPostgres, "t", nil, apperr.ErrorNoColumnsInArgs},
 		{
-			"duplicate columns",
-			configs.DriverPostgres,
-			"t",
-			[]models.ColValue{column("a", "text", nil), column("a", "int", nil)},
-			apperr.ErrorDuplicateColumn,
-		},
-		{
 			"auto increment without primary key",
 			configs.DriverMySQL,
 			"t",

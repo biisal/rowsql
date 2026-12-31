@@ -58,9 +58,6 @@ func (b *builder) CreateTable(tableName string, columns []models.ColValue) (stri
 	if len(active) == 0 {
 		return "", apperr.ErrorNoColumnsInArgs
 	}
-	if err := rejectDuplicateColumns(active); err != nil {
-		return "", err
-	}
 	if autoIncCount > 1 {
 		return "", apperr.ErrorInvalidAutoIncrement
 	}
