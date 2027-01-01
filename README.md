@@ -1,103 +1,128 @@
-<h1 align="center">RowSQL</h1>
+<div align="center">
+  <img src="./frontend/public/logo.png" alt="RowSQL" width="64" height="64" />
+  <h1>RowSQL</h1>
+  <p>A single-binary web UI for browsing, editing, and querying SQLite, PostgreSQL, and MySQL databases.</p>
+  <p>
+    <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" /></a>
+    <a href="https://github.com/biisal/rowsql/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/biisal/rowsql?style=flat-square" /></a>
+    <img alt="Databases: SQLite, PostgreSQL, MySQL" src="https://img.shields.io/badge/Databases-SQLite%20%C2%B7%20PostgreSQL%20%C2%B7%20MySQL-525252?style=flat-square" />
+    <img alt="Platforms: macOS, Linux, Windows" src="https://img.shields.io/badge/Platforms-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-525252?style=flat-square" />
+  </p>
+</div>
 
 <p align="center">
-  <a href="https://opensource.org/licenses/MIT"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" /></a>
+  <img src="./resources/demo.gif" alt="RowSQL walkthrough showing table browser, row inspector, structure view, Cmd+K command palette, multi-tab SQL editor, history log, new table DDL preview, and light mode" width="100%" />
 </p>
 
-RowSQL is a simple tool to view and manage your databases. It provides a clean web interface to look at your information, edit records, and track your activity without needing complex desktop software.
+## Quick Start
 
-<img width="3356" height="2080" alt="rowsql landing" src="https://github.com/user-attachments/assets/402e7a9f-8765-478d-9ceb-be7d137be4e7" />
-
-## Features
-
-- **Easy Viewing**: See your data in a clear, organized table.
-- **Direct Editing**: Add, update, or delete records using simple forms.
-- **Activity Log**: See a history of the changes you've made.
-- **Filtering**: Find exactly what you need with easy search and sort options.
-- **Multiple Databases**: Works with SQLite, MySQL, and PostgreSQL.
-
-## Quick Install
-
-Run this command in your terminal to install RowSQL:
+Install on macOS or Linux:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/biisal/rowsql/refs/heads/main/install | bash
 ```
 
-## How to use
+Prebuilt binaries for macOS, Linux, and Windows are on [GitHub Releases](https://github.com/biisal/rowsql/releases). Release builds check for updates automatically.
 
-1. **Start RowSQL**: Run `rowsql` in your terminal. On first run, RowSQL creates `~/.rowsql/config.json` automatically with no terminal prompts and opens your browser.
-2. **Choose or add a database**:
-   - If a saved connection has `"default": true`, RowSQL connects to it automatically.
-   - If only one connection exists, RowSQL connects to it automatically.
-   - Otherwise (or if the startup connection fails), RowSQL opens the web Connection Picker where you can test, add, edit, delete, or connect to a database.
-   - If `config.json` is invalid, the web UI lets you back up the old file with a timestamp and create a fresh `config.json`.
-3. **Switch or manage connections**: While connected, switch databases from the sidebar selector or `Cmd+K`, and manage saved connections on the **Settings** page (`/settings`). All changes are written atomically to `config.json`.
+Start RowSQL:
+
+```bash
+rowsql
+```
+
+It binds to `127.0.0.1` with a per-session token and opens your browser. You add, test, and switch SQLite, PostgreSQL, and MySQL connections in the UI.
+
+## Features
+
+### Table Browser, Structure & Row Inspector
+
+Paginated table grid with server-side column sorting and page filtering. The **Structure** tab shows column types, nullability, primary keys, unique indexes, defaults, and auto-increment flags. Clicking a row opens the right inspector with formatted values and pretty-printed JSON.
+
+- Step between rows with previous/next buttons and copy individual field values.
+- Insert and edit rows in the inspector, with two-step delete confirmation.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./resources/table-browser-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./resources/table-browser-light.png" />
+  <img src="./resources/table-browser-dark.png" alt="RowSQL table browser showing sorted customer rows alongside the docked row inspector with formatted JSON" width="100%" />
+</picture>
+
+### SQL Editor
+
+Embedded Monaco editor with matching light and dark themes.
+
+- Tabs persist per connection, with table-name autocomplete.
+- Run the whole tab or just the selected text with `Cmd/Ctrl + Enter`.
+- Resizable results grid with filtering, row inspection, and **Copy CSV** / **Copy JSON**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./resources/sql-editor-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./resources/sql-editor-light.png" />
+  <img src="./resources/sql-editor-dark.png" alt="RowSQL multi-tab SQL editor with syntax highlighting and query results" width="100%" />
+</picture>
+
+### Table Designer & DDL Preview
+
+Create tables from a column editor that suggests common types for the active database and accepts any custom SQL type.
+
+- Set `PK`, `Not Null`, `Unique`, `Auto Inc`, and default expressions per column.
+- Live `CREATE TABLE` preview generated by the backend dialect builder, with **Copy SQL** and **Open in Editor**.
+
+<img src="./resources/table-designer-dark.png" alt="RowSQL visual table designer with live backend-generated SQL DDL preview" width="100%" />
+
+### Connections & Live Switching
+
+Manage SQLite, PostgreSQL, and MySQL connections from **Settings** or the startup picker. Toggle light and dark themes from the bottom-right status bar.
+
+- Test connection strings before saving, pick a default startup database, and switch live from the sidebar or `Cmd/Ctrl + K`.
+- If the config file is missing or invalid, the UI can back it up and create a new one.
+
+<img src="./resources/connections-light.png" alt="RowSQL connections settings page in light mode showing saved SQLite, PostgreSQL, and MySQL connections" width="100%" />
+
+### Overview & History
+
+- **Overview**: Connection summary, table list with *Browse Data*, *Structure*, and *Query* links, and recent activity.
+- **History**: Day-grouped log of inserts, updates, deletes, DDL changes, and executed queries with filtering and a detail inspector.
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Cmd/Ctrl + K` | Open command palette (tables, connections, pages) |
+| `Cmd/Ctrl + B` | Toggle sidebar |
+| `Cmd/Ctrl + I` | Toggle inspector / DDL preview panel |
+| `Cmd/Ctrl + Enter` | Run query or selected SQL |
+| `Cmd/Ctrl + S` | Create table (Table Designer) |
+| `N` | Insert new row (Table view) |
+| `E` | Edit selected row (Table view) |
+| `R` | Refresh current table or history page |
+| `Esc` | Close inspector, clear page filter, or dismiss dialog |
+
+<details>
+<summary><strong>CLI flags &amp; building from source</strong></summary>
 
 ### CLI Flags
 
-- **`-c, --config`**: Path to `config.json` (default `~/.rowsql/config.json`).
-- **`-e, --env`**: Alias for `--config`.
-- **`--host`**: Override the server bind host from `config.json`.
-- **`--port`**: Override the server listen port from `config.json`.
-- **`-d, --dev`**: Run in development mode (skips the session token and enables debug logging).
-- **`-v, --version`**: Print the current version.
+- `-c, --config` (alias `-e, --env`): Path to a custom config file.
+- `--host`: Override the server bind host.
+- `--port`: Override the server listen port.
+- `-d, --dev`: Run in development mode (skips the session token and enables debug logging).
+- `-v, --version`: Print the current version (also available as `rowsql version`).
 
-### Configuration Details
+### Build from Source
 
-Settings are stored in `~/.rowsql/config.json` (or `%USERPROFILE%\.rowsql\config.json` on Windows):
+Requires Go 1.26+, Node.js, and `pnpm`.
 
-```json
-{
-  "host": "127.0.0.1",
-  "port": 8080,
-  "disable_auto_update": false,
-  "max_items_per_page": 50,
-  "min_items_per_page": 5,
-  "log_file_path": "~/.rowsql/rowsql.log",
-  "connections": [
-    {
-      "id": "conn_1",
-      "name": "Local SQLite",
-      "db_string": "my_local_data.db",
-      "default": true
-    },
-    {
-      "id": "conn_2",
-      "name": "Customers Postgres",
-      "db_string": "postgres://admin:password@localhost:5432/customers"
-    }
-  ]
-}
+```bash
+make install   # Download Go modules and frontend dependencies
+make build     # Generate OpenAPI schema, build frontend, and compile bin/rowsql
+make dev       # Run frontend and backend dev servers together
 ```
 
-- **`host` / `port`**: Bind address and starting port for the RowSQL web server.
-- **`connections`**: Saved database connections managed through the web UI (or edited directly).
-  - **`id`**: Unique identifier for the connection.
-  - **`name`**: Display name shown in the Connection Picker, sidebar switcher, and Settings.
-  - **`db_string`**: Database file path or connection URL.
-  - **`default`**: Optional boolean. When `true`, RowSQL connects to this database on startup.
-- **`disable_auto_update`**: If set to `true`, RowSQL stops checking for new versions automatically.
-- **`max_items_per_page` / `min_items_per_page`**: Row pagination limits.
-- **`log_file_path`**: File where RowSQL writes logs.
+</details>
 
-### Connection Examples
+## Contributing & License
 
-RowSQL uses a "connection string" (`db_string`) to find your database. Here are common formats:
+Found a bug or have an idea? Issues and pull requests are welcome on [GitHub](https://github.com/biisal/rowsql).
 
-- **SQLite**: Use the path to your database file (for example, `my_data.db`).
-- **PostgreSQL or MySQL**: Use a standard connection address (for example, `postgres://user:password@localhost:5432/my_db`).
-
-## Contributing
-
-We welcome your help! If you find a bug or have a suggestion, please open an issue or submit a pull request.
-
-For technical details and how to build from source, see [DEVELOPMENT.md](./DEVELOPMENT.md).
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
----
-
-<img src="./frontend/public/logo.png" alt="RowSQL Logo" height="100">
+Licensed under the [MIT License](./LICENSE).
