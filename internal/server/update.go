@@ -12,49 +12,65 @@ import (
 )
 
 const (
-	updateCheckTimeout = 30 * time.Second
+	updateCheckTimeout = 2 * time.Minute
 	releaseSlug        = "biisal/rowsql"
 	checksumsFileName  = "checksums.txt"
 )
 
-var errRestartRequired = errors.New("restart required after update")
+type updateResult struct {
+	version string
+	updated bool
+}
 
-func runAutoUpdate(command string, currentVersion string, disableAutoUpdate bool) error {
-	if disableAutoUpdate {
-		logger.Info("Auto-update disabled using disable_auto_update: true in config file")
-		return nil
-	}
+var selfUpdateFunc = performSelfUpdate
 
-	if currentVersion == "" || currentVersion == "dev" || currentVersion == "latest" {
-		logger.Info("Development build: skipping auto-update")
-		return nil
-	}
+func shouldSkipAutoUpdate(currentVersion string) bool {
+	return currentVersion == "" || currentVersion == "dev" || currentVersion == "latest"
+}
 
-	logger.Info(
-		"Checking for updates...You can disable auto-update by setting disable_auto_update: true in config file",
-	)
-
+func performSelfUpdate(ctx context.Context, currentVersion string) (updateResult, error) {
 	updater, err := selfupdate.NewUpdater(selfupdate.Config{
 		Validator: &selfupdate.ChecksumValidator{UniqueFilename: checksumsFileName},
 	})
 	if err != nil {
-		return fmt.Errorf("error occurred while preparing updater: %w", err)
+		return updateResult{}, fmt.Errorf("error occurred while preparing updater: %w", err)
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), updateCheckTimeout)
-	defer cancel()
 
 	latest, err := updater.UpdateSelf(ctx, currentVersion, selfupdate.ParseSlug(releaseSlug))
 	if err != nil {
-		return fmt.Errorf("error occurred while updating binary: %w", err)
+		return updateResult{}, fmt.Errorf("error occurred while updating binary: %w", err)
 	}
 
-	if latest.Version() == currentVersion {
-		logger.Success("Already on the latest version (%s)", color.HiGreenString(currentVersion))
-		return nil
+	if latest == nil || latest.Equal(currentVersion) {
+		return updateResult{version: currentVersion, updated: false}, nil
 	}
 
-	logger.Success("Successfully updated to version %s", color.HiGreenString(latest.Version()))
-	color.Cyan("Please run %s to restart the server", command)
-	return errRestartRequired
+	return updateResult{version: latest.Version(), updated: true}, nil
+}
+
+func runAutoUpdate(parentCtx context.Context, currentVersion string) {
+	if shouldSkipAutoUpdate(currentVersion) {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(parentCtx, updateCheckTimeout)
+	defer cancel()
+
+	res, err := selfUpdateFunc(ctx, currentVersion)
+	if err != nil {
+		if errors.Is(err, context.Canceled) && parentCtx.Err() != nil {
+			return
+		}
+		logger.ErrorWriteOnlyFile("Error while updating: %s", err)
+		return
+	}
+
+	if !res.updated {
+		return
+	}
+
+	logger.Success(
+		"Updated to version %s. Restart rowsql to use the new version",
+		color.HiGreenString(res.version),
+	)
 }
