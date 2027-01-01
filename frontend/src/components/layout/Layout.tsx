@@ -1,44 +1,41 @@
 import { useMemo } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Clock,
-  LayoutGrid,
-  PanelLeftClose,
   Plus,
   Search,
   Settings as SettingsIcon,
-  SquareTerminal,
+  SquarePen,
+  type LucideIcon,
 } from "lucide-react";
 import { Toaster } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShellProvider, useShell } from "@/components/shell/ShellContext";
 import { QuickSwitcher } from "@/components/shell/QuickSwitcher";
 import { Connections } from "@/pages/Connections";
-import { useTableSearch } from "@/hooks/useTableSearch";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 
+const sidebarRow =
+  "h-[30px] w-full min-w-0 justify-start gap-2.5 rounded-[8px] px-2.5 text-[13px] leading-4 font-medium text-ink no-underline [&_svg]:text-ink-2";
+const sidebarRowActive =
+  "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent";
+
 function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const {
-    toggleSidebar,
+    setQuickSwitcherOpen,
     tables,
     tablesLoading,
-    defaultSchema,
     connections,
     activeConnection,
     isSwitchingConnection,
     connectTo,
     disconnect,
   } = useShell();
-
-  const { searchText, setSearchText, filteredTables, isSearching } =
-    useTableSearch(tables);
 
   const activeTableName = useMemo(() => {
     const match = location.pathname.match(/^\/tables\/([^/]+)/);
@@ -50,83 +47,41 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
     }
   }, [location.pathname]);
 
-  const navItems = [
-    {
-      to: "/",
-      label: "Overview",
-      icon: LayoutGrid,
-      active: location.pathname === "/",
-    },
-    {
-      to: "/editor",
-      label: "SQL Editor",
-      icon: SquareTerminal,
-      active: location.pathname === "/editor",
-    },
-    {
-      to: "/history",
-      label: "History",
-      icon: Clock,
-      active: location.pathname === "/history",
-    },
-    {
-      to: "/settings",
-      label: "Settings",
-      icon: SettingsIcon,
-      active: location.pathname === "/settings",
-    },
-  ];
+  const navLink = (to: string, label: string, Icon: LucideIcon) => (
+    <Button
+      asChild
+      variant="ghost"
+      className={cn(sidebarRow, location.pathname === to && sidebarRowActive)}
+    >
+      <Link to={to} onClick={() => onNavigate?.()}>
+        <Icon className="h-4 w-4" strokeWidth={1.5} />
+        <span className="truncate">{label}</span>
+      </Link>
+    </Button>
+  );
 
   return (
     <>
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-sidebar pr-2 pl-4">
+      <div className="flex h-11 shrink-0 items-center gap-2 pr-2 pl-[18px]">
         <Link
           to="/"
           onClick={() => onNavigate?.()}
-          className="flex h-6 min-w-0 items-center gap-2 no-underline"
+          className="flex h-6 min-w-0 items-center gap-2.5 no-underline"
         >
-          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] bg-logo p-[2px]">
+          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-logo p-[2px]">
             <img
               src="/logo.png"
-              alt="RowSQL"
+              alt=""
               className="h-full w-full object-contain"
             />
           </span>
           <span className="truncate text-[13px] leading-4 font-semibold text-ink">
             RowSQL
           </span>
-          {defaultSchema && (
-            <span className="truncate text-[11px] leading-4 text-ink-3">
-              {defaultSchema}
-            </span>
-          )}
         </Link>
-        <div className="flex shrink-0 items-center gap-0.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              onNavigate?.();
-              navigate("/new-table");
-            }}
-            title="New Table"
-            aria-label="New Table"
-          >
-            <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleSidebar}
-            title="Hide sidebar (Cmd+B)"
-            aria-label="Hide sidebar"
-          >
-            <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={1.5} />
-          </Button>
-        </div>
       </div>
 
-      <div className="flex h-9 shrink-0 items-center border-b border-line bg-sidebar px-2">
+      <div className="flex shrink-0 px-2 pb-2">
         <select
           aria-label="Active connection"
           className="macos-select w-full min-w-0 truncate"
@@ -154,95 +109,76 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
         </select>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-2">
-        <nav className="flex flex-col" aria-label="Workspace">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => onNavigate?.()}
-                className={cn(
-                  "mx-2 flex h-7 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 no-underline transition-colors",
-                  item.active
-                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
-                    : "text-ink hover:bg-hover",
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "h-4 w-4 shrink-0",
-                    item.active ? "text-sidebar-active-icon" : "text-ink-3",
-                  )}
-                  strokeWidth={1.4}
-                />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="flex flex-col">
-          <div className="flex h-7 items-center justify-between pr-3 pl-4 text-[11px] leading-4 font-semibold text-ink-3">
-            <span>Tables</span>
-            <span className="font-medium tabular-nums">{tables.length}</span>
-          </div>
-
-          {tablesLoading ? (
-            <div className="flex flex-col">
-              {["w-24", "w-32", "w-20", "w-28"].map((widthClass, index) => (
-                <div key={index} className="mx-2 flex h-7 items-center px-2">
-                  <Skeleton className={cn("h-3", widthClass)} />
-                </div>
-              ))}
-            </div>
-          ) : filteredTables.length === 0 ? (
-            <div className="px-4 py-2 text-[12px] text-ink-3">
-              {isSearching
-                ? `No tables match "${searchText.trim()}"`
-                : "No tables yet"}
-            </div>
-          ) : (
-            filteredTables.map((table) => {
-              const isActive = activeTableName === table.tableName;
-              return (
-                <Link
-                  key={table.tableName}
-                  to={`/tables/${encodeURIComponent(table.tableName)}`}
-                  onClick={() => onNavigate?.()}
-                  className={cn(
-                    "mx-2 flex h-7 items-center rounded-[6px] px-2 text-[13px] leading-4 no-underline transition-colors",
-                    isActive
-                      ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
-                      : "text-ink hover:bg-hover",
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate">
-                    {table.tableName}
-                  </span>
-                </Link>
-              );
-            })
-          )}
+      <nav className="flex shrink-0 flex-col px-2" aria-label="Workspace">
+        <div className="flex items-center gap-0.5">
+          {navLink("/editor", "SQL Editor", SquarePen)}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              onNavigate?.();
+              setQuickSwitcherOpen(true);
+            }}
+            title="Search (Cmd+K)"
+            aria-label="Search"
+          >
+            <Search className="h-4 w-4" strokeWidth={1.5} />
+          </Button>
         </div>
+        {navLink("/history", "History", Clock)}
+      </nav>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">
+        <div className="mt-5 mb-1 flex h-7 shrink-0 items-center justify-between pl-2.5 text-[12px] leading-4 text-ink-3">
+          <span className="tabular-nums">Tables ({tables.length})</span>
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            title="New table"
+            aria-label="New table"
+          >
+            <Link to="/new-table" onClick={() => onNavigate?.()}>
+              <Plus className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </Button>
+        </div>
+
+        {tablesLoading ? (
+          ["w-24", "w-28", "w-20", "w-24"].map((width, index) => (
+            <div key={index} className="flex h-[30px] items-center px-2.5">
+              <Skeleton className={cn("h-3", width)} />
+            </div>
+          ))
+        ) : tables.length === 0 ? (
+          <div className="flex h-[30px] items-center px-2.5 text-[12px] text-ink-3">
+            No tables yet
+          </div>
+        ) : (
+          tables.map((table) => (
+            <Button
+              key={table.tableName}
+              asChild
+              variant="ghost"
+              className={cn(
+                sidebarRow,
+                "shrink-0",
+                activeTableName === table.tableName && sidebarRowActive,
+              )}
+            >
+              <Link
+                to={`/tables/${encodeURIComponent(table.tableName)}`}
+                onClick={() => onNavigate?.()}
+              >
+                <span className="truncate">{table.tableName}</span>
+              </Link>
+            </Button>
+          ))
+        )}
       </div>
 
-      <div className="flex h-9 shrink-0 items-center border-t border-line bg-sidebar px-2">
-        <div className="relative flex w-full items-center">
-          <Search
-            className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
-            strokeWidth={1.5}
-          />
-          <Input
-            type="search"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            placeholder="Filter tables"
-            aria-label="Filter tables"
-            className="pl-7"
-          />
-        </div>
+      <div className="flex shrink-0 flex-col p-2">
+        {navLink("/settings", "Settings", SettingsIcon)}
       </div>
     </>
   );
@@ -283,10 +219,10 @@ function Sidebar() {
     return (
       <DialogPrimitive.Root open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40" />
+          <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-40 bg-black/40 duration-200 motion-reduce:animate-none" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 flex w-[min(264px,85vw)] flex-col overflow-hidden border-r border-line bg-sidebar shadow-lg outline-none"
+            className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left fixed inset-y-0 left-0 z-50 flex w-[min(264px,85vw)] flex-col overflow-hidden border-r border-line bg-sidebar shadow-lg ease-out outline-none data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-reduce:animate-none"
           >
             <DialogPrimitive.Title className="sr-only">
               Navigation
@@ -298,12 +234,26 @@ function Sidebar() {
     );
   }
 
-  if (!sidebarOpen) return null;
-
   return (
-    <aside className="flex h-full w-[224px] shrink-0 flex-col overflow-hidden border-r border-line bg-sidebar">
-      <SidebarInner />
-    </aside>
+    <div
+      data-slot="sidebar"
+      data-state={sidebarOpen ? "expanded" : "collapsed"}
+      className={cn(
+        "relative h-full shrink-0 overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none",
+        sidebarOpen ? "w-[224px]" : "w-0",
+      )}
+    >
+      <aside
+        aria-hidden={!sidebarOpen}
+        inert={!sidebarOpen}
+        className={cn(
+          "flex h-full w-[224px] flex-col overflow-hidden border-r border-line bg-sidebar transition-transform duration-200 ease-out motion-reduce:transition-none",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
+        <SidebarInner />
+      </aside>
+    </div>
   );
 }
 
@@ -311,16 +261,20 @@ function LoadingShell() {
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink">
       <aside className="hidden h-full w-[224px] shrink-0 flex-col border-r border-line bg-sidebar sm:flex">
-        <div className="flex h-11 items-center border-b border-line px-4">
+        <div className="flex h-11 items-center px-[18px]">
           <Skeleton className="h-4 w-24" />
         </div>
-        <div className="flex h-9 items-center border-b border-line px-2">
+        <div className="px-2 pb-2">
           <Skeleton className="h-7 w-full" />
         </div>
-        <div className="flex flex-col gap-2 p-2">
-          <Skeleton className="h-7 w-full" />
-          <Skeleton className="h-7 w-4/5" />
-          <Skeleton className="h-7 w-3/4" />
+        <div className="flex flex-col gap-0.5 px-2">
+          <Skeleton className="h-[30px] w-full" />
+          <Skeleton className="h-[30px] w-4/5" />
+          <Skeleton className="h-[30px] w-3/4" />
+        </div>
+        <div className="mt-6 flex flex-col gap-0.5 px-2">
+          <Skeleton className="h-[30px] w-2/3" />
+          <Skeleton className="h-[30px] w-1/2" />
         </div>
       </aside>
       <main className="flex h-full min-w-0 flex-1 flex-col bg-bar">
