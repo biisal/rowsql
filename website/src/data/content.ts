@@ -5,7 +5,7 @@ export const ROWSQL_LICENSE_URL =
   "https://github.com/biisal/rowsql/blob/main/LICENSE";
 export const ROWSQL_AUTHOR_X_URL = "https://x.com/biisal18";
 export const ROWSQL_INSTALL_COMMAND =
-  "curl -fsSL https://raw.githubusercontent.com/biisal/rowsql/main/install | bash";
+  "curl -fsSL https://rowsql.biis.al/install | bash";
 
 export interface HeroShowcaseItem {
   id: string;

@@ -3,6 +3,7 @@
   <h1>RowSQL</h1>
   <p>A single-binary web UI for browsing, editing, and querying SQLite, PostgreSQL, and MySQL databases.</p>
   <p>
+    <a href="https://rowsql.biis.al"><img alt="Website: rowsql.biis.al" src="https://img.shields.io/badge/Website-rowsql.biis.al-171717?style=flat-square" /></a>
     <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" /></a>
     <a href="https://github.com/biisal/rowsql/releases"><img alt="Latest Release" src="https://img.shields.io/github/v/release/biisal/rowsql?style=flat-square" /></a>
     <img alt="Databases: SQLite, PostgreSQL, MySQL" src="https://img.shields.io/badge/Databases-SQLite%20%C2%B7%20PostgreSQL%20%C2%B7%20MySQL-525252?style=flat-square" />
@@ -19,7 +20,7 @@
 Install on macOS or Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/biisal/rowsql/refs/heads/main/install | bash
+curl -fsSL https://rowsql.biis.al/install | bash
 ```
 
 Prebuilt binaries for macOS, Linux, and Windows are on [GitHub Releases](https://github.com/biisal/rowsql/releases). Release builds check for updates automatically.
