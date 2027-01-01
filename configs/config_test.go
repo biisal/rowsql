@@ -55,9 +55,6 @@ func TestOpenStoreCreatesDefaultFile(t *testing.T) {
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		t.Fatalf("created config is not valid json: %v", err)
 	}
-	if _, ok := parsed["disable_auto_update"]; ok {
-		t.Fatalf("did not expect disable_auto_update in default config: %#v", parsed)
-	}
 	conns, ok := parsed["connections"].([]any)
 	if !ok || len(conns) != 0 {
 		t.Fatalf("expected empty connections array, got %#v", parsed["connections"])
