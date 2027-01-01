@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./frontend/public/logo.png" alt="RowSQL" width="64" height="64" />
+  <img src="./frontend/public/logo-dark.png" alt="RowSQL" width="72" height="72" />
   <h1>RowSQL</h1>
   <p>A single-binary web UI for browsing, editing, and querying SQLite, PostgreSQL, and MySQL databases.</p>
   <p>
@@ -11,7 +11,7 @@
 </div>
 
 <p align="center">
-  <img src="./resources/demo.gif" alt="RowSQL walkthrough showing table browser, row inspector, structure view, Cmd+K command palette, multi-tab SQL editor, history log, new table DDL preview, and light mode" width="100%" />
+  <img src="./resources/demo.gif" alt="RowSQL walkthrough showing table browser, row inspector, structure view, animated sidebar toggle, Cmd+K command palette, multi-tab SQL editor, history log, new table DDL preview, and light mode" width="100%" />
 </p>
 
 ## Quick Start
@@ -39,7 +39,8 @@ It binds to `127.0.0.1` with a per-session token and opens your browser. You add
 Paginated table grid with server-side column sorting and page filtering. The **Structure** tab shows column types, nullability, primary keys, unique indexes, defaults, and auto-increment flags. Clicking a row opens the right inspector with formatted values and pretty-printed JSON.
 
 - Step between rows with previous/next buttons and copy individual field values.
-- Insert and edit rows in the inspector, with two-step delete confirmation.
+- Insert and edit rows in the inspector, with two-step delete confirmation and a solid **Drop Table** action in the toolbar.
+- Collapse or expand the sidebar smoothly from a single toolbar toggle button or `Cmd/Ctrl + B`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./resources/table-browser-dark.png" />
@@ -81,8 +82,9 @@ Manage SQLite, PostgreSQL, and MySQL connections from **Settings** or the startu
 
 ### Overview & History
 
-- **Overview**: Connection summary, table list with *Browse Data*, *Structure*, and *Query* links, and recent activity.
+- **Overview**: Accessed from the RowSQL brand link or `Cmd/Ctrl + K`; shows connection summary, table list with *Browse Data*, *Structure*, and *Query* links, and recent activity.
 - **History**: Day-grouped log of inserts, updates, deletes, DDL changes, and executed queries with filtering and a detail inspector.
+- **Sidebar**: Streamlined navigation with the connection switcher, SQL Editor alongside the `Cmd/Ctrl + K` search button, History, Tables list, and Settings.
 
 ## Keyboard Shortcuts
 
