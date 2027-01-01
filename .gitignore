@@ -14,6 +14,7 @@ chinook.zip
 dist/
 node_modules/
 pnpm-lock.yaml
+!website/pnpm-lock.yaml
 VERSION
 TESTING_PLAN.md
 
