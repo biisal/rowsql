@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -20,7 +21,6 @@ import (
 )
 
 type Options struct {
-	Command    string
 	Version    string
 	ConfigPath string
 	Host       string
@@ -58,14 +58,7 @@ func Run(opts Options) error {
 		cfg.Port = opts.Port
 	}
 
-	if err := runAutoUpdate(opts.Command, opts.Version, cfg.DisableAutoUpdate); err != nil {
-		if errors.Is(err, errRestartRequired) {
-			return nil
-		}
-		logger.ErrorWriteOnlyFile("Error while updating: %s", err)
-	}
-
-	if err := mount(store, &cfg); err != nil {
+	if err := mount(store, &cfg, opts.Version); err != nil {
 		return fmt.Errorf("failed to mount app: %w", err)
 	}
 
@@ -99,7 +92,7 @@ func shutdownOnSignal(ctx context.Context, server *http.Server) {
 	}
 }
 
-func mount(store *configs.Store, cfg *configs.AppConfig) error {
+func mount(store *configs.Store, cfg *configs.AppConfig, version string) error {
 	signalCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
 	ctx := context.Background()
@@ -163,6 +156,19 @@ func mount(store *configs.Store, cfg *configs.AppConfig) error {
 		fmt.Printf("Open %s if your browser does not start automatically\n", appURL)
 		go openBrowser(appURL)
 	}
+
+	updateCtx, cancelUpdate := context.WithCancel(signalCtx)
+	var updateWg sync.WaitGroup
+	if !shouldSkipAutoUpdate(version) {
+		updateWg.Go(func() {
+			runAutoUpdate(updateCtx, version)
+		})
+	}
+	defer func() {
+		cancelUpdate()
+		updateWg.Wait()
+	}()
+
 	go shutdownOnSignal(signalCtx, &server)
 	if err := server.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Errorln("Failed to start server:", err)

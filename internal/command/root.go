@@ -3,7 +3,6 @@ package command
 import (
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/biisal/rowsql/internal/server"
 	"github.com/spf13/cobra"
@@ -38,7 +37,6 @@ func Execute(ver string) error {
 				resolvedConfigPath = envPath
 			}
 			return server.Run(server.Options{
-				Command:    os.Args[0],
 				Version:    ver,
 				ConfigPath: resolvedConfigPath,
 				Host:       host,

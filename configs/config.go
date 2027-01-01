@@ -28,14 +28,13 @@ type SavedConnection struct {
 }
 
 type AppConfig struct {
-	Host              string            `json:"host"`
-	Port              int               `json:"port"`
-	Env               string            `json:"env,omitempty"`
-	DisableAutoUpdate bool              `json:"disable_auto_update,omitempty"`
-	MaxItemsPerPage   int               `json:"max_items_per_page,omitempty"`
-	MinItemsPerPage   int               `json:"min_items_per_page,omitempty"`
-	LogFilePath       string            `json:"log_file_path,omitempty"`
-	Connections       []SavedConnection `json:"connections"`
+	Host            string            `json:"host"`
+	Port            int               `json:"port"`
+	Env             string            `json:"env,omitempty"`
+	MaxItemsPerPage int               `json:"max_items_per_page,omitempty"`
+	MinItemsPerPage int               `json:"min_items_per_page,omitempty"`
+	LogFilePath     string            `json:"log_file_path,omitempty"`
+	Connections     []SavedConnection `json:"connections"`
 }
 
 func DefaultAppConfig() AppConfig {
