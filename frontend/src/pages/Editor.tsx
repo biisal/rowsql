@@ -75,10 +75,10 @@ const registerGraphiteThemes: BeforeMount = (monaco) => {
     colors: {
       "editor.background": "#ffffff",
       "editor.foreground": "#171717",
-      "editorLineNumber.foreground": "#a3a3a3",
+      "editorLineNumber.foreground": "#9a9a9a",
       "editorLineNumber.activeForeground": "#171717",
       "editor.lineHighlightBackground": "#f6f6f6",
-      "editor.selectionBackground": "#e4e4e4",
+      "editor.selectionBackground": "#e6e6e6",
       "editorCursor.foreground": "#171717",
     },
   });
@@ -97,12 +97,12 @@ const registerGraphiteThemes: BeforeMount = (monaco) => {
       { token: "operator.sql", foreground: "a3a3a3" },
     ],
     colors: {
-      "editor.background": "#161616",
+      "editor.background": "#111111",
       "editor.foreground": "#ededed",
       "editorLineNumber.foreground": "#5e5e5e",
       "editorLineNumber.activeForeground": "#ededed",
-      "editor.lineHighlightBackground": "#1f1f1f",
-      "editor.selectionBackground": "#3d3d3d",
+      "editor.lineHighlightBackground": "#171717",
+      "editor.selectionBackground": "#2a2a2e",
       "editorCursor.foreground": "#ededed",
     },
   });
