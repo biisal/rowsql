@@ -26,7 +26,7 @@ export function SegmentedControl<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex h-7 items-center rounded-[6px] p-[2px]",
+        "inline-flex h-7 items-center rounded-[7px] p-[2px]",
         "bg-seg-track ring-1 ring-inset ring-line-subtle",
         className,
       )}
@@ -45,7 +45,7 @@ export function SegmentedControl<T extends string>({
               aria-selected={isActive}
               onClick={() => onChange(option.value)}
               className={cn(
-                "h-6 rounded-[4px] border-0 px-3 text-[12.5px] leading-4 whitespace-nowrap transition-colors",
+                "h-6 rounded-[5px] border-0 px-3 text-[12.5px] leading-4 whitespace-nowrap transition-colors",
                 isActive
                   ? "bg-seg-thumb font-semibold text-ink shadow-seg"
                   : "bg-transparent font-medium text-ink-2 hover:text-ink",

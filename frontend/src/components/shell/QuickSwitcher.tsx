@@ -200,7 +200,7 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
               onMouseEnter={() => setActiveIndex(idx)}
               onClick={() => selectItem(item)}
               className={cn(
-                "flex h-7 w-full items-center gap-2 rounded-[4px] border-0 px-2 text-left text-[13px] leading-4",
+                "flex h-7 w-full items-center gap-2 rounded-[6px] border-0 px-2 text-left text-[13px] leading-4",
                 idx === safeActiveIndex
                   ? "bg-row-selected text-row-selected-fg"
                   : "bg-transparent text-ink",

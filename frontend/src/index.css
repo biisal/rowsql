@@ -22,7 +22,7 @@
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
 
-  /* Graphite surfaces */
+  /* Surfaces */
   --color-canvas: var(--bg-canvas);
   --color-bar: var(--bg-bar);
   --color-head: var(--bg-head);
@@ -32,25 +32,24 @@
   --color-field-focus: var(--bg-input-focus);
   --color-skeleton: var(--bg-skeleton);
   --color-hover: var(--bg-hover);
-  --color-logo: var(--logo-bg);
 
-  /* Graphite ink */
+  /* Ink */
   --color-ink: var(--text-1);
   --color-ink-2: var(--text-2);
   --color-ink-3: var(--text-3);
 
-  /* Graphite borders / dividers */
+  /* Borders / dividers */
   --color-line: var(--border-color);
   --color-line-subtle: var(--border-subtle);
   --color-line-strong: var(--border-strong);
 
-  /* Graphite selection & sidebar */
+  /* Selection & sidebar */
   --color-sidebar-active-icon: var(--sb-active-icon);
   --color-row-selected: var(--row-sel-bg);
   --color-row-selected-fg: var(--row-sel-fg);
   --color-row-selected-muted: var(--row-sel-muted);
 
-  /* Graphite controls & shadows */
+  /* Controls & shadows */
   --color-primary-hover: var(--primary-hover);
   --color-btn2: var(--btn2-bg);
   --color-btn2-hover: var(--btn2-hover);
@@ -60,14 +59,14 @@
   --color-seg-thumb: var(--seg-thumb);
   --shadow-seg: var(--seg-shadow);
 
-  /* Graphite status & focus */
+  /* Status & focus */
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-danger: var(--danger-bg);
   --color-danger-fg: var(--danger-fg);
   --color-focus: var(--focus-ring);
 
-  /* Graphite SQL syntax */
+  /* SQL syntax */
   --color-sql: var(--sql-bg);
   --color-sql-gutter: var(--sql-gutter-fg);
   --color-sql-kw: var(--sql-kw);
@@ -76,72 +75,76 @@
   --color-sql-comment: var(--sql-comment);
 
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI",
-    system-ui, sans-serif;
+    "Google Sans Flex", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", system-ui, sans-serif;
   --font-mono:
-    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
-    monospace;
+    "Google Sans Code", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+    Consolas, "Liberation Mono", monospace;
 }
 
-/* Graphite Light (macOS AppKit monochrome) */
+/* RowSQL Light */
 :root {
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI",
-    system-ui, sans-serif;
+    "Google Sans Flex", -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", system-ui, sans-serif;
   --font-mono:
-    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono",
-    monospace;
+    "Google Sans Code", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+    Consolas, "Liberation Mono", monospace;
 
   --bg-sidebar: #f4f4f4;
   --bg-canvas: #ffffff;
-  --bg-bar: #f9f9f9;
+  --bg-bar: #f4f4f4;
   --bg-head: #f6f6f6;
-  --bg-zebra: #fbfbfb;
+  --bg-zebra: #f9f9f9;
   --bg-elevated: #ffffff;
-  --bg-input: rgba(0, 0, 0, 0.05);
-  --bg-input-focus: rgba(0, 0, 0, 0.085);
-  --bg-skeleton: rgba(0, 0, 0, 0.07);
-  --bg-hover: rgba(0, 0, 0, 0.04);
+  --bg-input: rgba(23, 23, 23, 0.05);
+  --bg-input-focus: rgba(23, 23, 23, 0.085);
+  --bg-skeleton: rgba(23, 23, 23, 0.07);
+  --bg-hover: rgba(23, 23, 23, 0.04);
 
   --sb-active-bg: #e4e4e4;
   --sb-active-fg: #171717;
   --sb-active-icon: #171717;
 
-  --row-sel-bg: #4e4e52;
+  --row-sel-bg: #262626;
   --row-sel-fg: #ffffff;
-  --row-sel-muted: rgba(255, 255, 255, 0.85);
+  --row-sel-muted: rgba(255, 255, 255, 0.78);
 
-  --border-color: #e3e3e3;
-  --border-subtle: #ededed;
-  --border-strong: #cacaca;
+  --border-color: rgba(23, 23, 23, 0.08);
+  --border-subtle: rgba(23, 23, 23, 0.05);
+  --border-strong: rgba(23, 23, 23, 0.16);
 
   --text-1: #171717;
   --text-2: #5c5c5c;
   --text-3: #737373;
 
-  --primary-bg: #262626;
+  --primary-bg: #171717;
   --primary-hover: #3a3a3a;
   --primary-fg: #ffffff;
 
   --btn2-bg: #ffffff;
-  --btn2-hover: #f2f2f2;
-  --btn2-border: rgba(0, 0, 0, 0.14);
-  --btn2-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+  --btn2-hover: #f9f9f9;
+  --btn2-border: rgba(23, 23, 23, 0.08);
+  --btn2-shadow:
+    0 1px 2px rgba(16, 16, 18, 0.05), 0 4px 12px -6px rgba(16, 16, 18, 0.24);
 
   --seg-track: #eeeeee;
   --seg-thumb: #ffffff;
-  --seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  --seg-shadow:
+    0 0 0 1px rgba(23, 23, 23, 0.08), 0 2px 6px -2px rgba(16, 16, 18, 0.16);
+
+  --surface-shadow:
+    0 1px 2px rgba(16, 16, 18, 0.04), 0 18px 40px -28px rgba(16, 16, 18, 0.22);
 
   --ok: #2d7a3e;
   --warn: #8f5a00;
   --destructive-text: #c02e2e;
   --danger-bg: #c02e2e;
   --danger-fg: #ffffff;
-  --focus-ring: rgba(23, 23, 23, 0.35);
-  --logo-bg: #171717;
+  --focus-ring: rgba(23, 23, 23, 0.45);
 
   --sql-bg: #ffffff;
-  --sql-gutter-fg: #a3a3a3;
+  --sql-gutter-fg: #9a9a9a;
   --sql-kw: #7a3e9d;
   --sql-str: #8a4b08;
   --sql-num: #1f6f5c;
@@ -162,59 +165,60 @@
   --sidebar-accent-foreground: var(--sb-active-fg);
 }
 
-/* Graphite Dark (macOS AppKit monochrome) */
+/* RowSQL Dark */
 .dark {
-  --bg-sidebar: #1c1c1c;
-  --bg-canvas: #161616;
-  --bg-bar: #1b1b1b;
-  --bg-head: #1f1f1f;
-  --bg-zebra: #1a1a1a;
-  --bg-elevated: #242424;
+  --bg-sidebar: #161616;
+  --bg-canvas: #101012;
+  --bg-bar: #101012;
+  --bg-head: #19191c;
+  --bg-zebra: #141417;
+  --bg-elevated: #1c1c1e;
   --bg-input: rgba(255, 255, 255, 0.06);
   --bg-input-focus: rgba(255, 255, 255, 0.1);
   --bg-skeleton: rgba(255, 255, 255, 0.08);
-  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-hover: rgba(255, 255, 255, 0.055);
 
-  --sb-active-bg: #2e2e2e;
-  --sb-active-fg: #ededed;
-  --sb-active-icon: #ededed;
+  --sb-active-bg: #242428;
+  --sb-active-fg: #f5f5f5;
+  --sb-active-icon: #f5f5f5;
 
-  --row-sel-bg: #444448;
+  --row-sel-bg: #2a2a2f;
   --row-sel-fg: #ffffff;
-  --row-sel-muted: rgba(255, 255, 255, 0.85);
+  --row-sel-muted: rgba(255, 255, 255, 0.78);
 
-  --border-color: #2c2c2c;
-  --border-subtle: #232323;
-  --border-strong: #3d3d3d;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-strong: rgba(255, 255, 255, 0.16);
 
-  --text-1: #ededed;
+  --text-1: #f5f5f5;
   --text-2: #a3a3a3;
   --text-3: #8a8a8a;
 
-  --primary-bg: #ededed;
+  --primary-bg: #f4f4f4;
   --primary-hover: #ffffff;
-  --primary-fg: #161616;
+  --primary-fg: #101012;
 
-  --btn2-bg: #2a2a2a;
-  --btn2-hover: #343434;
+  --btn2-bg: #1d1d20;
+  --btn2-hover: #27272b;
   --btn2-border: rgba(255, 255, 255, 0.12);
-  --btn2-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 1px rgba(0, 0, 0, 0.4);
+  --btn2-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 
-  --seg-track: #111111;
-  --seg-thumb: #333333;
+  --seg-track: #18181b;
+  --seg-thumb: #27272b;
   --seg-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
+
+  --surface-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 40px -28px rgba(0, 0, 0, 0.6);
 
   --ok: #5bb974;
   --warn: #d9a441;
   --destructive-text: #ef6b6b;
   --danger-bg: #c93b3b;
   --danger-fg: #ffffff;
-  --focus-ring: rgba(255, 255, 255, 0.35);
-  --logo-bg: #101012;
+  --focus-ring: rgba(255, 255, 255, 0.45);
 
-  --sql-bg: #161616;
+  --sql-bg: #101012;
   --sql-gutter-fg: #5e5e5e;
   --sql-kw: #c3a6e0;
   --sql-str: #d9b38c;
@@ -245,6 +249,10 @@
     border-radius: 4px;
   }
 
+  html {
+    font-synthesis-style: none;
+  }
+
   html,
   body,
   #root {
@@ -258,11 +266,20 @@
     background: var(--bg-canvas);
     color: var(--text-1);
     font-family: var(--font-sans);
+    font-variation-settings: "ROND" 100;
     font-size: 13px;
     line-height: 16px;
     font-weight: 500;
+    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+
+  code,
+  kbd,
+  pre {
+    font-variation-settings: normal;
   }
 
   button:focus-visible,
@@ -285,11 +302,11 @@
   }
 }
 
-/* Reusable Graphite macOS control classes */
+/* Reusable RowSQL control classes */
 @layer components {
   .macos-select {
-    height: 28px;
-    border-radius: 6px;
+    height: 30px;
+    border-radius: 8px;
     border: 1px solid var(--btn2-border);
     background-color: var(--btn2-bg);
     box-shadow: var(--btn2-shadow);
@@ -297,13 +314,28 @@
     font-size: 13px;
     line-height: 16px;
     font-weight: 500;
-    padding: 0 26px 0 10px;
+    letter-spacing: -0.01em;
+    padding: 0 28px 0 10px;
     appearance: none;
     -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238a8a8a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 4px center;
+    background-position: right 8px center;
     cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  .macos-select:hover:not(:disabled) {
+    background-color: var(--btn2-hover);
+    border-color: var(--btn2-border);
+  }
+
+  .macos-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .macos-table-pad {
@@ -334,8 +366,9 @@
     min-height: 0;
     overflow: auto;
     border: 1px solid var(--border-color);
-    border-radius: 6px;
+    border-radius: 8px;
     background-color: var(--bg-canvas);
+    box-shadow: var(--surface-shadow);
   }
 
   .macos-zebra {

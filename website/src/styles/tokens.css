@@ -1,0 +1,76 @@
+:root {
+  --ink-deep: #101012;
+  --ink: #171717;
+  --ink-2: #1c1c1c;
+  --rowsql-primary: #262626;
+  --rowsql-hover: #3a3a3a;
+  --rowsql-mid: #a3a3a3;
+  --rowsql-fog: #e4e4e4;
+  --rowsql-light-rail: #f4f4f4;
+  --rowsql-light-head: #f6f6f6;
+  --rowsql-light-bar: #f9f9f9;
+  --rowsql-canvas-dark: #161616;
+
+  --paper: #f4f4f4;
+  --surface: #ffffff;
+  --surface-hover: #f9f9f9;
+  --sunk: #eeeeee;
+  --board-border: #e3e3e3;
+  --hair: rgba(23, 23, 23, 0.08);
+  --text: #171717;
+  --text-2: #5c5c5c;
+  --text-3: #737373;
+  --label: #262626;
+  --focus: rgba(23, 23, 23, 0.45);
+
+  --ok: #2d7a3e;
+  --ok-dark: #5bb974;
+  --ok-bg: #eaf5ed;
+  --warn: #8f5a00;
+  --warn-dark: #d9a441;
+  --warn-bg: #faf2dc;
+  --danger: #c02e2e;
+  --danger-dark: #ef6b6b;
+  --danger-bg: #fceaea;
+
+  --sql-kw: #c3a6e0;
+  --sql-str: #d9b38c;
+  --sql-num: #8cc7b5;
+
+  --ring: 0 0 0 1px rgba(23, 23, 23, 0.08);
+  --shadow-card:
+    var(--ring), 0 1px 2px rgba(16, 16, 18, 0.04),
+    0 18px 40px -28px rgba(16, 16, 18, 0.24);
+  --shadow-lift:
+    0 0 0 1px rgba(23, 23, 23, 0.13), 0 1px 2px rgba(16, 16, 18, 0.06),
+    0 24px 44px -26px rgba(16, 16, 18, 0.34);
+
+  --w: 880px;
+  --w-wide: 1080px;
+  --gutter: 16px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-in: 0.14s;
+  --t-out: 0.2s;
+  --t-enter: 0.9s;
+  --t-stagger: 70ms;
+  --rise: 28px;
+
+  --sans:
+    "Google Sans Flex", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    system-ui, sans-serif;
+  --mono:
+    "Google Sans Code", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+    Consolas, monospace;
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 24px;
+  }
+}

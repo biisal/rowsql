@@ -34,18 +34,17 @@ export function WorkspaceToolbar({
           center && "@[1080px]/workspace:flex-initial",
         )}
       >
-        {!sidebarOpen && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleSidebar}
-            title="Show sidebar (Cmd+B)"
-            aria-label="Show sidebar"
-            className="-ml-1 self-center"
-          >
-            <PanelLeft className="h-4 w-4" strokeWidth={1.5} />
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggleSidebar}
+          title={sidebarOpen ? "Hide sidebar (Cmd+B)" : "Show sidebar (Cmd+B)"}
+          aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          aria-expanded={sidebarOpen}
+          className="-ml-1 self-center"
+        >
+          <PanelLeft className="h-4 w-4" strokeWidth={1.5} />
+        </Button>
         <div className="flex min-w-0 items-baseline gap-2">{left}</div>
       </div>
 

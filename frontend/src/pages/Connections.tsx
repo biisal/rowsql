@@ -92,13 +92,11 @@ export function Connections() {
     <div className="@container/workspace flex h-full w-full flex-col overflow-hidden bg-bar">
       <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-bar px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] bg-logo p-[2px]">
-            <img
-              src="/logo.png"
-              alt="RowSQL"
-              className="h-full w-full object-contain"
-            />
-          </span>
+          <img
+            src="/logo-dark.png"
+            alt="RowSQL"
+            className="h-6 w-6 shrink-0 object-contain"
+          />
           <h1 className="m-0 truncate text-[13px] leading-4 font-semibold text-ink">
             RowSQL
           </h1>

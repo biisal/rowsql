@@ -12,7 +12,7 @@ Strict rules, visual standards, architecture boundaries, and workflow discipline
 
 ## 2. UI & Visual Strictness (Anti-Slop)
 
-- **Aesthetic:** solid macOS native desktop feel in monochrome Graphite (light and dark). Never use "liquid glass", neon or purple gradients, decorative KPI card grids, or noisy badges.
+- **Aesthetic:** solid macOS native desktop feel in RowSQL's monochrome theme (light and dark). Never use "liquid glass", neon or purple gradients, decorative KPI card grids, or noisy badges.
 - **Radius discipline:** stay on a tight, restrained scale (`4px` / `6px` / `8px`). Never use excessive roundness, pill buttons, or puffy cards.
 - **Zero visual slop:**
   - Never add decorative status dots or parsed verb/status badges to log or list rows.

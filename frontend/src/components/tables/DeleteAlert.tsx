@@ -70,7 +70,7 @@ export function DeleteAlert({ tableName }: { tableName: string }) {
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="destructive-outline" title="Drop Table">
+        <Button variant="destructive" title="Drop Table">
           Drop<span className="hidden @[520px]/workspace:inline"> Table</span>
         </Button>
       </AlertDialogTrigger>
