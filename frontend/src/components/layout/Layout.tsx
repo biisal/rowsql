@@ -66,15 +66,13 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
         <Link
           to="/"
           onClick={() => onNavigate?.()}
-          className="flex h-6 min-w-0 items-center gap-2.5 no-underline"
+          className="flex h-6 min-w-0 items-center gap-2 no-underline"
         >
-          <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] bg-logo p-[2px]">
-            <img
-              src="/logo.png"
-              alt=""
-              className="h-full w-full object-contain"
-            />
-          </span>
+          <img
+            src="/logo-dark.png"
+            alt=""
+            className="h-6 w-6 shrink-0 object-contain"
+          />
           <span className="truncate text-[13px] leading-4 font-semibold text-ink">
             RowSQL
           </span>

@@ -58,8 +58,8 @@ function isReadOnlyQuery(sql: string): boolean {
   return READONLY_PREFIX.test(stripped);
 }
 
-const registerGraphiteThemes: BeforeMount = (monaco) => {
-  monaco.editor.defineTheme("rowsql-graphite-light", {
+const registerEditorThemes: BeforeMount = (monaco) => {
+  monaco.editor.defineTheme("rowsql-light", {
     base: "vs",
     inherit: true,
     rules: [
@@ -78,12 +78,12 @@ const registerGraphiteThemes: BeforeMount = (monaco) => {
       "editorLineNumber.foreground": "#9a9a9a",
       "editorLineNumber.activeForeground": "#171717",
       "editor.lineHighlightBackground": "#f6f6f6",
-      "editor.selectionBackground": "#e6e6e6",
+      "editor.selectionBackground": "#e4e4e4",
       "editorCursor.foreground": "#171717",
     },
   });
 
-  monaco.editor.defineTheme("rowsql-graphite-dark", {
+  monaco.editor.defineTheme("rowsql-dark", {
     base: "vs-dark",
     inherit: true,
     rules: [
@@ -97,13 +97,13 @@ const registerGraphiteThemes: BeforeMount = (monaco) => {
       { token: "operator.sql", foreground: "a3a3a3" },
     ],
     colors: {
-      "editor.background": "#111111",
-      "editor.foreground": "#ededed",
-      "editorLineNumber.foreground": "#5e5e5e",
-      "editorLineNumber.activeForeground": "#ededed",
-      "editor.lineHighlightBackground": "#171717",
-      "editor.selectionBackground": "#2a2a2e",
-      "editorCursor.foreground": "#ededed",
+      "editor.background": "#101012",
+      "editor.foreground": "#f5f5f5",
+      "editorLineNumber.foreground": "#636369",
+      "editorLineNumber.activeForeground": "#f5f5f5",
+      "editor.lineHighlightBackground": "#19191c",
+      "editor.selectionBackground": "#2c2c31",
+      "editorCursor.foreground": "#f5f5f5",
     },
   });
 };
@@ -586,19 +586,17 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
                   path={`${modelPrefix}/${activeTab.id}`}
                   value={activeTab.sql}
                   onChange={updateActiveSql}
-                  beforeMount={registerGraphiteThemes}
+                  beforeMount={registerEditorThemes}
                   onMount={handleMount}
                   theme={
-                    resolvedTheme === "dark"
-                      ? "rowsql-graphite-dark"
-                      : "rowsql-graphite-light"
+                    resolvedTheme === "dark" ? "rowsql-dark" : "rowsql-light"
                   }
                   options={{
                     automaticLayout: true,
                     fontSize: 13,
                     lineHeight: 20,
                     fontFamily:
-                      'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace',
+                      '"Google Sans Code", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace',
                     fontLigatures: false,
                     minimap: { enabled: false },
                     scrollBeyondLastLine: false,
