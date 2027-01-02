@@ -63,7 +63,7 @@ ORDER BY id ASC, seq ASC`, []any{tableName}
 func (sqliteDialect) TableCreateDefinition(tableName string) CreateDefinitionQuery {
 	return CreateDefinitionQuery{
 		Mode:  CreateDefinitionSingleRow,
-		Query: `SELECT COALESCE(sql, '') FROM sqlite_master WHERE type = 'table' AND name = ?`,
+		Query: `SELECT COALESCE(sql, '') FROM sqlite_master WHERE type IN ('table', 'view') AND name = ?`,
 		Args:  []any{tableName},
 	}
 }

@@ -34,12 +34,4 @@ type Dialect interface {
 	AutoIncrementClause() string
 	TypePresets() []models.ColumnTypePreset
 	InsertDefaultValuesClause() string
-	LimitsWritesToOneRow() bool
-	PhysicalRowID() (physicalRowID PhysicalRowID, supported bool)
-}
-
-type PhysicalRowID struct {
-	Column     string
-	SelectExpr string
-	BindSuffix string
 }

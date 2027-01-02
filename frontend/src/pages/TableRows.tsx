@@ -20,7 +20,10 @@ import { TableStructureView } from "@/components/tables/TableStructureView";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useTables } from "@/hooks/useWorkspace";
 import { formatInlineValue, parsePositivePage } from "@/lib/format";
-import { useRowInspectorStore } from "@/stores/row-inspector-store";
+import {
+  getRowSelectionId,
+  useRowInspectorStore,
+} from "@/stores/row-inspector-store";
 
 type TableTab = "data" | "structure";
 
@@ -72,12 +75,24 @@ function TablePageContent({ tableName }: { tableName: string }) {
     (state) => state.toggleInspector,
   );
 
+  const rowIdMap = useMemo(() => {
+    const map = new Map<RowSet, string>();
+    rows.forEach((row, index) => {
+      map.set(row, getRowSelectionId(row, index));
+    });
+    return map;
+  }, [rows]);
+
   const isSameTable = storeTableName === tableName;
   const selectedRowKey = isSameTable ? rawSelectedRowKey : null;
   const inspectorMode = isSameTable ? rawInspectorMode : "closed";
   const selectedRow = useMemo(() => {
     if (!selectedRowKey) return null;
-    return rows.find((row) => row.key === selectedRowKey) ?? null;
+    return (
+      rows.find(
+        (row, index) => getRowSelectionId(row, index) === selectedRowKey,
+      ) ?? null
+    );
   }, [rows, selectedRowKey]);
 
   const refetchRows = () => {
@@ -186,7 +201,7 @@ function TablePageContent({ tableName }: { tableName: string }) {
     {
       key: "e",
       handler: () => {
-        if (isDataTab && selectedRow) {
+        if (isDataTab && selectedRow?.key) {
           openRowEdit(tableName, selectedRow.key);
         }
       },
@@ -388,9 +403,16 @@ function TablePageContent({ tableName }: { tableName: string }) {
       <DataGrid
         columns={dataColumns}
         rows={filteredRows}
-        getRowId={(row) => row.key}
+        getRowId={(row, index) =>
+          rowIdMap.get(row) ?? getRowSelectionId(row, index)
+        }
         selectedId={selectedRowKey}
-        onSelectRow={(row) => openRowView(tableName, row.key)}
+        onSelectRow={(row, index) =>
+          openRowView(
+            tableName,
+            rowIdMap.get(row) ?? getRowSelectionId(row, index),
+          )
+        }
         sortCol={sortCol}
         sortDir={sortDir}
         onServerSort={handleServerSort}

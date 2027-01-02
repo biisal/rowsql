@@ -18,6 +18,7 @@ var badRequestErrors = []error{
 	apperr.ErrorUnsupportedDefault,
 	apperr.ErrorEmptyTableName,
 	apperr.ErrorInvalidTableName,
+	apperr.ErrorRowNotEditable,
 	apperr.ErrorVerificationFailed,
 	apperr.ErrorInvalidConnection,
 	apperr.ErrorInvalidJSONFile,

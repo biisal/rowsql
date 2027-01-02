@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/biisal/rowsql/internal/apperr"
@@ -13,40 +14,64 @@ type rowKeyPlan struct {
 	columns []string
 }
 
-func (q *Queries) planRowKey(columns []models.ColValue) rowKeyPlan {
-	primaryKeyColumns := make([]models.ColValue, 0)
-	for _, column := range columns {
-		if column.ColumnType.PkPosition > 0 {
-			primaryKeyColumns = append(primaryKeyColumns, column)
+func planRowKey(columns []models.ColValue) rowKeyPlan {
+	primaryColumns := orderedKeyColumns(columns, func(col models.ColValue) int {
+		return col.ColumnType.PkPosition
+	})
+	if len(primaryColumns) > 0 {
+		return rowKeyPlan{
+			kind:    rowkey.KindPrimary,
+			columns: primaryColumns,
 		}
 	}
-	if len(primaryKeyColumns) > 0 {
-		sort.Slice(primaryKeyColumns, func(i, j int) bool {
-			return primaryKeyColumns[i].ColumnType.PkPosition < primaryKeyColumns[j].ColumnType.PkPosition
-		})
-		return rowKeyPlan{kind: rowkey.KindPrimary, columns: columnNames(primaryKeyColumns)}
+
+	uniqueColumns := orderedKeyColumns(columns, func(col models.ColValue) int {
+		return col.ColumnType.UniqueKeyPosition
+	})
+	if len(uniqueColumns) > 0 {
+		return rowKeyPlan{
+			kind:    rowkey.KindUnique,
+			columns: uniqueColumns,
+		}
 	}
 
-	if physicalRowID, supported := q.queryBuilder.PhysicalRowID(); supported {
-		return rowKeyPlan{kind: rowkey.KindPhysical, columns: []string{physicalRowID.Column}}
+	return rowKeyPlan{}
+}
+
+func (p rowKeyPlan) hasKey() bool {
+	return p.kind != "" && len(p.columns) > 0
+}
+
+func (p rowKeyPlan) matches(key rowkey.Key) bool {
+	return p.hasKey() && key.Kind == p.kind && slices.Equal(key.Columns, p.columns)
+}
+
+func orderedKeyColumns(columns []models.ColValue, position func(models.ColValue) int) []string {
+	keyColumns := make([]models.ColValue, 0)
+	for _, column := range columns {
+		if position(column) > 0 {
+			keyColumns = append(keyColumns, column)
+		}
 	}
-	return rowKeyPlan{kind: rowkey.KindAllColumns, columns: columnNames(columns)}
+	if len(keyColumns) == 0 {
+		return nil
+	}
+	sort.Slice(keyColumns, func(i, j int) bool {
+		return position(keyColumns[i]) < position(keyColumns[j])
+	})
+	return columnNames(keyColumns)
 }
 
 func (p rowKeyPlan) defaultOrderColumns() []string {
-	if p.kind == rowkey.KindAllColumns {
+	if !p.hasKey() {
 		return nil
 	}
 	return p.columns
 }
 
-func (p rowKeyPlan) buildKey(valuesByColumn map[string]any, physicalRowID any) rowkey.Key {
+func (p rowKeyPlan) buildKey(valuesByColumn map[string]any) rowkey.Key {
 	key := rowkey.Key{Kind: p.kind, Columns: p.columns, Values: make([]any, len(p.columns))}
 	for index, column := range p.columns {
-		if p.kind == rowkey.KindPhysical {
-			key.Values[index] = rowkey.NormalizeValue(physicalRowID)
-			continue
-		}
 		key.Values[index] = rowkey.NormalizeValue(valuesByColumn[column])
 	}
 	return key

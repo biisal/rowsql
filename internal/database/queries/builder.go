@@ -12,15 +12,12 @@ import (
 	"github.com/biisal/rowsql/internal/database/sqlb"
 )
 
-const PhysicalRowIDAlias = "_rowsql_row_id"
-
 type ListRowsOptions struct {
-	OrderColumn          string
-	Descending           bool
-	Limit                int
-	Offset               int
-	DefaultOrderColumns  []string
-	IncludePhysicalRowID bool
+	OrderColumn         string
+	Descending          bool
+	Limit               int
+	Offset              int
+	DefaultOrderColumns []string
 }
 
 type Builder interface {
@@ -41,7 +38,6 @@ type Builder interface {
 	CreateTable(tableName string, columns []models.ColValue) (string, error)
 	DeleteTable(tableName string) string
 	QuoteName(name string) string
-	PhysicalRowID() (PhysicalRowID, bool)
 	TypePresets() []models.ColumnTypePreset
 }
 
@@ -74,10 +70,6 @@ func (b *builder) QuoteName(name string) string {
 	return b.dialect.QuoteIdentifier(name)
 }
 
-func (b *builder) PhysicalRowID() (PhysicalRowID, bool) {
-	return b.dialect.PhysicalRowID()
-}
-
 func (b *builder) TypePresets() []models.ColumnTypePreset {
 	return b.dialect.TypePresets()
 }
@@ -107,15 +99,7 @@ func (b *builder) ListRows(tableName string, options ListRowsOptions) (string, [
 		return "", nil, apperr.ErrorLimitTooLarge(b.maxLimit)
 	}
 
-	statement := b.statement().Raw("SELECT ")
-	if options.IncludePhysicalRowID {
-		physicalRowID, supported := b.dialect.PhysicalRowID()
-		if !supported {
-			return "", nil, apperr.ErrorPhysicalRowIDUnsupported
-		}
-		statement.Raw(physicalRowID.SelectExpr + " AS ").Identifier(PhysicalRowIDAlias).Raw(", ")
-	}
-	statement.Raw("* FROM ").Identifier(tableName)
+	statement := b.statement().Raw("SELECT * FROM ").Identifier(tableName)
 	b.writeOrderBy(statement, options)
 	statement.LimitOffset(options.Limit, options.Offset)
 
@@ -175,27 +159,8 @@ func (b *builder) writeKeyCondition(statement *sqlb.Statement, key rowkey.Key) e
 		return rowkey.ErrInvalidKey
 	}
 
-	if key.Kind == rowkey.KindPhysical {
-		physicalRowID, supported := b.dialect.PhysicalRowID()
-		if !supported || key.Values[0] == nil {
-			return rowkey.ErrInvalidKey
-		}
-		statement.Raw(" WHERE ").
-			Identifier(physicalRowID.Column).
-			Raw(" = ").
-			Argument(key.Values[0]).
-			Raw(physicalRowID.BindSuffix)
-		return nil
-	}
-
 	statement.WhereAllEqual(key.Columns, key.Values)
 	return nil
-}
-
-func (b *builder) limitWriteToOneRow(statement *sqlb.Statement, key rowkey.Key) {
-	if b.dialect.LimitsWritesToOneRow() && key.Kind == rowkey.KindAllColumns {
-		statement.Raw(" LIMIT 1")
-	}
 }
 
 func (b *builder) InsertRow(tableName string, values []models.ColValue) (string, []any, error) {
@@ -260,7 +225,6 @@ func (b *builder) UpdateRow(tableName string, changes []models.ColValue, key row
 	if err := b.writeKeyCondition(statement, key); err != nil {
 		return "", nil, err
 	}
-	b.limitWriteToOneRow(statement, key)
 
 	query, arguments := statement.Build()
 	return query, arguments, nil
@@ -274,7 +238,6 @@ func (b *builder) DeleteRow(tableName string, key rowkey.Key) (string, []any, er
 	if err := b.writeKeyCondition(statement, key); err != nil {
 		return "", nil, err
 	}
-	b.limitWriteToOneRow(statement, key)
 
 	query, arguments := statement.Build()
 	return query, arguments, nil

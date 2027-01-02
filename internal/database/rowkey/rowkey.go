@@ -1,4 +1,4 @@
-// Package rowkey identifies a single table row by its primary key, a physical row id, or all of its columns.
+// Package rowkey identifies a single table row by its primary key or a non-null unique key.
 package rowkey
 
 import (
@@ -12,9 +12,8 @@ import (
 type Kind string
 
 const (
-	KindPrimary    Kind = "primary"
-	KindPhysical   Kind = "physical"
-	KindAllColumns Kind = "all"
+	KindPrimary Kind = "primary"
+	KindUnique  Kind = "unique"
 )
 
 var ErrInvalidKey = errors.New("invalid row key")
@@ -53,7 +52,7 @@ func Decode(encoded string) (Key, error) {
 
 func (k Key) validate() error {
 	switch k.Kind {
-	case KindPrimary, KindPhysical, KindAllColumns:
+	case KindPrimary, KindUnique:
 	default:
 		return ErrInvalidKey
 	}
