@@ -529,6 +529,14 @@ func (m *ConnectionManager) ListCols(ctx context.Context, tableName string) ([]m
 	return svc.ListCols(ctx, tableName)
 }
 
+func (m *ConnectionManager) GetTableStructure(ctx context.Context, tableName string) (*models.TableStructure, error) {
+	svc, err := m.activeService()
+	if err != nil {
+		return nil, err
+	}
+	return svc.GetTableStructure(ctx, tableName)
+}
+
 func (m *ConnectionManager) ListRows(
 	ctx context.Context,
 	tableName string,

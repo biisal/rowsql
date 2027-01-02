@@ -15,6 +15,7 @@ type DBService interface {
 	CheckTableExists(ctx context.Context, tableName string) error
 	ListTables(ctx context.Context) ([]models.ListTablesRow, error)
 	ListCols(ctx context.Context, tableName string) ([]models.ColValue, error)
+	GetTableStructure(ctx context.Context, tableName string) (*models.TableStructure, error)
 	ListRows(ctx context.Context, tableName string, page int, column string, order string) ([]models.RowSet, error)
 	InsertRow(ctx context.Context, tableName string, form []models.ColValue) error
 	GetRow(ctx context.Context, tableName, key string) ([]models.ColValue, error)
@@ -73,6 +74,10 @@ func (s *svc) DeleteTable(ctx context.Context, tableName, verificationQuery stri
 
 func (s *svc) ListCols(ctx context.Context, tableName string) ([]models.ColValue, error) {
 	return s.repo.ListColsMetaData(ctx, tableName)
+}
+
+func (s *svc) GetTableStructure(ctx context.Context, tableName string) (*models.TableStructure, error) {
+	return s.repo.GetTableStructure(ctx, tableName)
 }
 
 func (s *svc) GetRow(ctx context.Context, tableName, key string) ([]models.ColValue, error) {

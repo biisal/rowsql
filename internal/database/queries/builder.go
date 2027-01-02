@@ -26,6 +26,11 @@ type ListRowsOptions struct {
 type Builder interface {
 	CheckTableExists(tableName string) (string, []any)
 	ListColumns(tableName string) (string, []any)
+	TableColumns(tableName string) (string, []any, error)
+	TableIndexes(tableName string) (string, []any, error)
+	TableForeignKeys(tableName string) (string, []any, error)
+	TableCreateDefinition(tableName string) (CreateDefinitionQuery, error)
+	TableEngineInfo(tableName string) (string, []any, bool, error)
 	ListTables() string
 	ListRows(tableName string, options ListRowsOptions) (string, []any, error)
 	CountRows(tableName string) (string, error)

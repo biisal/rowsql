@@ -71,6 +71,28 @@ func (h DBHandler) ListColumns(
 	return &struct{ Body []models.ColValue }{Body: cols}, nil
 }
 
+type GetTableStructureInput struct {
+	TableName string `path:"tableName"`
+}
+
+type GetTableStructureOutput struct {
+	Body *models.TableStructure
+}
+
+func (h DBHandler) GetTableStructure(
+	ctx context.Context,
+	input *GetTableStructureInput,
+) (*GetTableStructureOutput, error) {
+	if err := h.checkTableExists(ctx, input.TableName); err != nil {
+		return nil, err
+	}
+	structure, err := h.service.GetTableStructure(ctx, input.TableName)
+	if err != nil {
+		return nil, toHTTPError(err)
+	}
+	return &GetTableStructureOutput{Body: structure}, nil
+}
+
 type ListRowsInput struct {
 	TableName string `path:"tableName"`
 	Page      int    `query:"page" default:"1" minimum:"1"`

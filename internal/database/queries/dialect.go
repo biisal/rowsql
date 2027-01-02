@@ -26,6 +26,11 @@ type Dialect interface {
 	CheckTableExists(tableName string) (string, []any)
 	ListTables() string
 	ListColumns(tableName string) (string, []any)
+	TableColumns(tableName string) (string, []any)
+	TableIndexes(tableName string) (string, []any)
+	TableForeignKeys(tableName string) (string, []any)
+	TableCreateDefinition(tableName string) CreateDefinitionQuery
+	TableEngineInfo(tableName string) (string, []any, bool)
 	AutoIncrementClause() string
 	TypePresets() []models.ColumnTypePreset
 	InsertDefaultValuesClause() string

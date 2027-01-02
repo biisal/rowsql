@@ -58,6 +58,14 @@ func RegisterRoutes(api huma.API, h DBHandler) {
 	}, h.ListColumns)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "getTableStructure",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/tables/{tableName}/structure",
+		Summary:     "Get full table structure",
+		Tags:        []string{"tables"},
+	}, h.GetTableStructure)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "rowInsertOrUpdateForm",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/tables/{tableName}/form",
