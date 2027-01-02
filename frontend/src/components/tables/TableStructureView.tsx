@@ -4,7 +4,6 @@ import { Copy, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import type { TableStructure } from "@/client";
 import { SqlCodeBlock } from "@/components/data/SqlCodeBlock";
-import { InspectorPanel } from "@/components/shell/WorkspaceSplit";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBytes } from "@/lib/format";
@@ -12,16 +11,28 @@ import { cn } from "@/lib/utils";
 
 interface StructureSectionProps {
   title: string;
-  meta: string;
+  meta?: string;
+  actions?: ReactNode;
   children: ReactNode;
 }
 
-function StructureSection({ title, meta, children }: StructureSectionProps) {
+function StructureSection({
+  title,
+  meta,
+  actions,
+  children,
+}: StructureSectionProps) {
   return (
     <section className="overflow-hidden rounded-[6px] border border-line bg-canvas">
-      <div className="flex h-8 items-center justify-between border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2">
-        <span>{title}</span>
-        <span className="font-medium text-ink-3 tabular-nums">{meta}</span>
+      <div className="flex h-8 items-center justify-between gap-3 border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2">
+        <span className="truncate">{title}</span>
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-3">{actions}</div>
+        ) : meta ? (
+          <span className="shrink-0 font-medium text-ink-3 tabular-nums">
+            {meta}
+          </span>
+        ) : null}
       </div>
       <div className="overflow-x-auto">{children}</div>
     </section>
@@ -62,16 +73,20 @@ function copyText(text: string, label: string) {
 }
 
 interface TableStructureViewProps {
+  tableName: string;
   structure?: TableStructure;
   isLoading: boolean;
   error: string | null;
 }
 
 export function TableStructureView({
+  tableName,
   structure,
   isLoading,
   error,
 }: TableStructureViewProps) {
+  const navigate = useNavigate();
+
   if (error) {
     return (
       <div className="flex min-h-0 flex-1 flex-col bg-bar p-2 sm:p-3">
@@ -89,6 +104,87 @@ export function TableStructureView({
   const foreignKeys = Array.isArray(structure?.foreignKeys)
     ? structure.foreignKeys
     : [];
+  const createDefinition = structure?.createDefinition ?? "";
+  const pkColumns = Array.isArray(structure?.primaryKey?.columns)
+    ? structure.primaryKey.columns
+    : [];
+  const pkLabel =
+    pkColumns.length > 0
+      ? structure?.primaryKey?.name
+        ? `${pkColumns.join(", ")} (${structure.primaryKey.name})`
+        : pkColumns.join(", ")
+      : "None";
+  const engineInfo = structure?.engineInfo;
+
+  const overviewRows: KeyValueRowProps[] = [
+    { label: "Table", value: structure?.tableName || tableName },
+    ...(structure?.tableSchema
+      ? [{ label: "Schema", value: structure.tableSchema }]
+      : []),
+    { label: "Primary key", value: pkLabel, mono: pkColumns.length > 0 },
+    { label: "Columns", value: columns.length, tabular: true },
+    { label: "Indexes", value: indexes.length, tabular: true },
+    { label: "Foreign keys", value: foreignKeys.length, tabular: true },
+  ];
+
+  const engineRows: KeyValueRowProps[] = [];
+  if (engineInfo) {
+    if (engineInfo.engine) {
+      engineRows.push({ label: "Engine", value: engineInfo.engine });
+    }
+    if (engineInfo.charset) {
+      engineRows.push({
+        label: "Charset",
+        value: engineInfo.charset,
+        mono: true,
+      });
+    }
+    if (engineInfo.collation) {
+      engineRows.push({
+        label: "Collation",
+        value: engineInfo.collation,
+        mono: true,
+      });
+    }
+    if (typeof engineInfo.rowCount === "number") {
+      engineRows.push({
+        label: "Est. rows",
+        value: engineInfo.rowCount.toLocaleString(),
+        tabular: true,
+      });
+    }
+    if (typeof engineInfo.autoIncrement === "number") {
+      engineRows.push({
+        label: "Auto inc.",
+        value: engineInfo.autoIncrement.toLocaleString(),
+        tabular: true,
+      });
+    }
+    if (typeof engineInfo.dataBytes === "number") {
+      engineRows.push({
+        label: "Data size",
+        value: formatBytes(engineInfo.dataBytes),
+        tabular: true,
+      });
+    }
+    if (typeof engineInfo.indexBytes === "number") {
+      engineRows.push({
+        label: "Index size",
+        value: formatBytes(engineInfo.indexBytes),
+        tabular: true,
+      });
+    }
+    if (typeof engineInfo.totalBytes === "number") {
+      engineRows.push({
+        label: "Total size",
+        value: formatBytes(engineInfo.totalBytes),
+        tabular: true,
+      });
+    }
+    if (engineInfo.comment) {
+      engineRows.push({ label: "Comment", value: engineInfo.comment });
+    }
+  }
 
   const pkCount = columns.filter((col) => col.isPrimaryKey).length;
   const hasComments = columns.some((col) => Boolean(col.comment));
@@ -522,176 +618,93 @@ export function TableStructureView({
           </tbody>
         </table>
       </StructureSection>
-    </div>
-  );
-}
 
-interface TableStructureInspectorProps {
-  tableName: string;
-  structure?: TableStructure;
-  isLoading: boolean;
-  error: string | null;
-  onClose: () => void;
-}
+      <StructureSection
+        title="Create Definition"
+        actions={
+          <>
+            <Button
+              variant="link"
+              disabled={isLoading || !createDefinition}
+              onClick={() => copyText(createDefinition, "DDL")}
+            >
+              Copy DDL
+            </Button>
+            <Button
+              variant="link"
+              disabled={isLoading || !createDefinition}
+              onClick={() =>
+                navigate("/editor", { state: { sql: createDefinition } })
+              }
+            >
+              Open in Editor
+            </Button>
+          </>
+        }
+      >
+        {isLoading ? (
+          <div className="flex flex-col gap-2 bg-sql p-3">
+            <Skeleton className="h-3 w-3/4" />
+            <Skeleton className="h-3 w-5/6" />
+            <Skeleton className="h-3 w-2/3" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+        ) : createDefinition ? (
+          <SqlCodeBlock
+            sql={createDefinition}
+            className="rounded-none border-0"
+          />
+        ) : (
+          <div className="bg-canvas px-3 py-3 text-[12px] leading-5 text-ink-3">
+            No CREATE TABLE definition available.
+          </div>
+        )}
+      </StructureSection>
 
-export function TableStructureInspector({
-  tableName,
-  structure,
-  isLoading,
-  error,
-  onClose,
-}: TableStructureInspectorProps) {
-  const navigate = useNavigate();
-
-  const createDefinition = structure?.createDefinition ?? "";
-  const columns = Array.isArray(structure?.columns) ? structure.columns : [];
-  const indexes = Array.isArray(structure?.indexes) ? structure.indexes : [];
-  const foreignKeys = Array.isArray(structure?.foreignKeys)
-    ? structure.foreignKeys
-    : [];
-  const pkColumns = Array.isArray(structure?.primaryKey?.columns)
-    ? structure.primaryKey.columns
-    : [];
-  const pkLabel =
-    pkColumns.length > 0
-      ? structure?.primaryKey?.name
-        ? `${pkColumns.join(", ")} (${structure.primaryKey.name})`
-        : pkColumns.join(", ")
-      : "None";
-  const engineInfo = structure?.engineInfo;
-
-  return (
-    <InspectorPanel
-      onClose={onClose}
-      title="Table Definition"
-      subtitle={structure?.tableSchema || "DDL"}
-      footer={
-        <>
-          <Button
-            variant="secondary"
-            disabled={!createDefinition}
-            onClick={() => copyText(createDefinition, "DDL")}
+      <StructureSection
+        title="Details"
+        meta={structure?.tableSchema || undefined}
+      >
+        {isLoading ? (
+          <div className="flex flex-col gap-1.5 bg-canvas p-3">
+            {["w-28", "w-20", "w-24", "w-10", "w-10", "w-10"].map(
+              (width, index) => (
+                <div key={index} className="flex min-h-5 items-center gap-3">
+                  <Skeleton className="h-3 w-20 shrink-0" />
+                  <Skeleton className={cn("h-3", width)} />
+                </div>
+              ),
+            )}
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "grid grid-cols-1 divide-y divide-line bg-canvas",
+              engineRows.length > 0 &&
+                "@[680px]/workspace:grid-cols-2 @[680px]/workspace:divide-x @[680px]/workspace:divide-y-0",
+            )}
           >
-            Copy DDL
-          </Button>
-          <Button
-            disabled={!createDefinition}
-            onClick={() =>
-              navigate("/editor", { state: { sql: createDefinition } })
-            }
-          >
-            Open in Editor
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <span className="text-[12px] font-medium text-ink-2">
-            Create Definition
-          </span>
-          {isLoading ? (
-            <div className="flex flex-col gap-2 rounded-[6px] border border-line bg-sql p-3">
-              <Skeleton className="h-3 w-3/4" />
-              <Skeleton className="h-3 w-5/6" />
-              <Skeleton className="h-3 w-2/3" />
-              <Skeleton className="h-3 w-1/2" />
+            <div className="flex flex-col gap-1.5 p-3">
+              <span className="text-[12px] font-medium text-ink-2">
+                Overview
+              </span>
+              {overviewRows.map((row) => (
+                <KeyValueRow key={row.label} {...row} />
+              ))}
             </div>
-          ) : error ? (
-            <div className="rounded-[6px] bg-field p-3 font-mono text-[12px] leading-5 break-words text-destructive">
-              {error}
-            </div>
-          ) : createDefinition ? (
-            <SqlCodeBlock sql={createDefinition} />
-          ) : (
-            <div className="rounded-[6px] bg-field p-3 text-[12px] leading-5 text-ink-3">
-              No CREATE TABLE definition available.
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <span className="text-[12px] font-medium text-ink-2">Overview</span>
-          <KeyValueRow
-            label="Table"
-            value={structure?.tableName || tableName}
-          />
-          {structure?.tableSchema && (
-            <KeyValueRow label="Schema" value={structure.tableSchema} />
-          )}
-          <KeyValueRow
-            label="Primary key"
-            value={pkLabel}
-            mono={pkColumns.length > 0}
-          />
-          <KeyValueRow label="Columns" value={columns.length} tabular />
-          <KeyValueRow label="Indexes" value={indexes.length} tabular />
-          <KeyValueRow
-            label="Foreign keys"
-            value={foreignKeys.length}
-            tabular
-          />
-        </div>
-
-        {engineInfo && (
-          <div className="flex flex-col gap-1">
-            <span className="text-[12px] font-medium text-ink-2">
-              Engine &amp; Storage
-            </span>
-            {engineInfo.engine && (
-              <KeyValueRow label="Engine" value={engineInfo.engine} />
-            )}
-            {engineInfo.charset && (
-              <KeyValueRow label="Charset" value={engineInfo.charset} mono />
-            )}
-            {engineInfo.collation && (
-              <KeyValueRow
-                label="Collation"
-                value={engineInfo.collation}
-                mono
-              />
-            )}
-            {typeof engineInfo.rowCount === "number" && (
-              <KeyValueRow
-                label="Est. rows"
-                value={engineInfo.rowCount.toLocaleString()}
-                tabular
-              />
-            )}
-            {typeof engineInfo.autoIncrement === "number" && (
-              <KeyValueRow
-                label="Auto inc."
-                value={engineInfo.autoIncrement.toLocaleString()}
-                tabular
-              />
-            )}
-            {typeof engineInfo.dataBytes === "number" && (
-              <KeyValueRow
-                label="Data size"
-                value={formatBytes(engineInfo.dataBytes)}
-                tabular
-              />
-            )}
-            {typeof engineInfo.indexBytes === "number" && (
-              <KeyValueRow
-                label="Index size"
-                value={formatBytes(engineInfo.indexBytes)}
-                tabular
-              />
-            )}
-            {typeof engineInfo.totalBytes === "number" && (
-              <KeyValueRow
-                label="Total size"
-                value={formatBytes(engineInfo.totalBytes)}
-                tabular
-              />
-            )}
-            {engineInfo.comment && (
-              <KeyValueRow label="Comment" value={engineInfo.comment} />
+            {engineRows.length > 0 && (
+              <div className="flex flex-col gap-1.5 p-3">
+                <span className="text-[12px] font-medium text-ink-2">
+                  Engine &amp; Storage
+                </span>
+                {engineRows.map((row) => (
+                  <KeyValueRow key={row.label} {...row} />
+                ))}
+              </div>
             )}
           </div>
         )}
-      </div>
-    </InspectorPanel>
+      </StructureSection>
+    </div>
   );
 }

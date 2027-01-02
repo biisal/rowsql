@@ -9,20 +9,14 @@ import {
 } from "@/client/@tanstack/react-query.gen";
 import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
 import { CompactPagination, StatusBar } from "@/components/shell/StatusBar";
-import {
-  WorkspaceSplit,
-  isDesktopInspectorViewport,
-} from "@/components/shell/WorkspaceSplit";
+import { WorkspaceSplit } from "@/components/shell/WorkspaceSplit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { DataGrid, type DataGridColumn } from "@/components/data/DataGrid";
 import { RowInspector } from "@/components/rows/RowInspector";
 import { DeleteAlert } from "@/components/tables/DeleteAlert";
-import {
-  TableStructureInspector,
-  TableStructureView,
-} from "@/components/tables/TableStructureView";
+import { TableStructureView } from "@/components/tables/TableStructureView";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useTables } from "@/hooks/useWorkspace";
 import { formatInlineValue, parsePositivePage } from "@/lib/format";
@@ -94,9 +88,6 @@ function TablePageContent({ tableName }: { tableName: string }) {
   const activeTab: TableTab = tabParam === "structure" ? "structure" : "data";
   const isDataTab = activeTab === "data";
   const [pageFilter, setPageFilter] = useState("");
-  const [structureInspectorOpen, setStructureInspectorOpen] = useState(
-    isDesktopInspectorViewport,
-  );
 
   const {
     data: structureData,
@@ -180,9 +171,10 @@ function TablePageContent({ tableName }: { tableName: string }) {
       mod: true,
       allowInEditable: true,
       handler: (event) => {
-        event.preventDefault();
-        if (isDataTab) toggleInspector(tableName, rows);
-        else setStructureInspectorOpen((prev) => !prev);
+        if (isDataTab) {
+          event.preventDefault();
+          toggleInspector(tableName, rows);
+        }
       },
     },
     {
@@ -209,10 +201,7 @@ function TablePageContent({ tableName }: { tableName: string }) {
     {
       key: "Escape",
       handler: () => {
-        if (!isDataTab) {
-          if (structureInspectorOpen) setStructureInspectorOpen(false);
-          return;
-        }
+        if (!isDataTab) return;
         if (inspectorMode === "edit" && selectedRow) {
           setInspectorMode(tableName, "view");
         } else if (inspectorMode !== "closed") {
@@ -229,32 +218,14 @@ function TablePageContent({ tableName }: { tableName: string }) {
   const schemaLabel = isDataTab
     ? defaultSchema
     : structureData?.tableSchema || defaultSchema;
-  const inspectorOpen = isDataTab
-    ? inspectorMode !== "closed"
-    : structureInspectorOpen;
-  const toggleActiveInspector = () => {
-    if (isDataTab) toggleInspector(tableName, rows);
-    else setStructureInspectorOpen((prev) => !prev);
-  };
+  const inspectorOpen = isDataTab && inspectorMode !== "closed";
 
   return (
     <WorkspaceSplit
       inspectorOpen={inspectorOpen}
-      onCloseInspector={
-        isDataTab ? closeInspector : () => setStructureInspectorOpen(false)
-      }
+      onCloseInspector={closeInspector}
       inspector={
-        isDataTab ? (
-          <RowInspector tableName={tableName} rows={rows} />
-        ) : (
-          <TableStructureInspector
-            tableName={tableName}
-            structure={structureData}
-            isLoading={structureLoading}
-            error={structureError?.detail || null}
-            onClose={() => setStructureInspectorOpen(false)}
-          />
-        )
+        isDataTab ? <RowInspector tableName={tableName} rows={rows} /> : null
       }
     >
       <WorkspaceToolbar
@@ -338,16 +309,18 @@ function TablePageContent({ tableName }: { tableName: string }) {
                 Row
               </span>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleActiveInspector}
-              data-active={inspectorOpen}
-              title="Toggle inspector (Cmd+I)"
-              aria-label="Toggle inspector"
-            >
-              <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-            </Button>
+            {isDataTab && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => toggleInspector(tableName, rows)}
+                data-active={inspectorOpen}
+                title="Toggle inspector (Cmd+I)"
+                aria-label="Toggle inspector"
+              >
+                <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </Button>
+            )}
           </>
         }
       />
@@ -417,6 +390,7 @@ function TablePageContent({ tableName }: { tableName: string }) {
       ) : (
         <>
           <TableStructureView
+            tableName={tableName}
             structure={structureData}
             isLoading={structureLoading}
             error={structureError?.detail || null}
