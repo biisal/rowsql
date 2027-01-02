@@ -2,20 +2,27 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { PanelRight, Plus, RefreshCw, Search } from "lucide-react";
-import type { ColValue, RowSet } from "@/client";
+import type { RowSet } from "@/client";
 import {
-  listColumnsOptions,
+  getTableStructureOptions,
   listRowsOptions,
 } from "@/client/@tanstack/react-query.gen";
 import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
 import { CompactPagination, StatusBar } from "@/components/shell/StatusBar";
-import { WorkspaceSplit } from "@/components/shell/WorkspaceSplit";
+import {
+  WorkspaceSplit,
+  isDesktopInspectorViewport,
+} from "@/components/shell/WorkspaceSplit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { DataGrid, type DataGridColumn } from "@/components/data/DataGrid";
 import { RowInspector } from "@/components/rows/RowInspector";
 import { DeleteAlert } from "@/components/tables/DeleteAlert";
+import {
+  TableStructureInspector,
+  TableStructureView,
+} from "@/components/tables/TableStructureView";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useTables } from "@/hooks/useWorkspace";
 import { formatInlineValue, parsePositivePage } from "@/lib/format";
@@ -85,21 +92,32 @@ function TablePageContent({ tableName }: { tableName: string }) {
 
   const tabParam = searchParams.get("tab");
   const activeTab: TableTab = tabParam === "structure" ? "structure" : "data";
+  const isDataTab = activeTab === "data";
   const [pageFilter, setPageFilter] = useState("");
+  const [structureInspectorOpen, setStructureInspectorOpen] = useState(
+    isDesktopInspectorViewport,
+  );
 
   const {
     data: structureData,
     isLoading: structureLoading,
+    isFetching: structureFetching,
     error: structureError,
+    refetch: refetchStructure,
   } = useQuery({
-    ...listColumnsOptions({ path: { tableName } }),
+    ...getTableStructureOptions({ path: { tableName } }),
     enabled: activeTab === "structure",
   });
 
-  const structureCols = useMemo(
-    () => (Array.isArray(structureData) ? structureData : []),
-    [structureData],
-  );
+  const structureCols = Array.isArray(structureData?.columns)
+    ? structureData.columns
+    : [];
+  const structureIndexes = Array.isArray(structureData?.indexes)
+    ? structureData.indexes
+    : [];
+  const structureForeignKeys = Array.isArray(structureData?.foreignKeys)
+    ? structureData.foreignKeys
+    : [];
 
   const setActiveTab = (tab: TableTab) => {
     setSearchParams((prev) => {
@@ -156,69 +174,6 @@ function TablePageContent({ tableName }: { tableName: string }) {
     );
   }, [rows, pageFilter]);
 
-  const structureGridCols = useMemo<DataGridColumn<ColValue>[]>(
-    () => [
-      {
-        id: "columnName",
-        header: "Column",
-        accessorFn: (col) => col.columnName,
-        isPk: false,
-      },
-      {
-        id: "dataType",
-        header: "Data Type",
-        accessorFn: (col) => col.columnType?.dataType,
-        renderCell: (val) => (
-          <span className="font-mono text-[12px] leading-4 text-ink-2">
-            {String(val ?? "")}
-          </span>
-        ),
-      },
-      {
-        id: "nullable",
-        header: "Nullable",
-        accessorFn: (col) => (col.columnType?.isNull ? "YES" : "NOT NULL"),
-        renderCell: (val) => (
-          <span className={val === "YES" ? "text-ink-2" : "text-ink"}>
-            {String(val)}
-          </span>
-        ),
-      },
-      {
-        id: "key",
-        header: "Key",
-        accessorFn: (col) =>
-          col.columnType?.isPk
-            ? "PK"
-            : col.columnType?.isUnique
-              ? "UNIQUE"
-              : "—",
-        renderCell: (val) => <span className="text-ink-2">{String(val)}</span>,
-      },
-      {
-        id: "default",
-        header: "Default",
-        accessorFn: (col) => (col.columnType?.hasDefault ? "Has default" : "—"),
-        renderCell: (val) => <span className="text-ink-2">{String(val)}</span>,
-      },
-      {
-        id: "autoInc",
-        header: "Auto Inc",
-        accessorFn: (col) => (col.columnType?.hasAutoIncrement ? "Yes" : "—"),
-        renderCell: (val) => <span className="text-ink-2">{String(val)}</span>,
-      },
-      {
-        id: "inputType",
-        header: "Form Input",
-        accessorFn: (col) => col.columnType?.inputType,
-        renderCell: (val) => (
-          <span className="text-ink-2">{String(val ?? "")}</span>
-        ),
-      },
-    ],
-    [],
-  );
-
   useKeyboardShortcuts([
     {
       key: "i",
@@ -226,7 +181,8 @@ function TablePageContent({ tableName }: { tableName: string }) {
       allowInEditable: true,
       handler: (event) => {
         event.preventDefault();
-        if (activeTab === "data") toggleInspector(tableName, rows);
+        if (isDataTab) toggleInspector(tableName, rows);
+        else setStructureInspectorOpen((prev) => !prev);
       },
     },
     {
@@ -238,7 +194,7 @@ function TablePageContent({ tableName }: { tableName: string }) {
     {
       key: "e",
       handler: () => {
-        if (activeTab === "data" && selectedRow) {
+        if (isDataTab && selectedRow) {
           openRowEdit(tableName, selectedRow.key);
         }
       },
@@ -246,12 +202,17 @@ function TablePageContent({ tableName }: { tableName: string }) {
     {
       key: "r",
       handler: () => {
-        refetchRows();
+        if (isDataTab) refetchRows();
+        else void refetchStructure();
       },
     },
     {
       key: "Escape",
       handler: () => {
+        if (!isDataTab) {
+          if (structureInspectorOpen) setStructureInspectorOpen(false);
+          return;
+        }
         if (inspectorMode === "edit" && selectedRow) {
           setInspectorMode(tableName, "view");
         } else if (inspectorMode !== "closed") {
@@ -265,24 +226,44 @@ function TablePageContent({ tableName }: { tableName: string }) {
 
   const totalRows = data?.rowCount ?? 0;
   const totalPages = data?.totalPages ?? 0;
-  const pkCount = structureCols.filter((c) => c.columnType?.isPk).length;
-  const uniqueCount = structureCols.filter(
-    (c) => c.columnType?.isUnique,
-  ).length;
+  const schemaLabel = isDataTab
+    ? defaultSchema
+    : structureData?.tableSchema || defaultSchema;
+  const inspectorOpen = isDataTab
+    ? inspectorMode !== "closed"
+    : structureInspectorOpen;
+  const toggleActiveInspector = () => {
+    if (isDataTab) toggleInspector(tableName, rows);
+    else setStructureInspectorOpen((prev) => !prev);
+  };
 
   return (
     <WorkspaceSplit
-      inspectorOpen={activeTab === "data" && inspectorMode !== "closed"}
-      onCloseInspector={closeInspector}
-      inspector={<RowInspector tableName={tableName} rows={rows} />}
+      inspectorOpen={inspectorOpen}
+      onCloseInspector={
+        isDataTab ? closeInspector : () => setStructureInspectorOpen(false)
+      }
+      inspector={
+        isDataTab ? (
+          <RowInspector tableName={tableName} rows={rows} />
+        ) : (
+          <TableStructureInspector
+            tableName={tableName}
+            structure={structureData}
+            isLoading={structureLoading}
+            error={structureError?.detail || null}
+            onClose={() => setStructureInspectorOpen(false)}
+          />
+        )
+      }
     >
       <WorkspaceToolbar
         left={
           <>
-            {defaultSchema && (
+            {schemaLabel && (
               <>
                 <span className="hidden text-[12px] leading-4 text-ink-3 @[540px]/workspace:inline">
-                  {defaultSchema}
+                  {schemaLabel}
                 </span>
                 <span className="hidden text-[12px] leading-4 text-ink-3 @[540px]/workspace:inline">
                   /
@@ -293,7 +274,7 @@ function TablePageContent({ tableName }: { tableName: string }) {
               {tableName}
             </h1>
             <span className="hidden text-[12px] leading-4 text-ink-3 tabular-nums @[720px]/workspace:inline">
-              {activeTab === "data"
+              {isDataTab
                 ? `${totalRows.toLocaleString()} rows`
                 : `${structureCols.length} columns`}
             </span>
@@ -312,7 +293,7 @@ function TablePageContent({ tableName }: { tableName: string }) {
         }
         right={
           <>
-            {activeTab === "data" && (
+            {isDataTab && (
               <div className="relative hidden items-center @[820px]/workspace:flex">
                 <Search
                   className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
@@ -331,13 +312,18 @@ function TablePageContent({ tableName }: { tableName: string }) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={refetchRows}
+              onClick={() => {
+                if (isDataTab) refetchRows();
+                else void refetchStructure();
+              }}
               title="Refresh (R)"
               aria-label="Refresh"
             >
               <RefreshCw
                 className={
-                  isFetching ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"
+                  (isDataTab ? isFetching : structureFetching)
+                    ? "h-3.5 w-3.5 animate-spin"
+                    : "h-3.5 w-3.5"
                 }
                 strokeWidth={1.5}
               />
@@ -352,23 +338,21 @@ function TablePageContent({ tableName }: { tableName: string }) {
                 Row
               </span>
             </Button>
-            {activeTab === "data" && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => toggleInspector(tableName, rows)}
-                data-active={inspectorMode !== "closed"}
-                title="Toggle inspector (Cmd+I)"
-                aria-label="Toggle inspector"
-              >
-                <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-              </Button>
-            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleActiveInspector}
+              data-active={inspectorOpen}
+              title="Toggle inspector (Cmd+I)"
+              aria-label="Toggle inspector"
+            >
+              <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </Button>
           </>
         }
       />
 
-      {activeTab === "data" ? (
+      {isDataTab ? (
         <>
           <div className="flex h-9 shrink-0 items-center border-b border-line bg-bar px-3 @[820px]/workspace:hidden">
             <div className="relative flex w-full items-center">
@@ -432,19 +416,25 @@ function TablePageContent({ tableName }: { tableName: string }) {
         </>
       ) : (
         <>
-          <DataGrid
-            columns={structureGridCols}
-            rows={structureCols}
-            getRowId={(col) => col.columnName}
-            loading={structureLoading}
+          <TableStructureView
+            structure={structureData}
+            isLoading={structureLoading}
             error={structureError?.detail || null}
-            emptyMessage="No columns found."
           />
           <StatusBar
             left={
               <span>
-                {structureCols.length} columns · {pkCount} primary key ·{" "}
-                {uniqueCount} unique
+                {structureCols.length}{" "}
+                {structureCols.length === 1 ? "column" : "columns"} ·{" "}
+                {structureIndexes.length}{" "}
+                {structureIndexes.length === 1 ? "index" : "indexes"} ·{" "}
+                {structureForeignKeys.length}{" "}
+                {structureForeignKeys.length === 1
+                  ? "foreign key"
+                  : "foreign keys"}
+                {structureData?.engineInfo?.engine
+                  ? ` · ${structureData.engineInfo.engine}`
+                  : ""}
               </span>
             }
             right={
@@ -453,7 +443,9 @@ function TablePageContent({ tableName }: { tableName: string }) {
                 onClick={() =>
                   navigate("/editor", {
                     state: {
-                      sql: `-- Alter schema for ${tableName}\nSELECT * FROM ${tableName} LIMIT 50;`,
+                      sql:
+                        structureData?.createDefinition ||
+                        `-- Alter schema for ${tableName}\nSELECT * FROM ${tableName} LIMIT 50;`,
                     },
                   })
                 }

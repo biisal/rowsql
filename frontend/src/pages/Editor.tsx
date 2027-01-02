@@ -203,7 +203,9 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
                 predicate: (q) => {
                   const first = q.queryKey[0] as { _id?: string } | undefined;
                   return (
-                    first?._id === "listRows" || first?._id === "listColumns"
+                    first?._id === "listRows" ||
+                    first?._id === "listColumns" ||
+                    first?._id === "getTableStructure"
                   );
                 },
               }),
