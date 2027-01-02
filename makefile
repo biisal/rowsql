@@ -1,8 +1,7 @@
 GREETING := Hello from RowSQL!
 SHELL := /bin/bash
 
-.PHONY: default backend-build frontend-build backend-dev frontend-dev dev build run doc test release lint clean install format
-.ONESHELL:
+.PHONY: default backend-build frontend-build backend-dev frontend-dev dev build run doc test release lint clean install setup format format-check
 
 default:
 	@echo "$(GREETING)"
@@ -50,8 +49,9 @@ lint:
 	golangci-lint run
 	cd ./frontend && pnpm lint
 
-lint-staged:
-	cd frontend && pnpx lint-staged
+setup:
+	git config core.hooksPath .githooks
+	chmod +x .githooks/*
 
 clean:
 	rm -rf dist/
@@ -69,5 +69,5 @@ format:
 	cd ./frontend && pnpm run format
 
 format-check:
-	gofmt -l .
+	! gofmt -l . | grep .
 	cd ./frontend && pnpm run format:check
