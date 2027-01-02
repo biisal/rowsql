@@ -34,6 +34,27 @@ func TestEncodeDecodeRoundTrip(t *testing.T) {
 	}
 }
 
+func TestEncodeDecodeUniqueRoundTrip(t *testing.T) {
+	t.Parallel()
+	original := Key{
+		Kind:    KindUnique,
+		Columns: []string{"email"},
+		Values:  []any{"a@example.com"},
+	}
+
+	encoded, err := original.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := Decode(encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(decoded, original) {
+		t.Fatalf("decoded = %#v, want %#v", decoded, original)
+	}
+}
+
 func TestDecodeRejectsInvalidKeys(t *testing.T) {
 	t.Parallel()
 	validJSON := func(key Key) string {
@@ -41,11 +62,13 @@ func TestDecodeRejectsInvalidKeys(t *testing.T) {
 		return encoded
 	}
 	tests := map[string]string{
-		"not base64":        "!!!",
-		"not json":          "bm90LWpzb24",
-		"unknown kind":      validJSON(Key{Kind: "other", Columns: []string{"id"}, Values: []any{1}}),
-		"no columns":        validJSON(Key{Kind: KindPrimary}),
-		"length mismatched": validJSON(Key{Kind: KindPrimary, Columns: []string{"id"}, Values: []any{1, 2}}),
+		"not base64":          "!!!",
+		"not json":            "bm90LWpzb24",
+		"unknown kind":        validJSON(Key{Kind: "other", Columns: []string{"id"}, Values: []any{1}}),
+		"removed physical":    validJSON(Key{Kind: "physical", Columns: []string{"rowid"}, Values: []any{1}}),
+		"removed all columns": validJSON(Key{Kind: "all", Columns: []string{"a"}, Values: []any{1}}),
+		"no columns":          validJSON(Key{Kind: KindPrimary}),
+		"length mismatched":   validJSON(Key{Kind: KindPrimary, Columns: []string{"id"}, Values: []any{1, 2}}),
 	}
 	for name, encoded := range tests {
 		if _, err := Decode(encoded); err == nil {

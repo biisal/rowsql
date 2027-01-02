@@ -77,19 +77,9 @@ func TestListRows(t *testing.T) {
 			wantArgs: []any{10},
 		},
 		{
-			name: "sqlite physical row id", driver: configs.DriverSQLite, table: "notes",
-			options: ListRowsOptions{Limit: 10, IncludePhysicalRowID: true, DefaultOrderColumns: []string{"rowid"}},
-			wantSQL: `SELECT rowid AS "_rowsql_row_id", * FROM "notes" ORDER BY "rowid" LIMIT $1`, wantArgs: []any{10},
-		},
-		{
-			name: "postgres physical row id", driver: configs.DriverPostgres, table: "notes",
-			options: ListRowsOptions{Limit: 10, IncludePhysicalRowID: true},
-			wantSQL: `SELECT ctid::text AS "_rowsql_row_id", * FROM "notes" LIMIT $1`, wantArgs: []any{10},
-		},
-		{
-			name: "mysql has no physical row id", driver: configs.DriverMySQL, table: "notes",
-			options: ListRowsOptions{Limit: 10, IncludePhysicalRowID: true},
-			wantErr: apperr.ErrorPhysicalRowIDUnsupported,
+			name: "default order by unique key", driver: configs.DriverSQLite, table: "users",
+			options: ListRowsOptions{Limit: 10, DefaultOrderColumns: []string{"email"}},
+			wantSQL: `SELECT * FROM "users" ORDER BY "email" LIMIT $1`, wantArgs: []any{10},
 		},
 		{
 			name:    "empty table",
@@ -169,14 +159,18 @@ func TestDeleteRow(t *testing.T) {
 			wantSQL: `DELETE FROM "users" WHERE "user_id" = $1 AND "role_id" = $2`, wantArgs: []any{1, 20},
 		},
 		{
-			name: "postgres physical row id", driver: configs.DriverPostgres,
-			key:     rowkey.Key{Kind: rowkey.KindPhysical, Columns: []string{"ctid"}, Values: []any{"(0,1)"}},
-			wantSQL: `DELETE FROM "users" WHERE "ctid" = $1::text::tid`, wantArgs: []any{"(0,1)"},
+			name: "unique key", driver: configs.DriverPostgres,
+			key:     rowkey.Key{Kind: rowkey.KindUnique, Columns: []string{"email"}, Values: []any{"a@example.com"}},
+			wantSQL: `DELETE FROM "users" WHERE "email" = $1`, wantArgs: []any{"a@example.com"},
 		},
 		{
-			name: "mysql all columns limits to one row and matches null", driver: configs.DriverMySQL,
-			key:     rowkey.Key{Kind: rowkey.KindAllColumns, Columns: []string{"a", "b"}, Values: []any{1, nil}},
-			wantSQL: "DELETE FROM `users` WHERE `a` = ? AND `b` IS NULL LIMIT 1", wantArgs: []any{1},
+			name: "mysql composite unique key", driver: configs.DriverMySQL,
+			key: rowkey.Key{
+				Kind:    rowkey.KindUnique,
+				Columns: []string{"org_id", "code"},
+				Values:  []any{1, "a"},
+			},
+			wantSQL: "DELETE FROM `users` WHERE `org_id` = ? AND `code` = ?", wantArgs: []any{1, "a"},
 		},
 	}
 	for _, tt := range tests {
@@ -199,7 +193,7 @@ func TestDeleteRowRejectsInvalidKeys(t *testing.T) {
 	invalidKeys := []rowkey.Key{
 		{},
 		{Kind: rowkey.KindPrimary, Columns: []string{"id"}},
-		{Kind: rowkey.KindPhysical, Columns: []string{"rowid"}, Values: []any{1}},
+		{Kind: rowkey.KindUnique, Columns: []string{"email"}, Values: []any{}},
 	}
 	for _, key := range invalidKeys {
 		if _, _, err := builder.DeleteRow("users", key); !errors.Is(err, rowkey.ErrInvalidKey) {
@@ -221,6 +215,35 @@ func TestUpdateRowNumbersArgumentsAcrossSetAndWhere(t *testing.T) {
 	}
 	if !reflect.DeepEqual(args, []any{"new", 5, 9}) {
 		t.Fatalf("args = %v", args)
+	}
+}
+
+func TestSelectAndUpdateByUniqueKey(t *testing.T) {
+	t.Parallel()
+	builder := newTestBuilder(t, configs.DriverPostgres)
+	key := rowkey.Key{Kind: rowkey.KindUnique, Columns: []string{"email"}, Values: []any{"a@example.com"}}
+
+	selectSQL, selectArgs, err := builder.SelectRow("users", key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `SELECT * FROM "users" WHERE "email" = $1 LIMIT $2`; selectSQL != want {
+		t.Fatalf("selectSQL = %s, want %s", selectSQL, want)
+	}
+	if !reflect.DeepEqual(selectArgs, []any{"a@example.com", 1}) {
+		t.Fatalf("selectArgs = %v", selectArgs)
+	}
+
+	changes := []models.ColValue{{ColumnName: "name", Value: "Ann"}}
+	updateSQL, updateArgs, err := builder.UpdateRow("users", changes, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `UPDATE "users" SET "name" = $1 WHERE "email" = $2`; updateSQL != want {
+		t.Fatalf("updateSQL = %s, want %s", updateSQL, want)
+	}
+	if !reflect.DeepEqual(updateArgs, []any{"Ann", "a@example.com"}) {
+		t.Fatalf("updateArgs = %v", updateArgs)
 	}
 }
 

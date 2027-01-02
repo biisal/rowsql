@@ -11,6 +11,7 @@ import (
 	"github.com/biisal/rowsql/internal/apperr"
 	"github.com/biisal/rowsql/internal/database/models"
 	"github.com/biisal/rowsql/internal/database/queries"
+	"github.com/biisal/rowsql/internal/database/rowkey"
 	"github.com/jmoiron/sqlx"
 
 	_ "modernc.org/sqlite"
@@ -125,10 +126,12 @@ func scenarioDatabases(t *testing.T) map[string]func(t *testing.T) scenarioDatab
 func TestScenariosAcrossDatabases(t *testing.T) {
 	t.Parallel()
 	scenarios := map[string]func(t *testing.T, database scenarioDatabase){
-		"update row without primary key":         scenarioUpdateWithoutPrimaryKey,
+		"keyless table is read-only for edits":   scenarioKeylessTableReadOnlyForEditAndDelete,
 		"delete row with null column":            scenarioDeleteRowWithNull,
 		"delete from composite primary key":      scenarioCompositePrimaryKey,
-		"delete one of two identical rows":       scenarioDuplicateRows,
+		"unique key without primary key":         scenarioUniqueKeyWithoutPrimaryKey,
+		"composite unique without primary key":   scenarioCompositeUniqueWithoutPrimaryKey,
+		"nullable unique is read-only":           scenarioNullableUniqueIsReadOnly,
 		"delete twice reports row not found":     scenarioDeleteTwice,
 		"change a primary key value":             scenarioChangePrimaryKey,
 		"column metadata":                        scenarioColumnMetadata,
@@ -154,24 +157,49 @@ func TestScenariosAcrossDatabases(t *testing.T) {
 	}
 }
 
-func scenarioUpdateWithoutPrimaryKey(t *testing.T, database scenarioDatabase) {
+func scenarioKeylessTableReadOnlyForEditAndDelete(t *testing.T, database scenarioDatabase) {
 	database.freshTable(t, "sc_people", "CREATE TABLE sc_people (name VARCHAR(50) NOT NULL, age INTEGER)")
-	database.exec(t, "INSERT INTO sc_people (name, age) VALUES ('old', 30), ('other', 40)")
+	database.exec(t, "INSERT INTO sc_people (name, age) VALUES ('same', 30), ('same', 30)")
 	repository := database.repository(t)
+	ctx := context.Background()
 
-	row := findRow(t, repository, "sc_people", map[string]string{"name": "old"})
-	form := formFor(map[string]any{"name": "new", "age": 31}, "name", "age")
-	if err := repository.UpdateRow(context.Background(), "sc_people", row.Key, form); err != nil {
+	rows, err := repository.ListRows(ctx, ListDataProps{TableName: "sc_people", Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 || rows[0].Key != "" || rows[1].Key != "" {
+		t.Fatalf("expected keyless rows with empty key, got %+v", rows)
+	}
+	if err := repository.InsertRow(
+		ctx,
+		"sc_people",
+		formFor(map[string]any{"name": "added", "age": 40}, "name", "age"),
+	); err != nil {
 		t.Fatal(err)
 	}
 
-	findRow(t, repository, "sc_people", map[string]string{"name": "new", "age": "31"})
-	findRow(t, repository, "sc_people", map[string]string{"name": "other", "age": "40"})
+	if _, err := repository.GetRow(ctx, "sc_people", ""); !errors.Is(err, apperr.ErrorRowNotEditable) {
+		t.Fatalf("GetRow error = %v, want ErrorRowNotEditable", err)
+	}
+	form := formFor(map[string]any{"name": "new", "age": 31}, "name", "age")
+	if err := repository.UpdateRow(ctx, "sc_people", "", form); !errors.Is(err, apperr.ErrorRowNotEditable) {
+		t.Fatalf("UpdateRow error = %v, want ErrorRowNotEditable", err)
+	}
+	if err := repository.DeleteRow(ctx, "sc_people", ""); !errors.Is(err, apperr.ErrorRowNotEditable) {
+		t.Fatalf("DeleteRow error = %v, want ErrorRowNotEditable", err)
+	}
+	if got := len(allRows(t, repository, "sc_people")); got != 3 {
+		t.Fatalf("rows left = %d, want 3", got)
+	}
 }
 
 func scenarioDeleteRowWithNull(t *testing.T, database scenarioDatabase) {
-	database.freshTable(t, "sc_notes", "CREATE TABLE sc_notes (title VARCHAR(50), body VARCHAR(50))")
-	database.exec(t, "INSERT INTO sc_notes (title, body) VALUES ('first', NULL), ('second', 'x')")
+	database.freshTable(
+		t,
+		"sc_notes",
+		"CREATE TABLE sc_notes (id INTEGER PRIMARY KEY, title VARCHAR(50), body VARCHAR(50))",
+	)
+	database.exec(t, "INSERT INTO sc_notes (id, title, body) VALUES (1, 'first', NULL), (2, 'second', 'x')")
 	repository := database.repository(t)
 
 	row := findRow(t, repository, "sc_notes", map[string]string{"title": "first"})
@@ -203,17 +231,127 @@ func scenarioCompositePrimaryKey(t *testing.T, database scenarioDatabase) {
 	}
 }
 
-func scenarioDuplicateRows(t *testing.T, database scenarioDatabase) {
-	database.freshTable(t, "sc_duplicates", "CREATE TABLE sc_duplicates (label VARCHAR(20), amount INTEGER)")
-	database.exec(t, "INSERT INTO sc_duplicates VALUES ('same', 1), ('same', 1), ('other', 2)")
+func scenarioUniqueKeyWithoutPrimaryKey(t *testing.T, database scenarioDatabase) {
+	database.freshTable(
+		t,
+		"sc_unique_only",
+		"CREATE TABLE sc_unique_only (email VARCHAR(50) NOT NULL UNIQUE, label VARCHAR(20))",
+	)
+	database.exec(
+		t,
+		"INSERT INTO sc_unique_only VALUES ('b@example.com', 'same'), ('a@example.com', 'same')",
+	)
 	repository := database.repository(t)
+	ctx := context.Background()
 
-	row := findRow(t, repository, "sc_duplicates", map[string]string{"label": "same"})
-	if err := repository.DeleteRow(context.Background(), "sc_duplicates", row.Key); err != nil {
+	rows, err := repository.ListRows(ctx, ListDataProps{TableName: "sc_unique_only", Limit: 10})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got := len(allRows(t, repository, "sc_duplicates")); got != 2 {
+	if len(rows) != 2 || rowValues(rows[0])["email"] != "a@example.com" {
+		t.Fatalf("rows not ordered by unique column: %+v", rows)
+	}
+	decoded, err := rowkey.Decode(rows[0].Key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decoded.Kind != rowkey.KindUnique {
+		t.Fatalf("key kind = %s, want %s", decoded.Kind, rowkey.KindUnique)
+	}
+
+	update := formFor(map[string]any{"email": "a@example.com", "label": "updated"}, "email", "label")
+	if err := repository.UpdateRow(ctx, "sc_unique_only", rows[0].Key, update); err != nil {
+		t.Fatal(err)
+	}
+	findRow(t, repository, "sc_unique_only", map[string]string{"email": "a@example.com", "label": "updated"})
+	findRow(t, repository, "sc_unique_only", map[string]string{"email": "b@example.com", "label": "same"})
+
+	if err := repository.DeleteRow(ctx, "sc_unique_only", rows[0].Key); err != nil {
+		t.Fatal(err)
+	}
+	remaining := allRows(t, repository, "sc_unique_only")
+	if len(remaining) != 1 || remaining[0]["email"] != "b@example.com" {
+		t.Fatalf("remaining = %v", remaining)
+	}
+}
+
+func scenarioCompositeUniqueWithoutPrimaryKey(t *testing.T, database scenarioDatabase) {
+	database.freshTable(
+		t,
+		"sc_comp_unique",
+		"CREATE TABLE sc_comp_unique (org_id INTEGER NOT NULL, code VARCHAR(20) NOT NULL, label VARCHAR(20), UNIQUE (org_id, code))",
+	)
+	database.exec(
+		t,
+		"INSERT INTO sc_comp_unique VALUES (2, 'a', 'two'), (1, 'b', 'one-b'), (1, 'a', 'one-a')",
+	)
+	repository := database.repository(t)
+	ctx := context.Background()
+
+	rows, err := repository.ListRows(ctx, ListDataProps{TableName: "sc_comp_unique", Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 || rowValues(rows[0])["org_id"] != "1" || rowValues(rows[0])["code"] != "a" {
+		t.Fatalf("rows not ordered by composite unique key: %+v", rows)
+	}
+	decoded, err := rowkey.Decode(rows[0].Key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decoded.Kind != rowkey.KindUnique || fmt.Sprint(decoded.Columns) != "[org_id code]" {
+		t.Fatalf("decoded key = %+v", decoded)
+	}
+
+	update := formFor(map[string]any{"org_id": 1, "code": "a", "label": "updated"}, "org_id", "code", "label")
+	if err := repository.UpdateRow(ctx, "sc_comp_unique", rows[0].Key, update); err != nil {
+		t.Fatal(err)
+	}
+	findRow(t, repository, "sc_comp_unique", map[string]string{"org_id": "1", "code": "a", "label": "updated"})
+
+	if err := repository.DeleteRow(ctx, "sc_comp_unique", rows[0].Key); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(allRows(t, repository, "sc_comp_unique")); got != 2 {
 		t.Fatalf("rows left = %d, want 2", got)
+	}
+}
+
+func scenarioNullableUniqueIsReadOnly(t *testing.T, database scenarioDatabase) {
+	database.freshTable(
+		t,
+		"sc_nullable_unique",
+		"CREATE TABLE sc_nullable_unique (code VARCHAR(20) UNIQUE, label VARCHAR(20))",
+	)
+	database.exec(
+		t,
+		"INSERT INTO sc_nullable_unique VALUES ('x', 'one'), (NULL, 'keep'), (NULL, 'drop')",
+	)
+	repository := database.repository(t)
+	ctx := context.Background()
+
+	nonNullRow := findRow(t, repository, "sc_nullable_unique", map[string]string{"code": "x"})
+	if nonNullRow.Key != "" {
+		t.Fatalf("non-null row key = %q, want empty", nonNullRow.Key)
+	}
+
+	dropRow := findRow(t, repository, "sc_nullable_unique", map[string]string{"label": "drop"})
+	if dropRow.Key != "" {
+		t.Fatalf("null row key = %q, want empty", dropRow.Key)
+	}
+
+	if err := repository.DeleteRow(
+		ctx,
+		"sc_nullable_unique",
+		dropRow.Key,
+	); !errors.Is(
+		err,
+		apperr.ErrorRowNotEditable,
+	) {
+		t.Fatalf("DeleteRow error = %v, want ErrorRowNotEditable", err)
+	}
+	if got := len(allRows(t, repository, "sc_nullable_unique")); got != 3 {
+		t.Fatalf("rows left = %d, want 3", got)
 	}
 }
 
@@ -587,8 +725,12 @@ func scenarioReservedWordTable(t *testing.T, database scenarioDatabase) {
 }
 
 func scenarioKeyAcrossRepositories(t *testing.T, database scenarioDatabase) {
-	database.freshTable(t, "sc_restart", "CREATE TABLE sc_restart (name VARCHAR(20), note VARCHAR(20))")
-	database.exec(t, "INSERT INTO sc_restart VALUES ('a', NULL), ('b', 'x')")
+	database.freshTable(
+		t,
+		"sc_restart",
+		"CREATE TABLE sc_restart (id INTEGER PRIMARY KEY, name VARCHAR(20), note VARCHAR(20))",
+	)
+	database.exec(t, "INSERT INTO sc_restart VALUES (1, 'a', NULL), (2, 'b', 'x')")
 	key := findRow(t, database.repository(t), "sc_restart", map[string]string{"name": "b"}).Key
 
 	restarted := database.repository(t)
@@ -596,7 +738,7 @@ func scenarioKeyAcrossRepositories(t *testing.T, database scenarioDatabase) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if valueText(columns[0].Value) != "b" {
+	if valueText(columns[1].Value) != "b" {
 		t.Fatalf("GetRow returned %v", columns)
 	}
 	if err := restarted.DeleteRow(context.Background(), "sc_restart", key); err != nil {

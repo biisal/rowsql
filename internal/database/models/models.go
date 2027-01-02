@@ -25,14 +25,15 @@ type ColumnTypePreset struct {
 }
 
 type ColType struct {
-	DataType         string `json:"dataType"`
-	HasAutoIncrement bool   `json:"hasAutoIncrement"`
-	HasDefault       bool   `json:"hasDefault"`
-	IsUnique         bool   `json:"isUnique"`
-	IsPk             bool   `json:"isPk"`
-	IsNull           bool   `json:"isNull"`
-	PkPosition       int    `json:"-"`
-	InputType        string `json:"inputType,omitempty" enum:"text,number,checkbox,textarea,json,select"`
+	DataType          string `json:"dataType"`
+	HasAutoIncrement  bool   `json:"hasAutoIncrement"`
+	HasDefault        bool   `json:"hasDefault"`
+	IsUnique          bool   `json:"isUnique"`
+	IsPk              bool   `json:"isPk"`
+	IsNull            bool   `json:"isNull"`
+	PkPosition        int    `json:"-"`
+	UniqueKeyPosition int    `json:"-"`
+	InputType         string `json:"inputType,omitempty" enum:"text,number,checkbox,textarea,json,select"`
 }
 type ColValue struct {
 	ColumnName   string  `json:"columnName"`

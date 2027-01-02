@@ -40,12 +40,6 @@ func (postgresDialect) TypePresets() []models.ColumnTypePreset {
 
 func (postgresDialect) InsertDefaultValuesClause() string { return "DEFAULT VALUES" }
 
-func (postgresDialect) LimitsWritesToOneRow() bool { return false }
-
-func (postgresDialect) PhysicalRowID() (PhysicalRowID, bool) {
-	return PhysicalRowID{Column: "ctid", SelectExpr: "ctid::text", BindSuffix: "::text::tid"}, true
-}
-
 func (postgresDialect) CheckTableExists(tableName string) (string, []any) {
 	return `SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1`, []any{
 		tableName,
@@ -70,7 +64,8 @@ SELECT
     COALESCE(single_unique.is_unique, false) AS is_unique,
     (c.is_identity = 'YES' OR COALESCE(c.column_default, '') LIKE 'nextval(%') AS is_auto_increment,
     (c.is_nullable = 'YES') AS is_nullable,
-    COALESCE(primary_key.position, 0) AS pk_position
+    COALESCE(primary_key.position, 0) AS pk_position,
+    COALESCE(unique_key.position, 0) AS unique_key_position
 FROM information_schema.columns c
 LEFT JOIN (
     SELECT a.attname AS column_name, key_column.position::int AS position
@@ -88,8 +83,40 @@ LEFT JOIN (
     JOIN pg_namespace n ON n.oid = t.relnamespace
     JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = i.indkey[0]
     WHERE i.indisunique AND NOT i.indisprimary AND i.indnatts = 1
+      AND i.indkey[0] > 0 AND i.indpred IS NULL
       AND t.relname = $1 AND n.nspname = current_schema()
 ) single_unique ON single_unique.column_name = c.column_name
+LEFT JOIN (
+    SELECT a.attname AS column_name, kc.position::int AS position
+    FROM pg_class t
+    JOIN pg_namespace n ON n.oid = t.relnamespace
+    JOIN pg_index i ON i.indrelid = t.oid AND i.indexrelid = (
+        SELECT u.indexrelid
+        FROM pg_index u
+        WHERE u.indrelid = t.oid
+          AND u.indisunique
+          AND u.indisvalid
+          AND NOT u.indisprimary
+          AND u.indpred IS NULL
+          AND u.indexprs IS NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM pg_index pk WHERE pk.indrelid = t.oid AND pk.indisprimary
+          )
+          AND NOT EXISTS (
+              SELECT 1
+              FROM unnest(u.indkey) WITH ORDINALITY AS ukc(attnum, pos)
+              LEFT JOIN pg_attribute ua ON ua.attrelid = t.oid AND ua.attnum = ukc.attnum
+              WHERE ukc.pos <= u.indnkeyatts AND NOT COALESCE(ua.attnotnull, false)
+          )
+        ORDER BY u.indnkeyatts, u.indexrelid
+        LIMIT 1
+    )
+    CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS kc(attnum, position)
+    JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = kc.attnum
+    WHERE kc.position <= i.indnkeyatts
+      AND t.relname = $1
+      AND n.nspname = current_schema()
+) unique_key ON unique_key.column_name = c.column_name
 WHERE c.table_name = $1 AND c.table_schema = current_schema()
 ORDER BY c.ordinal_position`, []any{tableName}
 }

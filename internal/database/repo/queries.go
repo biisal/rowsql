@@ -64,6 +64,7 @@ func (q *Queries) ListColsMetaData(ctx context.Context, tableName string) ([]mod
 			&column.ColumnType.HasAutoIncrement,
 			&column.ColumnType.IsNull,
 			&column.ColumnType.PkPosition,
+			&column.ColumnType.UniqueKeyPosition,
 		)
 		if err != nil {
 			return nil, apperr.New(err)
@@ -121,14 +122,13 @@ func (q *Queries) ListRows(ctx context.Context, props ListDataProps) ([]models.R
 		return nil, apperr.NewAppErr(apperr.ErrorInvalidColumn, apperr.ErrorInvalidColumn)
 	}
 
-	plan := q.planRowKey(columns)
+	plan := planRowKey(columns)
 	query, args, err := q.queryBuilder.ListRows(props.TableName, queries.ListRowsOptions{
-		OrderColumn:          props.Column,
-		Descending:           props.Order == "DESC" || props.Order == "desc",
-		Limit:                props.Limit,
-		Offset:               props.Offset,
-		DefaultOrderColumns:  plan.defaultOrderColumns(),
-		IncludePhysicalRowID: plan.kind == rowkey.KindPhysical,
+		OrderColumn:         props.Column,
+		Descending:          props.Order == "DESC" || props.Order == "desc",
+		Limit:               props.Limit,
+		Offset:              props.Offset,
+		DefaultOrderColumns: plan.defaultOrderColumns(),
 	})
 	if err != nil {
 		return nil, apperr.New(err)
@@ -142,13 +142,16 @@ func (q *Queries) ListRows(ctx context.Context, props ListDataProps) ([]models.R
 
 	data := make([]models.RowSet, 0)
 	for rows.Next() {
-		rowColumns, physicalRowID, err := scanRow(rows, columns)
+		rowColumns, err := scanRow(rows, columns)
 		if err != nil {
 			return nil, err
 		}
-		key, err := plan.buildKey(valuesByName(rowColumns), physicalRowID).Encode()
-		if err != nil {
-			return nil, apperr.New(err)
+		var key string
+		if plan.hasKey() {
+			key, err = plan.buildKey(valuesByName(rowColumns)).Encode()
+			if err != nil {
+				return nil, apperr.New(err)
+			}
 		}
 		data = append(data, models.RowSet{Columns: rowColumns, Key: key})
 	}
@@ -158,14 +161,14 @@ func (q *Queries) ListRows(ctx context.Context, props ListDataProps) ([]models.R
 	return data, nil
 }
 
-func scanRow(rows *sqlx.Rows, schema []models.ColValue) ([]models.ColValue, any, error) {
+func scanRow(rows *sqlx.Rows, schema []models.ColValue) ([]models.ColValue, error) {
 	resultColumns, err := rows.Columns()
 	if err != nil {
-		return nil, nil, apperr.New(err)
+		return nil, apperr.New(err)
 	}
 	values, err := rows.SliceScan()
 	if err != nil {
-		return nil, nil, apperr.New(err)
+		return nil, apperr.New(err)
 	}
 
 	schemaByName := make(map[string]models.ColValue, len(schema))
@@ -173,22 +176,17 @@ func scanRow(rows *sqlx.Rows, schema []models.ColValue) ([]models.ColValue, any,
 		schemaByName[column.ColumnName] = column
 	}
 
-	var physicalRowID any
 	rowColumns := make([]models.ColValue, 0, len(values))
 	for index, value := range values {
 		if bytes, isBytes := value.([]byte); isBytes {
 			value = string(bytes)
-		}
-		if resultColumns[index] == queries.PhysicalRowIDAlias {
-			physicalRowID = value
-			continue
 		}
 		column := schemaByName[resultColumns[index]]
 		column.ColumnName = resultColumns[index]
 		column.Value = value
 		rowColumns = append(rowColumns, column)
 	}
-	return rowColumns, physicalRowID, nil
+	return rowColumns, nil
 }
 
 func valuesByName(columns []models.ColValue) map[string]any {
@@ -241,12 +239,27 @@ func (q *Queries) InsertRow(ctx context.Context, tableName string, form []models
 	return nil
 }
 
-func (q *Queries) GetRow(ctx context.Context, tableName, encodedKey string) ([]models.ColValue, error) {
+func decodeAndValidateRowKey(schema []models.ColValue, encodedKey string) (rowkey.Key, error) {
+	plan := planRowKey(schema)
+	if !plan.hasKey() {
+		return rowkey.Key{}, apperr.NewAppErr(apperr.ErrorRowNotEditable, apperr.ErrorRowNotEditable)
+	}
 	key, err := rowkey.Decode(encodedKey)
 	if err != nil {
-		return nil, apperr.New(err)
+		return rowkey.Key{}, apperr.New(err)
 	}
+	if !plan.matches(key) {
+		return rowkey.Key{}, apperr.New(rowkey.ErrInvalidKey)
+	}
+	return key, nil
+}
+
+func (q *Queries) GetRow(ctx context.Context, tableName, encodedKey string) ([]models.ColValue, error) {
 	schema, err := q.ListColsMetaData(ctx, tableName)
+	if err != nil {
+		return nil, err
+	}
+	key, err := decodeAndValidateRowKey(schema, encodedKey)
 	if err != nil {
 		return nil, err
 	}
@@ -267,14 +280,18 @@ func (q *Queries) GetRow(ctx context.Context, tableName, encodedKey string) ([]m
 		}
 		return nil, apperr.NewAppErr(apperr.ErrorRowNotFound, apperr.ErrorRowNotFound)
 	}
-	rowColumns, _, err := scanRow(rows, schema)
+	rowColumns, err := scanRow(rows, schema)
 	return rowColumns, err
 }
 
 func (q *Queries) DeleteRow(ctx context.Context, tableName, encodedKey string) error {
-	key, err := rowkey.Decode(encodedKey)
+	schema, err := q.ListColsMetaData(ctx, tableName)
 	if err != nil {
-		return apperr.New(err)
+		return err
+	}
+	key, err := decodeAndValidateRowKey(schema, encodedKey)
+	if err != nil {
+		return err
 	}
 	query, args, err := q.queryBuilder.DeleteRow(tableName, key)
 	if err != nil {
@@ -288,11 +305,11 @@ func (q *Queries) DeleteRow(ctx context.Context, tableName, encodedKey string) e
 }
 
 func (q *Queries) UpdateRow(ctx context.Context, tableName, encodedKey string, form []models.ColValue) error {
-	key, err := rowkey.Decode(encodedKey)
-	if err != nil {
-		return apperr.New(err)
-	}
 	schema, err := q.ListColsMetaData(ctx, tableName)
+	if err != nil {
+		return err
+	}
+	key, err := decodeAndValidateRowKey(schema, encodedKey)
 	if err != nil {
 		return err
 	}
