@@ -3,6 +3,10 @@ import type { RowSet } from "@/client";
 
 export type InspectorMode = "closed" | "view" | "edit" | "insert";
 
+export function getRowSelectionId(row: RowSet, index: number): string {
+  return row.key || `row:${index}`;
+}
+
 interface RowInspectorState {
   tableName: string | null;
   selectedRowKey: string | null;
@@ -52,13 +56,16 @@ export const useRowInspectorStore = create<RowInspectorState>()((set) => ({
       if (mode !== "closed") {
         return { inspectorMode: "closed" };
       }
-      if (currentKey && rows.some((row) => row.key === currentKey)) {
+      if (
+        currentKey &&
+        rows.some((row, index) => getRowSelectionId(row, index) === currentKey)
+      ) {
         return { tableName, selectedRowKey: currentKey, inspectorMode: "view" };
       }
       if (rows[0]) {
         return {
           tableName,
-          selectedRowKey: rows[0].key,
+          selectedRowKey: getRowSelectionId(rows[0], 0),
           inspectorMode: "view",
         };
       }
@@ -70,7 +77,10 @@ export const useRowInspectorStore = create<RowInspectorState>()((set) => ({
       const isSameTable = state.tableName === tableName;
       const currentIndex =
         isSameTable && state.selectedRowKey
-          ? rows.findIndex((row) => row.key === state.selectedRowKey)
+          ? rows.findIndex(
+              (row, index) =>
+                getRowSelectionId(row, index) === state.selectedRowKey,
+            )
           : -1;
       const nextIndex = currentIndex > 0 ? currentIndex - 1 : 0;
       const nextMode =
@@ -81,7 +91,7 @@ export const useRowInspectorStore = create<RowInspectorState>()((set) => ({
             : "view";
       return {
         tableName,
-        selectedRowKey: rows[nextIndex].key,
+        selectedRowKey: getRowSelectionId(rows[nextIndex], nextIndex),
         inspectorMode: nextMode,
       };
     }),
@@ -91,7 +101,10 @@ export const useRowInspectorStore = create<RowInspectorState>()((set) => ({
       const isSameTable = state.tableName === tableName;
       const currentIndex =
         isSameTable && state.selectedRowKey
-          ? rows.findIndex((row) => row.key === state.selectedRowKey)
+          ? rows.findIndex(
+              (row, index) =>
+                getRowSelectionId(row, index) === state.selectedRowKey,
+            )
           : -1;
       const nextIndex =
         currentIndex >= 0 ? Math.min(currentIndex + 1, rows.length - 1) : 0;
@@ -103,7 +116,7 @@ export const useRowInspectorStore = create<RowInspectorState>()((set) => ({
             : "view";
       return {
         tableName,
-        selectedRowKey: rows[nextIndex].key,
+        selectedRowKey: getRowSelectionId(rows[nextIndex], nextIndex),
         inspectorMode: nextMode,
       };
     }),

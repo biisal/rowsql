@@ -13,7 +13,10 @@ import { Button } from "@/components/ui/button";
 import { InspectorField } from "@/components/shell/InspectorField";
 import { InspectorPanel } from "@/components/shell/WorkspaceSplit";
 import { RowUpsertForm } from "@/components/rows/RowUpsertForm";
-import { useRowInspectorStore } from "@/stores/row-inspector-store";
+import {
+  getRowSelectionId,
+  useRowInspectorStore,
+} from "@/stores/row-inspector-store";
 
 const FORM_ID = "rowsql-row-upsert-form";
 
@@ -41,11 +44,14 @@ export function RowInspector({ tableName, rows }: RowInspectorProps) {
   const selectedRowKey = isSameTable ? rawSelectedRowKey : null;
   const inspectorMode = isSameTable ? rawInspectorMode : "closed";
   const selectedIndex = selectedRowKey
-    ? rows.findIndex((row) => row.key === selectedRowKey)
+    ? rows.findIndex(
+        (row, index) => getRowSelectionId(row, index) === selectedRowKey,
+      )
     : -1;
   const selectedRow = selectedIndex >= 0 ? rows[selectedIndex] : null;
+  const canMutateRow = Boolean(selectedRow?.key);
 
-  const confirmToken = `${selectedRow?.key ?? ""}:${inspectorMode}`;
+  const confirmToken = `${selectedRowKey ?? ""}:${inspectorMode}`;
   const [confirmDeleteToken, setConfirmDeleteToken] = useState<string | null>(
     null,
   );
@@ -70,7 +76,7 @@ export function RowInspector({ tableName, rows }: RowInspectorProps) {
   });
 
   const isInsert = inspectorMode === "insert";
-  const isEdit = inspectorMode === "edit";
+  const isEdit = inspectorMode === "edit" && canMutateRow;
 
   const title = isInsert
     ? "New Row"
@@ -122,7 +128,11 @@ export function RowInspector({ tableName, rows }: RowInspectorProps) {
         </Button>
       </>
     ) : selectedRow ? (
-      confirmDelete ? (
+      !canMutateRow ? (
+        <span className="text-xs text-muted-foreground">
+          Read-only · Add a primary or unique key to edit or delete rows
+        </span>
+      ) : confirmDelete ? (
         <>
           <Button
             variant="secondary"
