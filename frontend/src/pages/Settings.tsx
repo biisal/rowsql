@@ -86,14 +86,12 @@ export function Settings() {
   const isEditing = formMode === "edit" && editingConnection !== null;
 
   return (
-    <div className="@container/workspace flex h-full w-full flex-col overflow-hidden">
+    <div className="@container/workspace flex min-h-dvh w-full min-w-0 flex-col">
       <WorkspaceToolbar
         left={
           <>
-            <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
-              Settings
-            </h1>
-            <span className="hidden text-[12px] leading-4 text-ink-3 sm:inline">
+            <h1 className="m-0 font-semibold">Settings</h1>
+            <span className="hidden text-xs text-muted-foreground sm:inline">
               Connections
             </span>
           </>
@@ -106,77 +104,67 @@ export function Settings() {
         }
       />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <div className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 border-b border-line bg-canvas px-3 py-4 sm:grid-cols-[120px_minmax(0,1fr)]">
-          <span className="text-right text-[12px] leading-4 text-ink-2">
-            Active
-          </span>
-          <span className="truncate text-[13px] leading-4 text-ink">
-            {activeConnection?.name || "—"}
-          </span>
+      <div className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2 border-b border-border bg-background px-3 py-4 sm:grid-cols-[120px_minmax(0,1fr)]">
+        <span className="text-right text-xs text-muted-foreground">Active</span>
+        <span className="truncate">{activeConnection?.name || "—"}</span>
 
-          <span className="text-right text-[12px] leading-4 text-ink-2">
-            Driver
-          </span>
-          <span className="truncate text-[13px] leading-4 text-ink">
-            {formatDriverLabel(activeConnection?.driver)}
-          </span>
+        <span className="text-right text-xs text-muted-foreground">Driver</span>
+        <span className="truncate">
+          {formatDriverLabel(activeConnection?.driver)}
+        </span>
 
-          <span className="text-right text-[12px] leading-4 text-ink-2">
-            Config file
-          </span>
-          <span
-            title={configPath || "~/.rowsql/config.json"}
-            className="truncate font-mono text-[12px] leading-4 text-ink-2"
-          >
-            {configPath || "~/.rowsql/config.json"}
-          </span>
-        </div>
+        <span className="text-right text-xs text-muted-foreground">
+          Config file
+        </span>
+        <span
+          title={configPath || "~/.rowsql/config.json"}
+          className="truncate font-mono text-xs text-muted-foreground"
+        >
+          {configPath || "~/.rowsql/config.json"}
+        </span>
+      </div>
 
-        <div className="flex flex-1 flex-col gap-3 bg-bar p-3">
-          {configError && (
-            <ConfigErrorCard
-              configError={configError}
-              configMissing={configMissing}
-              configPath={configPath}
-              isResetting={isResettingConfig}
-              isRetrying={connectionsFetching}
-              onReset={() => void handleResetConfig()}
-              onRetry={retryConnections}
-            />
-          )}
-
-          {backupNotice && (
-            <div
-              role="status"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-line bg-canvas px-3 py-2.5"
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
-                  Created a new config.json.
-                </p>
-                {backupNotice.backupPath && (
-                  <p className="m-0 font-mono text-[12px] leading-4 break-all text-ink-2">
-                    Previous config backed up to {backupNotice.backupPath}
-                  </p>
-                )}
-              </div>
-              <Button variant="ghost" onClick={() => setBackupNotice(null)}>
-                Dismiss
-              </Button>
-            </div>
-          )}
-
-          <ConnectionList
-            connections={connections}
-            activeConnectionId={activeConnection?.id ?? null}
-            onEdit={openEdit}
-            onConnect={(id) => void connectTo(id)}
-            onDisconnect={() => void disconnect()}
-            isSwitching={isSwitchingConnection}
-            switchingId={switchingConnectionId}
+      <div className="flex flex-1 flex-col gap-3 bg-muted p-3">
+        {configError && (
+          <ConfigErrorCard
+            configError={configError}
+            configMissing={configMissing}
+            configPath={configPath}
+            isResetting={isResettingConfig}
+            isRetrying={connectionsFetching}
+            onReset={() => void handleResetConfig()}
+            onRetry={retryConnections}
           />
-        </div>
+        )}
+
+        {backupNotice && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2.5"
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="m-0 font-semibold">Created a new config.json.</p>
+              {backupNotice.backupPath && (
+                <p className="m-0 font-mono text-xs break-all text-muted-foreground">
+                  Previous config backed up to {backupNotice.backupPath}
+                </p>
+              )}
+            </div>
+            <Button variant="ghost" onClick={() => setBackupNotice(null)}>
+              Dismiss
+            </Button>
+          </div>
+        )}
+
+        <ConnectionList
+          connections={connections}
+          activeConnectionId={activeConnection?.id ?? null}
+          onEdit={openEdit}
+          onConnect={(id) => void connectTo(id)}
+          onDisconnect={() => void disconnect()}
+          isSwitching={isSwitchingConnection}
+          switchingId={switchingConnectionId}
+        />
       </div>
 
       <Dialog

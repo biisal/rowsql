@@ -180,15 +180,15 @@ export function ConnectionForm({
       onSubmit={handleSubmit}
       className={cn(
         "flex flex-col gap-3",
-        !embedded && "rounded-[6px] border border-line bg-canvas p-3 sm:p-4",
+        !embedded && "rounded-md border border-border bg-background p-3 sm:p-4",
       )}
     >
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="m-0 text-[13px] leading-4 font-semibold text-ink">
+          <h2 className="m-0 font-semibold">
             {mode === "edit" ? "Edit Connection" : "Add Connection"}
           </h2>
-          <span className="text-[12px] leading-4 text-ink-3">
+          <span className="text-xs text-muted-foreground">
             SQLite, PostgreSQL, or MySQL
           </span>
         </div>
@@ -197,7 +197,7 @@ export function ConnectionForm({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[140px_minmax(0,1fr)] sm:items-center sm:gap-y-2.5">
         <label
           htmlFor="conn-name"
-          className="text-[12px] leading-4 font-medium text-ink-2 sm:text-right"
+          className="text-xs font-medium text-muted-foreground sm:text-right"
         >
           Name
         </label>
@@ -215,7 +215,7 @@ export function ConnectionForm({
 
         <label
           htmlFor="conn-db-string"
-          className="text-[12px] leading-4 font-medium text-ink-2 sm:text-right"
+          className="text-xs font-medium text-muted-foreground sm:text-right"
         >
           Connection string
         </label>
@@ -231,11 +231,11 @@ export function ConnectionForm({
           disabled={isBusy}
           autoComplete="off"
           spellCheck={false}
-          className="font-mono text-[12px]"
+          className="font-mono text-xs"
         />
 
         <span className="hidden sm:block" />
-        <label className="flex w-fit cursor-pointer items-center gap-2 text-[12px] leading-4 text-ink">
+        <label className="flex w-fit cursor-pointer items-center gap-2 text-xs">
           <input
             type="checkbox"
             className="macos-checkbox"
@@ -250,7 +250,7 @@ export function ConnectionForm({
       {submitError && (
         <div
           role="alert"
-          className="rounded-[6px] bg-bar px-3 py-2 text-[12px] leading-4 break-words text-destructive"
+          className="rounded-md bg-muted px-3 py-2 text-xs break-words text-destructive"
         >
           {submitError}
         </div>
@@ -260,7 +260,7 @@ export function ConnectionForm({
         <div
           role="status"
           className={cn(
-            "rounded-[6px] bg-bar px-3 py-2 text-[12px] leading-4 break-words",
+            "rounded-md bg-muted px-3 py-2 text-xs break-words",
             testFeedback.ok ? "text-ok" : "text-destructive",
           )}
         >
@@ -270,7 +270,7 @@ export function ConnectionForm({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <Button
           variant="secondary"
           disabled={isBusy || !dbString.trim()}

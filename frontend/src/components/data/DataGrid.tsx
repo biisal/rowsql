@@ -65,8 +65,8 @@ function DefaultCell({
     return (
       <span
         className={cn(
-          "font-mono text-[12px] leading-4",
-          selected ? "text-row-selected-muted" : "text-ink-3",
+          "font-mono text-xs",
+          selected ? "text-selection-foreground/75" : "text-muted-foreground",
         )}
       >
         NULL
@@ -80,11 +80,11 @@ function DefaultCell({
         className={cn(
           selected
             ? value
-              ? "text-row-selected-fg"
-              : "text-row-selected-muted"
+              ? "text-selection-foreground"
+              : "text-selection-foreground/75"
             : value
-              ? "text-ink"
-              : "text-ink-2",
+              ? "text-foreground"
+              : "text-muted-foreground",
         )}
       >
         {value ? "true" : "false"}
@@ -98,8 +98,8 @@ function DefaultCell({
     return (
       <span
         className={cn(
-          "font-mono text-[12px] leading-4",
-          selected ? "text-row-selected-muted" : "text-ink-2",
+          "font-mono text-xs",
+          selected ? "text-selection-foreground/75" : "text-muted-foreground",
         )}
       >
         {formatInlineValue(value)}
@@ -188,7 +188,7 @@ export function DataGrid<T>({
         className={cn("macos-table-pad", isResults && "is-results", className)}
       >
         <div className="macos-table-frame flex items-center justify-center p-6">
-          <p className="font-mono text-[12px] leading-5 whitespace-pre-wrap text-destructive">
+          <p className="font-mono text-xs leading-5 whitespace-pre-wrap text-destructive">
             {error}
           </p>
         </div>
@@ -203,21 +203,21 @@ export function DataGrid<T>({
       <div
         tabIndex={onSelectRow ? 0 : undefined}
         onKeyDown={handleKeyDown}
-        className="macos-table-frame macos-zebra outline-none focus-visible:outline-2 focus-visible:outline-focus"
+        className="macos-table-frame macos-zebra outline-none focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <table className="w-full border-separate border-spacing-0 text-[13px] leading-4">
+        <table className="w-full border-separate border-spacing-0">
           <thead>
             {showPlaceholderCols ? (
               <tr>
                 {showRowNumbers && (
-                  <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-line-subtle bg-head px-2 text-right text-[12px] leading-4 font-medium text-ink-3 tabular-nums select-none">
+                  <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-border/60 bg-muted px-2 text-right text-xs font-medium text-muted-foreground tabular-nums select-none">
                     #
                   </th>
                 )}
                 {SKELETON_HEADER_WIDTHS.map((widthClass, colIndex) => (
                   <th
                     key={colIndex}
-                    className="sticky top-0 z-[4] h-8 border-r border-b border-line-subtle bg-head px-3 text-left last:border-r-0"
+                    className="sticky top-0 z-[4] h-8 border-r border-b border-border/60 bg-muted px-3 text-left last:border-r-0"
                   >
                     <Skeleton className={cn("h-3", widthClass)} />
                   </th>
@@ -227,7 +227,7 @@ export function DataGrid<T>({
               table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {showRowNumbers && (
-                    <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-line-subtle bg-head px-2 text-right text-[12px] leading-4 font-medium text-ink-3 tabular-nums select-none">
+                    <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-border/60 bg-muted px-2 text-right text-xs font-medium text-muted-foreground tabular-nums select-none">
                       #
                     </th>
                   )}
@@ -260,7 +260,7 @@ export function DataGrid<T>({
                           meta.width ? { width: `${meta.width}px` } : undefined
                         }
                         className={cn(
-                          "sticky top-0 z-[4] h-8 cursor-pointer border-r border-b border-line-subtle bg-head px-3 text-[12px] leading-4 font-semibold whitespace-nowrap text-ink-2 select-none last:border-r-0 hover:text-ink",
+                          "sticky top-0 z-[4] h-8 cursor-pointer border-r border-b border-border/60 bg-muted px-3 text-xs font-semibold whitespace-nowrap text-muted-foreground select-none last:border-r-0 hover:text-foreground",
                           meta.align === "right" ? "text-right" : "text-left",
                         )}
                       >
@@ -272,7 +272,7 @@ export function DataGrid<T>({
                         >
                           {meta.isPk && (
                             <KeyRound
-                              className="h-3 w-3 shrink-0 text-ink-3"
+                              className="h-3 w-3 shrink-0 text-muted-foreground"
                               strokeWidth={1.6}
                             />
                           )}
@@ -310,7 +310,9 @@ export function DataGrid<T>({
                   key={rowIndex}
                   className={cn(
                     "h-8",
-                    rowIndex % 2 === 0 ? "[&>td]:bg-canvas" : "[&>td]:bg-zebra",
+                    rowIndex % 2 === 0
+                      ? "[&>td]:bg-background"
+                      : "[&>td]:bg-muted/45",
                   )}
                 >
                   {showRowNumbers && (
@@ -360,7 +362,7 @@ export function DataGrid<T>({
                     1,
                     columns.length + (showRowNumbers ? 1 : 0),
                   )}
-                  className="bg-canvas px-3 text-center text-[12px] text-ink-3"
+                  className="bg-background px-3 text-center text-xs text-muted-foreground"
                 >
                   {emptyMessage}
                 </td>
@@ -376,17 +378,19 @@ export function DataGrid<T>({
                       "h-8",
                       onSelectRow && "cursor-pointer",
                       isSelected
-                        ? "[&>td]:bg-row-selected [&>td]:text-row-selected-fg"
+                        ? "[&>td]:bg-selection [&>td]:text-selection-foreground"
                         : rowIndex % 2 === 0
-                          ? "[&>td]:bg-canvas hover:[&>td]:bg-hover"
-                          : "[&>td]:bg-zebra hover:[&>td]:bg-hover",
+                          ? "[&>td]:bg-background hover:[&>td]:bg-accent/60"
+                          : "[&>td]:bg-muted/45 hover:[&>td]:bg-accent/60",
                     )}
                   >
                     {showRowNumbers && (
                       <td
                         className={cn(
-                          "h-8 w-11 px-2 text-right text-[12px] leading-4 tabular-nums",
-                          isSelected ? "text-row-selected-muted" : "text-ink-3",
+                          "h-8 w-11 px-2 text-right text-xs tabular-nums",
+                          isSelected
+                            ? "text-selection-foreground/75"
+                            : "text-muted-foreground",
                         )}
                       >
                         {rowNumberOffset + rowIndex + 1}

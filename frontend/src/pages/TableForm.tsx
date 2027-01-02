@@ -305,25 +305,25 @@ export function TableForm() {
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between">
-                <span className="text-[12px] font-medium text-ink-2">
+                <span className="text-xs font-medium text-muted-foreground">
                   Generated SQL
                 </span>
-                <span className="font-mono text-[11px] text-ink-3">
+                <span className="font-mono text-2xs text-muted-foreground">
                   {hasLivePreviewInput && previewQuery.isFetching
                     ? "Updating..."
                     : tableName.trim() || "new_table"}
                 </span>
               </div>
               {!hasLivePreviewInput ? (
-                <div className="rounded-[6px] bg-field p-3 text-[12px] leading-5 text-ink-3">
+                <div className="rounded-md bg-foreground/6 p-3 text-xs leading-5 text-muted-foreground">
                   Enter a table name to preview the exact SQL that will run.
                 </div>
               ) : previewErrorMessage ? (
-                <div className="rounded-[6px] bg-field p-3 font-mono text-[12px] leading-5 break-words text-destructive">
+                <div className="rounded-md bg-foreground/6 p-3 font-mono text-xs leading-5 break-words text-destructive">
                   {previewErrorMessage}
                 </div>
               ) : !previewSql ? (
-                <div className="flex flex-col gap-2 rounded-[6px] border border-line bg-sql p-3">
+                <div className="flex flex-col gap-2 rounded-md border border-border bg-background p-3">
                   <Skeleton className="h-3 w-3/4" />
                   <Skeleton className="h-3 w-5/6" />
                   <Skeleton className="h-3 w-1/2" />
@@ -335,36 +335,34 @@ export function TableForm() {
 
             <div className="flex flex-col gap-1">
               <div className="flex min-h-5 items-baseline gap-3">
-                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                <span className="w-20 shrink-0 text-xs text-muted-foreground">
                   Table name
                 </span>
-                <span className="flex-1 text-[12px] text-ink">
+                <span className="flex-1 text-xs">
                   {tableName.trim() || "—"}
                 </span>
               </div>
               <div className="flex min-h-5 items-baseline gap-3">
-                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                <span className="w-20 shrink-0 text-xs text-muted-foreground">
                   Columns
                 </span>
-                <span className="flex-1 text-[12px] text-ink tabular-nums">
+                <span className="flex-1 text-xs tabular-nums">
                   {effectiveColumns.length} defined
                 </span>
               </div>
               <div className="flex min-h-5 items-baseline gap-3">
-                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                <span className="w-20 shrink-0 text-xs text-muted-foreground">
                   Primary key
                 </span>
-                <span className="flex-1 text-[12px] text-ink">
-                  {pkNames || "None"}
-                </span>
+                <span className="flex-1 text-xs">{pkNames || "None"}</span>
               </div>
               <div className="flex min-h-5 items-baseline gap-3">
-                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                <span className="w-20 shrink-0 text-xs text-muted-foreground">
                   Validation
                 </span>
                 <span
                   className={cn(
-                    "flex-1 text-[12px]",
+                    "flex-1 text-xs",
                     previewErrorMessage
                       ? "text-destructive"
                       : missingInputError
@@ -387,9 +385,7 @@ export function TableForm() {
       <WorkspaceToolbar
         left={
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="m-0 whitespace-nowrap text-[13px] leading-4 font-semibold text-ink">
-              New Table
-            </h1>
+            <h1 className="m-0 whitespace-nowrap font-semibold">New Table</h1>
             <Input
               type="text"
               value={tableName}
@@ -412,7 +408,7 @@ export function TableForm() {
               <span>
                 Add
                 <span className="hidden @[480px]/workspace:inline">
-                  {" "}
+                  {""}
                   Column
                 </span>
               </span>
@@ -428,7 +424,7 @@ export function TableForm() {
                 <>
                   Create
                   <span className="hidden @[480px]/workspace:inline">
-                    {" "}
+                    {""}
                     Table
                   </span>
                 </>
@@ -448,10 +444,10 @@ export function TableForm() {
         }
       />
 
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bar px-3 @[640px]/workspace:hidden">
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border bg-muted px-3 @[640px]/workspace:hidden">
         <label
           htmlFor="mobile-table-name"
-          className="shrink-0 text-[12px] font-medium text-ink-2"
+          className="shrink-0 text-xs font-medium text-muted-foreground"
         >
           Table name
         </label>
@@ -472,34 +468,34 @@ export function TableForm() {
           ))}
         </datalist>
         <div className="macos-table-frame macos-zebra-36">
-          <table className="w-full min-w-[780px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
+          <table className="w-full min-w-[780px] table-fixed border-separate border-spacing-0">
             <thead>
               <tr>
-                <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-line-subtle bg-head px-2 text-right text-[12px] font-medium text-ink-3">
+                <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-border/60 bg-muted px-2 text-right text-xs font-medium text-muted-foreground">
                   #
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-[180px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[180px] border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                   Column Name
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-[184px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[184px] border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                   Data Type
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-[144px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[144px] border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                   Default
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-[48px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[48px] border-r border-b border-border/60 bg-muted px-1 text-center text-xs font-semibold text-muted-foreground">
                   PK
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-[64px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[64px] border-r border-b border-border/60 bg-muted px-1 text-center text-xs font-semibold text-muted-foreground">
                   Not Null
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-[56px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[56px] border-r border-b border-border/60 bg-muted px-1 text-center text-xs font-semibold text-muted-foreground">
                   Unique
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-[64px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[64px] border-r border-b border-border/60 bg-muted px-1 text-center text-xs font-semibold text-muted-foreground">
                   Auto Inc
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-9 border-b border-line-subtle bg-head" />
+                <th className="sticky top-0 z-[4] h-8 w-9 border-b border-border/60 bg-muted" />
               </tr>
             </thead>
 
@@ -511,8 +507,8 @@ export function TableForm() {
                       className={cn(
                         "h-10",
                         index % 2 === 0
-                          ? "[&>td]:bg-canvas"
-                          : "[&>td]:bg-zebra",
+                          ? "[&>td]:bg-background"
+                          : "[&>td]:bg-muted/45",
                       )}
                     >
                       <td className="h-10 px-2 text-right">
@@ -554,10 +550,10 @@ export function TableForm() {
                       key={col.id}
                       className={cn(
                         "h-10",
-                        index % 2 === 0 ? "bg-canvas" : "bg-zebra",
+                        index % 2 === 0 ? "bg-background" : "bg-muted/45",
                       )}
                     >
-                      <td className="h-10 px-2 text-right text-[12px] text-ink-3 tabular-nums">
+                      <td className="h-10 px-2 text-right text-xs text-muted-foreground tabular-nums">
                         {index + 1}
                       </td>
                       <td className="h-10 px-2">
@@ -570,7 +566,7 @@ export function TableForm() {
                             })
                           }
                           placeholder="column_name"
-                          className="rounded-[4px] bg-transparent px-1.5 hover:bg-field focus:bg-field-focus"
+                          className="rounded-sm bg-transparent px-1.5 hover:bg-foreground/6 focus:bg-foreground/10"
                         />
                       </td>
                       <td className="h-10 px-2">
@@ -585,7 +581,7 @@ export function TableForm() {
                             })
                           }
                           placeholder="varchar(255)"
-                          className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
+                          className="rounded-sm bg-transparent px-1.5 font-mono text-xs hover:bg-foreground/6 focus:bg-foreground/10"
                         />
                       </td>
                       <td className="h-10 px-2">
@@ -598,7 +594,7 @@ export function TableForm() {
                             })
                           }
                           placeholder="'value', 0, now()"
-                          className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
+                          className="rounded-sm bg-transparent px-1.5 font-mono text-xs hover:bg-foreground/6 focus:bg-foreground/10"
                         />
                       </td>
                       <td className="h-10 text-center">

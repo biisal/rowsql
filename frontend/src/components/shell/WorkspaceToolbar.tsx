@@ -23,8 +23,8 @@ export function WorkspaceToolbar({
     <header
       className={cn(
         center
-          ? "flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-line bg-bar px-3 py-1.5 @[640px]/workspace:h-11 @[640px]/workspace:flex-nowrap @[640px]/workspace:py-0 @[1080px]/workspace:grid @[1080px]/workspace:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
-          : "flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-bar px-3",
+          ? "sticky top-0 z-10 flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-border bg-muted px-3 py-1.5 @[640px]/workspace:h-11 @[640px]/workspace:flex-nowrap @[640px]/workspace:py-0 @[1080px]/workspace:grid @[1080px]/workspace:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+          : "sticky top-0 z-10 flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted px-3",
         className,
       )}
     >

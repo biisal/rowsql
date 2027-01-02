@@ -25,7 +25,7 @@ import { useSidebarState, useUiStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 
 const sidebarRow =
-  "h-[30px] w-full min-w-0 justify-start gap-2.5 rounded-[8px] px-2.5 text-[13px] leading-4 font-medium text-ink no-underline [&_svg]:text-ink-2";
+  "h-[30px] w-full min-w-0 justify-start gap-2.5 rounded-lg px-2.5 font-medium text-foreground no-underline [&_svg]:text-muted-foreground";
 const sidebarRowActive =
   "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent";
 
@@ -75,9 +75,7 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
             alt=""
             className="h-6 w-6 shrink-0 object-contain"
           />
-          <span className="truncate text-[13px] leading-4 font-semibold text-ink">
-            RowSQL
-          </span>
+          <span className="truncate font-semibold">RowSQL</span>
         </Link>
       </div>
 
@@ -129,7 +127,7 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">
-        <div className="mt-5 mb-1 flex h-7 shrink-0 items-center justify-between pl-2.5 text-[12px] leading-4 text-ink-3">
+        <div className="mt-5 mb-1 flex h-7 shrink-0 items-center justify-between pl-2.5 text-xs text-muted-foreground">
           <span className="tabular-nums">Tables ({tables.length})</span>
           <Button
             asChild
@@ -151,7 +149,7 @@ function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
             </div>
           ))
         ) : tables.length === 0 ? (
-          <div className="flex h-[30px] items-center px-2.5 text-[12px] text-ink-3">
+          <div className="flex h-[30px] items-center px-2.5 text-xs text-muted-foreground">
             No tables yet
           </div>
         ) : (
@@ -233,7 +231,7 @@ function Sidebar() {
       data-slot="sidebar"
       data-state={sidebarOpen ? "expanded" : "collapsed"}
       className={cn(
-        "relative h-full shrink-0 overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none",
+        "sticky top-0 h-dvh self-start shrink-0 overflow-hidden transition-[width] duration-200 ease-out motion-reduce:transition-none",
         sidebarOpen ? "w-[224px]" : "w-0",
       )}
     >
@@ -241,7 +239,7 @@ function Sidebar() {
         aria-hidden={!sidebarOpen}
         inert={!sidebarOpen}
         className={cn(
-          "flex h-full w-[224px] flex-col overflow-hidden border-r border-line bg-sidebar transition-transform duration-200 ease-out motion-reduce:transition-none",
+          "flex h-full w-[224px] flex-col overflow-hidden border-r border-border bg-sidebar transition-transform duration-200 ease-out motion-reduce:transition-none",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -253,8 +251,8 @@ function Sidebar() {
 
 function LoadingShell() {
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink">
-      <aside className="hidden h-full w-[224px] shrink-0 flex-col border-r border-line bg-sidebar sm:flex">
+    <div className="flex h-dvh w-full overflow-hidden bg-background">
+      <aside className="hidden h-full w-[224px] shrink-0 flex-col border-r border-border bg-sidebar sm:flex">
         <div className="flex h-11 items-center px-[18px]">
           <Skeleton className="h-4 w-24" />
         </div>
@@ -271,13 +269,13 @@ function LoadingShell() {
           <Skeleton className="h-[30px] w-1/2" />
         </div>
       </aside>
-      <main className="flex h-full min-w-0 flex-1 flex-col bg-bar">
-        <div className="flex h-11 items-center border-b border-line bg-bar px-3">
+      <main className="flex h-full min-w-0 flex-1 flex-col bg-muted">
+        <div className="flex h-11 items-center border-b border-border bg-muted px-3">
           <Skeleton className="h-4 w-32" />
         </div>
         <div className="flex flex-1 flex-col gap-3 p-3">
-          <Skeleton className="h-24 w-full rounded-[6px]" />
-          <Skeleton className="h-48 w-full rounded-[6px]" />
+          <Skeleton className="h-24 w-full rounded-md" />
+          <Skeleton className="h-48 w-full rounded-md" />
         </div>
       </main>
     </div>
@@ -299,7 +297,7 @@ export function Layout() {
 
   if (connectionStatus === "disconnected") {
     return (
-      <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink">
+      <div className="flex min-h-dvh w-full bg-background">
         <Connections />
         <Toaster theme={resolvedTheme} position="bottom-right" />
       </div>
@@ -307,9 +305,9 @@ export function Layout() {
   }
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink">
+    <div className="flex min-h-dvh w-full bg-background">
       <Sidebar />
-      <main className="flex h-full min-w-0 flex-1 overflow-hidden">
+      <main className="flex min-w-0 flex-1 flex-col">
         <Outlet />
       </main>
       <QuickSwitcher />

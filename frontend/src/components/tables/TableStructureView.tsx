@@ -23,13 +23,13 @@ function StructureSection({
   children,
 }: StructureSectionProps) {
   return (
-    <section className="overflow-hidden rounded-[6px] border border-line bg-canvas">
-      <div className="flex h-8 items-center justify-between gap-3 border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2">
+    <section className="overflow-hidden rounded-md border border-border bg-background">
+      <div className="flex h-8 items-center justify-between gap-3 border-b border-border bg-muted px-3 text-xs font-semibold text-muted-foreground">
         <span className="truncate">{title}</span>
         {actions ? (
           <div className="flex shrink-0 items-center gap-3">{actions}</div>
         ) : meta ? (
-          <span className="shrink-0 font-medium text-ink-3 tabular-nums">
+          <span className="shrink-0 font-medium text-muted-foreground tabular-nums">
             {meta}
           </span>
         ) : null}
@@ -49,12 +49,12 @@ interface KeyValueRowProps {
 function KeyValueRow({ label, value, mono, tabular }: KeyValueRowProps) {
   return (
     <div className="flex min-h-5 items-baseline gap-3">
-      <span className="w-24 shrink-0 text-[12px] leading-4 text-ink-3">
+      <span className="w-24 shrink-0 text-xs text-muted-foreground">
         {label}
       </span>
       <span
         className={cn(
-          "min-w-0 flex-1 text-[12px] leading-4 break-words text-ink",
+          "min-w-0 flex-1 text-xs break-words",
           mono && "font-mono",
           tabular && "tabular-nums",
         )}
@@ -89,9 +89,9 @@ export function TableStructureView({
 
   if (error) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col bg-bar p-2 sm:p-3">
-        <div className="flex flex-1 items-center justify-center rounded-[6px] border border-line bg-canvas p-6">
-          <p className="font-mono text-[12px] leading-5 whitespace-pre-wrap text-destructive">
+      <div className="flex flex-1 flex-col bg-muted p-2 sm:p-3">
+        <div className="flex flex-1 items-center justify-center rounded-md border border-border bg-background p-6">
+          <p className="font-mono text-xs leading-5 whitespace-pre-wrap text-destructive">
             {error}
           </p>
         </div>
@@ -193,42 +193,42 @@ export function TableStructureView({
   const hasIndexDefinitions = indexes.some((idx) => Boolean(idx.definition));
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-bar p-2 sm:p-3">
+    <div className="flex flex-1 flex-col gap-3 bg-muted p-2 sm:p-3">
       <StructureSection
         title="Columns"
         meta={`${columns.length} ${columns.length === 1 ? "column" : "columns"}`}
       >
-        <table className="w-full min-w-[680px] border-separate border-spacing-0 text-[13px] leading-4">
+        <table className="w-full min-w-[680px] border-separate border-spacing-0">
           <thead>
             <tr>
-              <th className="h-8 w-11 border-r border-b border-line-subtle bg-head px-2 text-right text-[12px] font-medium text-ink-3 tabular-nums">
+              <th className="h-8 w-11 border-r border-b border-border/60 bg-muted px-2 text-right text-xs font-medium text-muted-foreground tabular-nums">
                 #
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Column
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Data Type
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Nullable
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Key
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Default
               </th>
               <th
                 className={cn(
-                  "h-8 border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2",
+                  "h-8 border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground",
                   hasComments && "border-r",
                 )}
               >
                 Extra
               </th>
               {hasComments && (
-                <th className="h-8 border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                <th className="h-8 border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                   Comment
                 </th>
               )}
@@ -241,7 +241,9 @@ export function TableStructureView({
                   key={index}
                   className={cn(
                     "h-8",
-                    index % 2 === 0 ? "[&>td]:bg-canvas" : "[&>td]:bg-zebra",
+                    index % 2 === 0
+                      ? "[&>td]:bg-background"
+                      : "[&>td]:bg-muted/45",
                   )}
                 >
                   <td className="h-8 px-2 text-right">
@@ -276,7 +278,7 @@ export function TableStructureView({
               <tr className="h-11">
                 <td
                   colSpan={hasComments ? 8 : 7}
-                  className="bg-canvas px-3 text-[12px] text-ink-3"
+                  className="bg-background px-3 text-xs text-muted-foreground"
                 >
                   No columns found.
                 </td>
@@ -302,45 +304,47 @@ export function TableStructureView({
                     key={col.name}
                     className={cn(
                       "h-8",
-                      index % 2 === 0 ? "bg-canvas" : "bg-zebra",
+                      index % 2 === 0 ? "bg-background" : "bg-muted/45",
                     )}
                   >
-                    <td className="h-8 px-2 text-right text-[12px] text-ink-3 tabular-nums">
+                    <td className="h-8 px-2 text-right text-xs text-muted-foreground tabular-nums">
                       {col.ordinalPosition}
                     </td>
-                    <td className="h-8 px-3 whitespace-nowrap text-ink">
+                    <td className="h-8 px-3 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5">
                         {col.isPrimaryKey && (
                           <KeyRound
-                            className="h-3 w-3 shrink-0 text-ink-3"
+                            className="h-3 w-3 shrink-0 text-muted-foreground"
                             strokeWidth={1.6}
                           />
                         )}
                         <span>{col.name}</span>
                       </span>
                     </td>
-                    <td className="h-8 px-3 font-mono text-[12px] whitespace-nowrap text-ink-2">
+                    <td className="h-8 px-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
                       {col.dataType}
                     </td>
                     <td
                       className={cn(
                         "h-8 px-3 whitespace-nowrap",
-                        col.nullable ? "text-ink-2" : "text-ink",
+                        col.nullable
+                          ? "text-muted-foreground"
+                          : "text-foreground",
                       )}
                     >
                       {col.nullable ? "YES" : "NOT NULL"}
                     </td>
-                    <td className="h-8 px-3 whitespace-nowrap text-ink-2">
+                    <td className="h-8 px-3 whitespace-nowrap text-muted-foreground">
                       {keyLabel}
                     </td>
-                    <td className="h-8 max-w-[200px] truncate px-3 font-mono text-[12px] whitespace-nowrap text-ink-2">
+                    <td className="h-8 max-w-[200px] truncate px-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
                       {defaultLabel}
                     </td>
-                    <td className="h-8 max-w-[240px] truncate px-3 font-mono text-[12px] whitespace-nowrap text-ink-2">
+                    <td className="h-8 max-w-[240px] truncate px-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
                       {extraLabel}
                     </td>
                     {hasComments && (
-                      <td className="h-8 max-w-[220px] truncate px-3 text-[12px] whitespace-nowrap text-ink-2">
+                      <td className="h-8 max-w-[220px] truncate px-3 text-xs whitespace-nowrap text-muted-foreground">
                         {col.comment || "—"}
                       </td>
                     )}
@@ -356,18 +360,18 @@ export function TableStructureView({
         title="Indexes"
         meta={`${indexes.length} ${indexes.length === 1 ? "index" : "indexes"}`}
       >
-        <table className="w-full min-w-[560px] border-separate border-spacing-0 text-[13px] leading-4">
+        <table className="w-full min-w-[560px] border-separate border-spacing-0">
           <thead>
             <tr>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Name
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Columns
               </th>
               <th
                 className={cn(
-                  "h-8 border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2",
+                  "h-8 border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground",
                   (hasIndexTypes ||
                     hasIndexPredicates ||
                     hasIndexDefinitions) &&
@@ -379,7 +383,7 @@ export function TableStructureView({
               {hasIndexTypes && (
                 <th
                   className={cn(
-                    "h-8 border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2",
+                    "h-8 border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground",
                     (hasIndexPredicates || hasIndexDefinitions) && "border-r",
                   )}
                 >
@@ -389,7 +393,7 @@ export function TableStructureView({
               {hasIndexPredicates && (
                 <th
                   className={cn(
-                    "h-8 border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2",
+                    "h-8 border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground",
                     hasIndexDefinitions && "border-r",
                   )}
                 >
@@ -397,7 +401,7 @@ export function TableStructureView({
                 </th>
               )}
               {hasIndexDefinitions && (
-                <th className="h-8 border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                <th className="h-8 border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                   Definition
                 </th>
               )}
@@ -410,7 +414,9 @@ export function TableStructureView({
                   key={index}
                   className={cn(
                     "h-8",
-                    index % 2 === 0 ? "[&>td]:bg-canvas" : "[&>td]:bg-zebra",
+                    index % 2 === 0
+                      ? "[&>td]:bg-background"
+                      : "[&>td]:bg-muted/45",
                   )}
                 >
                   <td className="h-8 px-3">
@@ -433,7 +439,7 @@ export function TableStructureView({
                     (hasIndexPredicates ? 1 : 0) +
                     (hasIndexDefinitions ? 1 : 0)
                   }
-                  className="bg-canvas px-3 text-[12px] text-ink-3"
+                  className="bg-background px-3 text-xs text-muted-foreground"
                 >
                   No indexes defined on this table.
                 </td>
@@ -451,30 +457,30 @@ export function TableStructureView({
                     key={idx.name}
                     className={cn(
                       "group h-8",
-                      index % 2 === 0 ? "bg-canvas" : "bg-zebra",
+                      index % 2 === 0 ? "bg-background" : "bg-muted/45",
                     )}
                   >
-                    <td className="h-8 px-3 font-mono text-[12px] whitespace-nowrap text-ink">
+                    <td className="h-8 px-3 font-mono text-xs whitespace-nowrap">
                       {idx.name}
                     </td>
-                    <td className="h-8 px-3 font-mono text-[12px] whitespace-nowrap text-ink-2">
-                      {indexCols.join(", ") || "—"}
+                    <td className="h-8 px-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
+                      {indexCols.join(",") || "—"}
                     </td>
-                    <td className="h-8 px-3 whitespace-nowrap text-ink-2">
+                    <td className="h-8 px-3 whitespace-nowrap text-muted-foreground">
                       {uniqueness}
                     </td>
                     {hasIndexTypes && (
-                      <td className="h-8 px-3 font-mono text-[12px] whitespace-nowrap text-ink-2">
+                      <td className="h-8 px-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
                         {idx.type || "—"}
                       </td>
                     )}
                     {hasIndexPredicates && (
-                      <td className="h-8 max-w-[200px] truncate px-3 font-mono text-[12px] whitespace-nowrap text-ink-2">
+                      <td className="h-8 max-w-[200px] truncate px-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
                         {idx.predicate || "—"}
                       </td>
                     )}
                     {hasIndexDefinitions && (
-                      <td className="h-8 max-w-[300px] px-3 font-mono text-[12px] text-ink-2">
+                      <td className="h-8 max-w-[300px] px-3 font-mono text-xs text-muted-foreground">
                         {idx.definition ? (
                           <div className="flex items-center gap-1.5">
                             <span
@@ -513,22 +519,22 @@ export function TableStructureView({
         title="Foreign Keys"
         meta={`${foreignKeys.length} ${foreignKeys.length === 1 ? "foreign key" : "foreign keys"}`}
       >
-        <table className="w-full min-w-[600px] border-separate border-spacing-0 text-[13px] leading-4">
+        <table className="w-full min-w-[600px] border-separate border-spacing-0">
           <thead>
             <tr>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Name
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 Columns
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 References
               </th>
-              <th className="h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 On Update
               </th>
-              <th className="h-8 border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+              <th className="h-8 border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                 On Delete
               </th>
             </tr>
@@ -540,7 +546,9 @@ export function TableStructureView({
                   key={index}
                   className={cn(
                     "h-8",
-                    index % 2 === 0 ? "[&>td]:bg-canvas" : "[&>td]:bg-zebra",
+                    index % 2 === 0
+                      ? "[&>td]:bg-background"
+                      : "[&>td]:bg-muted/45",
                   )}
                 >
                   <td className="h-8 px-3">
@@ -564,7 +572,7 @@ export function TableStructureView({
               <tr className="h-11">
                 <td
                   colSpan={5}
-                  className="bg-canvas px-3 text-[12px] text-ink-3"
+                  className="bg-background px-3 text-xs text-muted-foreground"
                 >
                   No foreign keys defined on this table.
                 </td>
@@ -583,16 +591,16 @@ export function TableStructureView({
                     key={fk.name}
                     className={cn(
                       "h-8",
-                      index % 2 === 0 ? "bg-canvas" : "bg-zebra",
+                      index % 2 === 0 ? "bg-background" : "bg-muted/45",
                     )}
                   >
-                    <td className="h-8 px-3 font-mono text-[12px] whitespace-nowrap text-ink">
+                    <td className="h-8 px-3 font-mono text-xs whitespace-nowrap">
                       {fk.name}
                     </td>
-                    <td className="h-8 px-3 font-mono text-[12px] whitespace-nowrap text-ink-2">
-                      {srcCols.join(", ") || "—"}
+                    <td className="h-8 px-3 font-mono text-xs whitespace-nowrap text-muted-foreground">
+                      {srcCols.join(",") || "—"}
                     </td>
-                    <td className="h-8 px-3 whitespace-nowrap text-ink-2">
+                    <td className="h-8 px-3 whitespace-nowrap text-muted-foreground">
                       <Link
                         to={`/tables/${encodeURIComponent(fk.referencedTable)}`}
                         className="macos-inline-link"
@@ -600,15 +608,15 @@ export function TableStructureView({
                         {refTarget}
                       </Link>
                       {refCols.length > 0 && (
-                        <span className="ml-1 font-mono text-[12px] text-ink-2">
-                          ({refCols.join(", ")})
+                        <span className="ml-1 font-mono text-xs text-muted-foreground">
+                          ({refCols.join(",")})
                         </span>
                       )}
                     </td>
-                    <td className="h-8 px-3 whitespace-nowrap text-ink-2">
+                    <td className="h-8 px-3 whitespace-nowrap text-muted-foreground">
                       {fk.onUpdate || "—"}
                     </td>
-                    <td className="h-8 px-3 whitespace-nowrap text-ink-2">
+                    <td className="h-8 px-3 whitespace-nowrap text-muted-foreground">
                       {fk.onDelete || "—"}
                     </td>
                   </tr>
@@ -643,7 +651,7 @@ export function TableStructureView({
         }
       >
         {isLoading ? (
-          <div className="flex flex-col gap-2 bg-sql p-3">
+          <div className="flex flex-col gap-2 bg-background p-3">
             <Skeleton className="h-3 w-3/4" />
             <Skeleton className="h-3 w-5/6" />
             <Skeleton className="h-3 w-2/3" />
@@ -655,7 +663,7 @@ export function TableStructureView({
             className="rounded-none border-0"
           />
         ) : (
-          <div className="bg-canvas px-3 py-3 text-[12px] leading-5 text-ink-3">
+          <div className="bg-background px-3 py-3 text-xs leading-5 text-muted-foreground">
             No CREATE TABLE definition available.
           </div>
         )}
@@ -666,7 +674,7 @@ export function TableStructureView({
         meta={structure?.tableSchema || undefined}
       >
         {isLoading ? (
-          <div className="flex flex-col gap-1.5 bg-canvas p-3">
+          <div className="flex flex-col gap-1.5 bg-background p-3">
             {["w-28", "w-20", "w-24", "w-10", "w-10", "w-10"].map(
               (width, index) => (
                 <div key={index} className="flex min-h-5 items-center gap-3">
@@ -679,13 +687,13 @@ export function TableStructureView({
         ) : (
           <div
             className={cn(
-              "grid grid-cols-1 divide-y divide-line bg-canvas",
+              "grid grid-cols-1 divide-y divide-border bg-background",
               engineRows.length > 0 &&
                 "@[680px]/workspace:grid-cols-2 @[680px]/workspace:divide-x @[680px]/workspace:divide-y-0",
             )}
           >
             <div className="flex flex-col gap-1.5 p-3">
-              <span className="text-[12px] font-medium text-ink-2">
+              <span className="text-xs font-medium text-muted-foreground">
                 Overview
               </span>
               {overviewRows.map((row) => (
@@ -694,7 +702,7 @@ export function TableStructureView({
             </div>
             {engineRows.length > 0 && (
               <div className="flex flex-col gap-1.5 p-3">
-                <span className="text-[12px] font-medium text-ink-2">
+                <span className="text-xs font-medium text-muted-foreground">
                   Engine &amp; Storage
                 </span>
                 {engineRows.map((row) => (

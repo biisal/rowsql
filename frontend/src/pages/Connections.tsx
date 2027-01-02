@@ -91,18 +91,16 @@ export function Connections() {
   const isEditing = formMode === "edit" && editingConnection !== null;
 
   return (
-    <div className="@container/workspace flex h-full w-full flex-col overflow-hidden bg-bar">
-      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-bar px-3 sm:px-4">
+    <div className="@container/workspace flex min-h-dvh w-full min-w-0 flex-col bg-muted">
+      <header className="sticky top-0 z-10 flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted px-3 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <img
             src="/logo-dark.png"
             alt="RowSQL"
             className="h-6 w-6 shrink-0 object-contain"
           />
-          <h1 className="m-0 truncate text-[13px] leading-4 font-semibold text-ink">
-            RowSQL
-          </h1>
-          <span className="truncate text-[12px] leading-4 text-ink-3">
+          <h1 className="m-0 truncate font-semibold">RowSQL</h1>
+          <span className="truncate text-xs text-muted-foreground">
             Connections
           </span>
         </div>
@@ -115,109 +113,103 @@ export function Connections() {
         )}
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3 sm:p-6">
-        <div className="mx-auto flex w-full max-w-[920px] flex-col gap-3">
-          {configError && (
-            <ConfigErrorCard
-              configError={configError}
-              configMissing={configMissing}
-              configPath={configPath}
-              isResetting={isResettingConfig}
-              isRetrying={connectionsFetching}
-              onReset={() => void handleResetConfig()}
-              onRetry={retryConnections}
-            />
-          )}
+      <div className="mx-auto flex w-full max-w-[920px] flex-1 flex-col gap-3 p-3 sm:p-6">
+        {configError && (
+          <ConfigErrorCard
+            configError={configError}
+            configMissing={configMissing}
+            configPath={configPath}
+            isResetting={isResettingConfig}
+            isRetrying={connectionsFetching}
+            onReset={() => void handleResetConfig()}
+            onRetry={retryConnections}
+          />
+        )}
 
-          {!configError && connectionsError && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-start justify-between gap-3 rounded-[6px] border border-line-strong bg-canvas px-3 py-2.5"
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
-                  Could not load connections
-                </p>
-                <p className="m-0 text-[12px] leading-4 break-words text-destructive">
-                  {connectionsError}
-                </p>
-              </div>
-              <Button
-                variant="secondary"
-                disabled={connectionsFetching}
-                onClick={retryConnections}
-              >
-                {connectionsFetching ? "Retrying..." : "Retry"}
-              </Button>
+        {!configError && connectionsError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-input bg-background px-3 py-2.5"
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className="m-0 font-semibold">Could not load connections</p>
+              <p className="m-0 text-xs break-words text-destructive">
+                {connectionsError}
+              </p>
             </div>
-          )}
-
-          {backupNotice && (
-            <div
-              role="status"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-line bg-canvas px-3 py-2.5"
+            <Button
+              variant="secondary"
+              disabled={connectionsFetching}
+              onClick={retryConnections}
             >
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
-                  Created a new config.json.
-                </p>
-                {backupNotice.backupPath && (
-                  <p className="m-0 font-mono text-[12px] leading-4 break-all text-ink-2">
-                    Previous config backed up to {backupNotice.backupPath}
-                  </p>
-                )}
-              </div>
-              <Button variant="ghost" onClick={() => setBackupNotice(null)}>
-                Dismiss
-              </Button>
-            </div>
-          )}
+              {connectionsFetching ? "Retrying..." : "Retry"}
+            </Button>
+          </div>
+        )}
 
-          {startupError && (
-            <div
-              role="alert"
-              className="flex flex-wrap items-start justify-between gap-3 rounded-[6px] border border-line-strong bg-canvas px-3 py-2.5"
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
-                  Could not connect to &ldquo;{startupError.connectionName}
-                  &rdquo;
+        {backupNotice && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2.5"
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="m-0 font-semibold">Created a new config.json.</p>
+              {backupNotice.backupPath && (
+                <p className="m-0 font-mono text-xs break-all text-muted-foreground">
+                  Previous config backed up to {backupNotice.backupPath}
                 </p>
-                <p className="m-0 text-[12px] leading-4 break-words text-destructive">
-                  {startupError.message}
-                </p>
-              </div>
-              {failedConnection && (
-                <Button
-                  variant="secondary"
-                  onClick={() => openEdit(failedConnection)}
-                >
-                  Edit Connection
-                </Button>
               )}
             </div>
-          )}
+            <Button variant="ghost" onClick={() => setBackupNotice(null)}>
+              Dismiss
+            </Button>
+          </div>
+        )}
 
-          {connections.length > 0 && (
-            <ConnectionList
-              connections={connections}
-              activeConnectionId={activeConnection?.id ?? null}
-              onEdit={openEdit}
-              onConnect={(id) => void connectTo(id)}
-              isSwitching={isSwitchingConnection}
-              switchingId={switchingConnectionId}
-            />
-          )}
+        {startupError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-input bg-background px-3 py-2.5"
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className="m-0 font-semibold">
+                Could not connect to &ldquo;{startupError.connectionName}
+                &rdquo;
+              </p>
+              <p className="m-0 text-xs break-words text-destructive">
+                {startupError.message}
+              </p>
+            </div>
+            {failedConnection && (
+              <Button
+                variant="secondary"
+                onClick={() => openEdit(failedConnection)}
+              >
+                Edit Connection
+              </Button>
+            )}
+          </div>
+        )}
 
-          {showEmptyCreateInline && (
-            <ConnectionForm
-              key="new"
-              mode="create"
-              onSaved={closeForm}
-              onSavedAndConnected={closeForm}
-            />
-          )}
-        </div>
+        {connections.length > 0 && (
+          <ConnectionList
+            connections={connections}
+            activeConnectionId={activeConnection?.id ?? null}
+            onEdit={openEdit}
+            onConnect={(id) => void connectTo(id)}
+            isSwitching={isSwitchingConnection}
+            switchingId={switchingConnectionId}
+          />
+        )}
+
+        {showEmptyCreateInline && (
+          <ConnectionForm
+            key="new"
+            mode="create"
+            onSaved={closeForm}
+            onSavedAndConnected={closeForm}
+          />
+        )}
       </div>
 
       <Dialog

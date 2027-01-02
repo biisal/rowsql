@@ -40,13 +40,11 @@ export function InspectorPanel({
 }: InspectorPanelProps) {
   return (
     <>
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line bg-bar pr-2 pl-3">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted pr-2 pl-3">
         <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-[13px] leading-4 font-semibold text-ink">
-            {title}
-          </span>
+          <span className="truncate font-semibold">{title}</span>
           {subtitle && (
-            <span className="truncate text-[12px] leading-4 text-ink-3">
+            <span className="truncate text-xs text-muted-foreground">
               {subtitle}
             </span>
           )}
@@ -67,7 +65,7 @@ export function InspectorPanel({
 
       <div className="min-h-0 flex-1 overflow-auto p-3">{children}</div>
 
-      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-t border-line bg-bar px-3">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-t border-border bg-muted px-3">
         {footer}
       </div>
     </>
@@ -96,7 +94,7 @@ export function WorkspaceSplit({
 
   if (isOverlay) {
     return (
-      <div className="flex h-full w-full overflow-hidden">
+      <div className="flex h-dvh w-full overflow-hidden">
         <div className="@container/workspace flex h-full w-full min-w-0 flex-col overflow-hidden">
           {children}
         </div>
@@ -116,41 +114,43 @@ export function WorkspaceSplit({
   }
 
   return (
-    <ResizablePanelGroup
-      orientation="horizontal"
-      defaultLayout={defaultLayout}
-      onLayoutChanged={onLayoutChanged}
-    >
-      <ResizablePanel
-        id="workspace"
-        minSize="50%"
-        style={{ overflow: "hidden" }}
+    <div className="h-dvh w-full overflow-hidden">
+      <ResizablePanelGroup
+        orientation="horizontal"
+        defaultLayout={defaultLayout}
+        onLayoutChanged={onLayoutChanged}
       >
-        <div className="@container/workspace flex h-full w-full min-w-0 flex-col overflow-hidden">
-          {children}
-        </div>
-      </ResizablePanel>
+        <ResizablePanel
+          id="workspace"
+          minSize="50%"
+          style={{ overflow: "hidden" }}
+        >
+          <div className="@container/workspace flex h-full w-full min-w-0 flex-col overflow-hidden">
+            {children}
+          </div>
+        </ResizablePanel>
 
-      {inspectorOpen && (
-        <>
-          <ResizableHandle
-            aria-label="Resize inspector panel"
-            title="Drag to resize, double-click to reset"
-          />
-          <ResizablePanel
-            id="inspector"
-            defaultSize="340px"
-            minSize="280px"
-            maxSize="680px"
-            groupResizeBehavior="preserve-pixel-size"
-            style={{ overflow: "hidden" }}
-          >
-            <aside className="flex h-full min-w-0 flex-col overflow-hidden bg-canvas">
-              {inspector}
-            </aside>
-          </ResizablePanel>
-        </>
-      )}
-    </ResizablePanelGroup>
+        {inspectorOpen && (
+          <>
+            <ResizableHandle
+              aria-label="Resize inspector panel"
+              title="Drag to resize, double-click to reset"
+            />
+            <ResizablePanel
+              id="inspector"
+              defaultSize="340px"
+              minSize="280px"
+              maxSize="680px"
+              groupResizeBehavior="preserve-pixel-size"
+              style={{ overflow: "hidden" }}
+            >
+              <aside className="flex h-full min-w-0 flex-col overflow-hidden bg-background">
+                {inspector}
+              </aside>
+            </ResizablePanel>
+          </>
+        )}
+      </ResizablePanelGroup>
+    </div>
   );
 }

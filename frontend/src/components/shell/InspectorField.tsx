@@ -32,7 +32,7 @@ export function InspectorField({
   return (
     <div className="group flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-[12px] leading-4 font-medium text-ink-2">
+        <span className="truncate text-xs font-medium text-muted-foreground">
           {label}
         </span>
         {(copyable && !isNull) || dataType ? (
@@ -50,7 +50,7 @@ export function InspectorField({
               </Button>
             )}
             {dataType && (
-              <span className="font-mono text-[11px] leading-4 text-ink-3">
+              <span className="font-mono text-2xs text-muted-foreground">
                 {dataType}
               </span>
             )}
@@ -60,11 +60,11 @@ export function InspectorField({
 
       <div
         className={cn(
-          "min-h-7 rounded-[6px] bg-field px-2.5 py-1.5 text-[13px] leading-4 break-words",
-          isNull && "font-mono text-[12px] text-ink-3",
+          "min-h-7 rounded-md bg-foreground/6 px-2.5 py-1.5 break-words",
+          isNull && "font-mono text-xs text-muted-foreground",
           isJson &&
-            "min-h-[80px] overflow-x-auto p-2 font-mono text-[12px] whitespace-pre text-ink",
-          !isNull && !isJson && "flex items-center text-ink tabular-nums",
+            "min-h-[80px] overflow-x-auto p-2 font-mono text-xs whitespace-pre",
+          !isNull && !isJson && "flex items-center tabular-nums",
         )}
       >
         {isNull ? "NULL" : formatPrettyIfJson(value)}

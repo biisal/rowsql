@@ -74,14 +74,14 @@ export function DeleteAlert({ tableName }: { tableName: string }) {
           Drop<span className="hidden @[520px]/workspace:inline"> Table</span>
         </Button>
       </AlertDialogTrigger>
-      <AlertDialogContent className="rounded-[8px] border border-line-strong bg-elevated p-5 shadow-[0_12px_32px_rgba(0,0,0,0.28)] sm:max-w-[420px]">
+      <AlertDialogContent className="rounded-lg border border-input bg-card p-5 shadow-[0_12px_32px_rgba(0,0,0,0.28)] sm:max-w-[420px]">
         <AlertDialogHeader className="gap-2">
-          <AlertDialogTitle className="text-[15px] leading-5 font-semibold text-ink">
+          <AlertDialogTitle className="text-base font-semibold">
             Drop table "{tableName}"?
           </AlertDialogTitle>
-          <AlertDialogDescription className="text-[13px] leading-5 text-ink-2">
-            This permanently deletes the table and all rows. Type{" "}
-            <code className="rounded-[4px] bg-head px-1 py-0.5 font-mono text-[12px] text-ink">
+          <AlertDialogDescription className="leading-5 text-muted-foreground">
+            This permanently deletes the table and all rows. Type{""}
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs">
               DROP TABLE {tableName}
             </code>{" "}
             to confirm.
@@ -92,7 +92,7 @@ export function DeleteAlert({ tableName }: { tableName: string }) {
           value={verificationQuery}
           onChange={(event) => setVerificationQuery(event.target.value)}
           placeholder={`DROP TABLE ${tableName}`}
-          className="h-8 font-mono text-[12px]"
+          className="h-8 font-mono text-xs"
           autoFocus
         />
 

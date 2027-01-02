@@ -33,7 +33,7 @@ function SheetContent({
         data-slot="sheet-content"
         aria-describedby={undefined}
         className={cn(
-          "data-[state=open]:animate-in data-[state=closed]:animate-out fixed inset-y-0 z-50 flex flex-col overflow-hidden border-line bg-canvas shadow-lg ease-out outline-none data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-reduce:animate-none",
+          "data-[state=open]:animate-in data-[state=closed]:animate-out fixed inset-y-0 z-50 flex flex-col overflow-hidden border-border bg-background shadow-lg ease-out outline-none data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-reduce:animate-none",
           side === "left" &&
             "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left left-0 border-r",
           side === "right" &&

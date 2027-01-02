@@ -42,21 +42,25 @@ interface QuickItem {
 function renderIcon(kind: QuickItem["icon"]) {
   switch (kind) {
     case "overview":
-      return <LayoutGrid className="h-4 w-4 shrink-0 text-ink-3" />;
+      return <LayoutGrid className="h-4 w-4 shrink-0 text-muted-foreground" />;
     case "editor":
-      return <SquareTerminal className="h-4 w-4 shrink-0 text-ink-3" />;
+      return (
+        <SquareTerminal className="h-4 w-4 shrink-0 text-muted-foreground" />
+      );
     case "history":
-      return <Clock className="h-4 w-4 shrink-0 text-ink-3" />;
+      return <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />;
     case "settings":
-      return <SettingsIcon className="h-4 w-4 shrink-0 text-ink-3" />;
+      return (
+        <SettingsIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+      );
     case "new":
-      return <Plus className="h-4 w-4 shrink-0 text-ink-3" />;
+      return <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />;
     case "table":
-      return <Table2 className="h-4 w-4 shrink-0 text-ink-3" />;
+      return <Table2 className="h-4 w-4 shrink-0 text-muted-foreground" />;
     case "connection":
-      return <Database className="h-4 w-4 shrink-0 text-ink-3" />;
+      return <Database className="h-4 w-4 shrink-0 text-muted-foreground" />;
     case "disconnect":
-      return <Unplug className="h-4 w-4 shrink-0 text-ink-3" />;
+      return <Unplug className="h-4 w-4 shrink-0 text-muted-foreground" />;
   }
 }
 
@@ -164,8 +168,8 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <div className="flex h-10 items-center gap-2 border-b border-line px-3">
-        <Search className="h-4 w-4 shrink-0 text-ink-3" />
+      <div className="flex h-10 items-center gap-2 border-b border-border px-3">
+        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
         <input
           autoFocus
           value={query}
@@ -188,14 +192,14 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
             }
           }}
           placeholder="Jump to table or page"
-          className="h-7 flex-1 border-0 bg-transparent text-[13px] leading-4 text-ink outline-none placeholder:text-ink-3"
+          className="h-7 flex-1 border-0 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <span className="text-[11px] text-ink-3">Esc</span>
+        <span className="text-2xs text-muted-foreground">Esc</span>
       </div>
 
       <div className="max-h-[min(320px,60dvh)] overflow-y-auto p-1">
         {items.length === 0 ? (
-          <div className="px-3 py-6 text-center text-[12px] text-ink-3">
+          <div className="px-3 py-6 text-center text-xs text-muted-foreground">
             No matches for "{query.trim()}"
           </div>
         ) : (
@@ -206,15 +210,16 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
               onMouseEnter={() => setActiveIndex(idx)}
               onClick={() => selectItem(item)}
               className={cn(
-                "flex h-7 w-full items-center gap-2 rounded-[6px] border-0 px-2 text-left text-[13px] leading-4",
+                "flex h-7 w-full items-center gap-2 rounded-md border-0 px-2 text-left",
                 idx === safeActiveIndex
-                  ? "bg-row-selected text-row-selected-fg"
-                  : "bg-transparent text-ink",
+                  ? "bg-selection text-selection-foreground"
+                  : "bg-transparent text-foreground",
               )}
             >
               <span
                 className={cn(
-                  idx === safeActiveIndex && "[&_svg]:text-row-selected-fg",
+                  idx === safeActiveIndex &&
+                    "[&_svg]:text-selection-foreground",
                 )}
               >
                 {renderIcon(item.icon)}
@@ -222,10 +227,10 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               <span
                 className={cn(
-                  "text-[11px]",
+                  "text-2xs",
                   idx === safeActiveIndex
-                    ? "text-row-selected-muted"
-                    : "text-ink-3",
+                    ? "text-selection-foreground/75"
+                    : "text-muted-foreground",
                 )}
               >
                 {item.hint}
@@ -253,7 +258,7 @@ export function QuickSwitcher() {
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed top-[10%] left-1/2 z-50 w-[min(480px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-[8px] border border-line-strong bg-elevated shadow-[0_12px_32px_rgba(0,0,0,0.28)] outline-none sm:top-[18%]"
+          className="fixed top-[10%] left-1/2 z-50 w-[min(480px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-lg border border-input bg-card shadow-[0_12px_32px_rgba(0,0,0,0.28)] outline-none sm:top-[18%]"
         >
           <DialogPrimitive.Title className="sr-only">
             Quick open table or page

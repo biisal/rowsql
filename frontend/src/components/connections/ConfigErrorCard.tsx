@@ -34,23 +34,19 @@ export function ConfigErrorCard({
   return (
     <div
       role="alert"
-      className="flex flex-col gap-2.5 rounded-[6px] border border-line-strong bg-canvas px-3 py-3"
+      className="flex flex-col gap-2.5 rounded-md border border-input bg-background px-3 py-3"
     >
       <div className="flex flex-col gap-1">
-        <p className="m-0 text-[13px] leading-4 font-semibold text-ink">
-          {title}
-        </p>
-        <p className="m-0 text-[12px] leading-4 break-words text-destructive">
+        <p className="m-0 font-semibold">{title}</p>
+        <p className="m-0 text-xs break-words text-destructive">
           {configError}
         </p>
         {configPath && (
-          <p className="m-0 font-mono text-[12px] leading-4 break-all text-ink-3">
+          <p className="m-0 font-mono text-xs break-all text-muted-foreground">
             File: {configPath}
           </p>
         )}
-        <p className="m-0 pt-0.5 text-[12px] leading-4 text-ink-2">
-          {guidance}
-        </p>
+        <p className="m-0 pt-0.5 text-xs text-muted-foreground">{guidance}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={isResetting} onClick={onReset}>

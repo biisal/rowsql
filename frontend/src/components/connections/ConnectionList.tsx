@@ -93,16 +93,16 @@ export function ConnectionList({
 
   return (
     <>
-      <section className="@container/connlist overflow-hidden rounded-[6px] border border-line bg-canvas">
-        <div className="flex h-8 items-center justify-between border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2">
+      <section className="@container/connlist overflow-hidden rounded-md border border-border bg-background">
+        <div className="flex h-8 items-center justify-between border-b border-border bg-muted px-3 text-xs font-semibold text-muted-foreground">
           <span>Saved Connections</span>
-          <span className="font-medium text-ink-3 tabular-nums">
+          <span className="font-medium text-muted-foreground tabular-nums">
             {connections.length}{" "}
             {connections.length === 1 ? "connection" : "connections"}
           </span>
         </div>
 
-        <ul className="m-0 list-none divide-y divide-line-subtle p-0">
+        <ul className="m-0 list-none divide-y divide-border/60 p-0">
           {connections.map((conn, index) => {
             const isActive = conn.id === activeConnectionId;
             const isConnecting = switchingId === conn.id;
@@ -112,32 +112,30 @@ export function ConnectionList({
                 className={cn(
                   "flex flex-col gap-2 px-3 py-2.5 transition-colors @[560px]/connlist:flex-row @[560px]/connlist:items-center @[560px]/connlist:justify-between @[560px]/connlist:gap-4",
                   index % 2 === 0
-                    ? "bg-canvas hover:bg-hover"
-                    : "bg-zebra hover:bg-hover",
+                    ? "bg-background hover:bg-accent/60"
+                    : "bg-muted/45 hover:bg-accent/60",
                 )}
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span className="truncate text-[13px] leading-4 font-semibold text-ink">
-                      {conn.name}
-                    </span>
-                    <span className="shrink-0 text-[12px] leading-4 text-ink-3">
+                    <span className="truncate font-semibold">{conn.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {formatDriverLabel(conn.driver)}
                     </span>
                     {isActive && (
-                      <span className="shrink-0 text-[12px] leading-4 text-ink-2">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         · Active
                       </span>
                     )}
                     {conn.default && (
-                      <span className="shrink-0 text-[12px] leading-4 text-ink-3">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         · Default
                       </span>
                     )}
                   </div>
                   <div
                     title={conn.dbString}
-                    className="truncate font-mono text-[12px] leading-4 text-ink-2"
+                    className="truncate font-mono text-xs text-muted-foreground"
                   >
                     {conn.dbString}
                   </div>
@@ -154,7 +152,7 @@ export function ConnectionList({
                         Disconnect
                       </Button>
                     ) : (
-                      <span className="px-1.5 text-[12px] leading-4 text-ink-3">
+                      <span className="px-1.5 text-xs text-muted-foreground">
                         Connected
                       </span>
                     )
@@ -199,12 +197,12 @@ export function ConnectionList({
           if (!open && !deleteMutation.isPending) setPendingDelete(null);
         }}
       >
-        <AlertDialogContent className="border-line bg-elevated p-4">
+        <AlertDialogContent className="border-border bg-card p-4">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-[15px] leading-5 font-semibold text-ink">
+            <AlertDialogTitle className="text-base font-semibold">
               Delete connection?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-[13px] leading-5 text-ink-2">
+            <AlertDialogDescription className="leading-5 text-muted-foreground">
               {pendingDelete
                 ? `Remove "${pendingDelete.name}" from config.json. Your database file or server data will not be deleted.`
                 : ""}

@@ -111,7 +111,7 @@ export function SqlCodeBlock({
   return (
     <div
       className={cn(
-        "overflow-x-auto rounded-[6px] border border-line bg-sql py-2 font-mono text-[11px] leading-[18px]",
+        "overflow-x-auto rounded-md border border-border bg-background py-2 font-mono text-2xs leading-[18px]",
         className,
       )}
     >
@@ -120,10 +120,10 @@ export function SqlCodeBlock({
           key={index}
           className="grid grid-cols-[28px_minmax(0,1fr)] break-words whitespace-pre-wrap"
         >
-          <span className="pr-1.5 text-right text-sql-gutter tabular-nums select-none">
+          <span className="pr-1.5 text-right text-muted-foreground/70 tabular-nums select-none">
             {index + 1}
           </span>
-          <span className="px-2 text-ink">{renderHighlightedLine(line)}</span>
+          <span className="px-2">{renderHighlightedLine(line)}</span>
         </div>
       ))}
     </div>
