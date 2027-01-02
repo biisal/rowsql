@@ -7,72 +7,53 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-xl: 8px;
+
+  --text-2xs: 11px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 16px;
+  --text-base: 15px;
+  --text-base--line-height: 20px;
+  --text-xl: 20px;
+  --text-xl--line-height: 24px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
 
   --color-sidebar: var(--sidebar);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
 
-  /* Surfaces */
-  --color-canvas: var(--bg-canvas);
-  --color-bar: var(--bg-bar);
-  --color-head: var(--bg-head);
-  --color-zebra: var(--bg-zebra);
-  --color-elevated: var(--bg-elevated);
-  --color-field: var(--bg-input);
-  --color-field-focus: var(--bg-input-focus);
-  --color-skeleton: var(--bg-skeleton);
-  --color-hover: var(--bg-hover);
+  --color-selection: var(--selection);
+  --color-selection-foreground: var(--selection-foreground);
 
-  /* Ink */
-  --color-ink: var(--text-1);
-  --color-ink-2: var(--text-2);
-  --color-ink-3: var(--text-3);
-
-  /* Borders / dividers */
-  --color-line: var(--border-color);
-  --color-line-subtle: var(--border-subtle);
-  --color-line-strong: var(--border-strong);
-
-  /* Selection & sidebar */
-  --color-sidebar-active-icon: var(--sb-active-icon);
-  --color-row-selected: var(--row-sel-bg);
-  --color-row-selected-fg: var(--row-sel-fg);
-  --color-row-selected-muted: var(--row-sel-muted);
-
-  /* Controls & shadows */
-  --color-primary-hover: var(--primary-hover);
-  --color-btn2: var(--btn2-bg);
-  --color-btn2-hover: var(--btn2-hover);
-  --color-btn2-border: var(--btn2-border);
-  --shadow-btn2: var(--btn2-shadow);
-  --color-seg-track: var(--seg-track);
-  --color-seg-thumb: var(--seg-thumb);
-  --shadow-seg: var(--seg-shadow);
-
-  /* Status & focus */
   --color-ok: var(--ok);
   --color-warn: var(--warn);
-  --color-danger: var(--danger-bg);
-  --color-danger-fg: var(--danger-fg);
-  --color-focus: var(--focus-ring);
 
-  /* SQL syntax */
-  --color-sql: var(--sql-bg);
-  --color-sql-gutter: var(--sql-gutter-fg);
   --color-sql-kw: var(--sql-kw);
   --color-sql-str: var(--sql-str);
   --color-sql-num: var(--sql-num);
   --color-sql-comment: var(--sql-comment);
+
+  --shadow-btn: var(--btn-shadow);
+  --shadow-seg: var(--seg-shadow);
 
   --font-sans:
     "Google Sans Flex", -apple-system, BlinkMacSystemFont, "SF Pro Text",
@@ -91,146 +72,94 @@
     "Google Sans Code", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
     Consolas, "Liberation Mono", monospace;
 
-  --bg-sidebar: #f4f4f4;
-  --bg-canvas: #ffffff;
-  --bg-bar: #f4f4f4;
-  --bg-head: #f6f6f6;
-  --bg-zebra: #f9f9f9;
-  --bg-elevated: #ffffff;
-  --bg-input: rgba(23, 23, 23, 0.05);
-  --bg-input-focus: rgba(23, 23, 23, 0.085);
-  --bg-skeleton: rgba(23, 23, 23, 0.07);
-  --bg-hover: rgba(23, 23, 23, 0.04);
+  --background: #ffffff;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #171717;
+  --muted: #f4f4f4;
+  --muted-foreground: #666666;
+  --accent: #e8e8e8;
+  --accent-foreground: #171717;
+  --destructive: #c02e2e;
+  --destructive-foreground: #ffffff;
+  --border: rgba(23, 23, 23, 0.08);
+  --input: rgba(23, 23, 23, 0.16);
+  --ring: rgba(23, 23, 23, 0.45);
 
-  --sb-active-bg: #e4e4e4;
-  --sb-active-fg: #171717;
-  --sb-active-icon: #171717;
+  --sidebar: #f4f4f4;
+  --sidebar-accent: #e4e4e4;
+  --sidebar-accent-foreground: #171717;
 
-  --row-sel-bg: #262626;
-  --row-sel-fg: #ffffff;
-  --row-sel-muted: rgba(255, 255, 255, 0.78);
-
-  --border-color: rgba(23, 23, 23, 0.08);
-  --border-subtle: rgba(23, 23, 23, 0.05);
-  --border-strong: rgba(23, 23, 23, 0.16);
-
-  --text-1: #171717;
-  --text-2: #5c5c5c;
-  --text-3: #737373;
-
-  --primary-bg: #171717;
-  --primary-hover: #3a3a3a;
-  --primary-fg: #ffffff;
-
-  --btn2-bg: #ffffff;
-  --btn2-hover: #f9f9f9;
-  --btn2-border: rgba(23, 23, 23, 0.08);
-  --btn2-shadow:
-    0 1px 2px rgba(16, 16, 18, 0.05), 0 4px 12px -6px rgba(16, 16, 18, 0.24);
-
-  --seg-track: #eeeeee;
-  --seg-thumb: #ffffff;
-  --seg-shadow:
-    0 0 0 1px rgba(23, 23, 23, 0.08), 0 2px 6px -2px rgba(16, 16, 18, 0.16);
-
-  --surface-shadow:
-    0 1px 2px rgba(16, 16, 18, 0.04), 0 18px 40px -28px rgba(16, 16, 18, 0.22);
+  --selection: #262626;
+  --selection-foreground: #ffffff;
 
   --ok: #2d7a3e;
   --warn: #8f5a00;
-  --destructive-text: #c02e2e;
-  --danger-bg: #c02e2e;
-  --danger-fg: #ffffff;
-  --focus-ring: rgba(23, 23, 23, 0.45);
 
-  --sql-bg: #ffffff;
-  --sql-gutter-fg: #9a9a9a;
   --sql-kw: #7a3e9d;
   --sql-str: #8a4b08;
   --sql-num: #1f6f5c;
   --sql-comment: #767676;
 
-  /* shadcn variable mappings */
-  --background: var(--bg-canvas);
-  --foreground: var(--text-1);
-  --primary: var(--primary-bg);
-  --primary-foreground: var(--primary-fg);
-  --muted-foreground: var(--text-2);
-  --destructive: var(--destructive-text);
-  --border: var(--border-color);
-  --ring: var(--focus-ring);
-
-  --sidebar: var(--bg-sidebar);
-  --sidebar-accent: var(--sb-active-bg);
-  --sidebar-accent-foreground: var(--sb-active-fg);
+  --btn-shadow:
+    0 1px 2px rgba(16, 16, 18, 0.05), 0 4px 12px -6px rgba(16, 16, 18, 0.24);
+  --seg-shadow:
+    0 0 0 1px rgba(23, 23, 23, 0.08), 0 2px 6px -2px rgba(16, 16, 18, 0.16);
+  --surface-shadow:
+    0 1px 2px rgba(16, 16, 18, 0.04), 0 18px 40px -28px rgba(16, 16, 18, 0.22);
 }
 
 /* RowSQL Dark */
 .dark {
-  --bg-sidebar: #161616;
-  --bg-canvas: #101012;
-  --bg-bar: #101012;
-  --bg-head: #19191c;
-  --bg-zebra: #141417;
-  --bg-elevated: #1c1c1e;
-  --bg-input: rgba(255, 255, 255, 0.06);
-  --bg-input-focus: rgba(255, 255, 255, 0.1);
-  --bg-skeleton: rgba(255, 255, 255, 0.08);
-  --bg-hover: rgba(255, 255, 255, 0.055);
+  --background: #101012;
+  --foreground: #f5f5f5;
+  --card: #1c1c1e;
+  --card-foreground: #f5f5f5;
+  --primary: #f4f4f4;
+  --primary-foreground: #101012;
+  --secondary: #1d1d20;
+  --secondary-foreground: #f5f5f5;
+  --muted: #18181b;
+  --muted-foreground: #969696;
+  --accent: #27272b;
+  --accent-foreground: #f5f5f5;
+  --destructive: #dc4c4c;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: rgba(255, 255, 255, 0.45);
 
-  --sb-active-bg: #242428;
-  --sb-active-fg: #f5f5f5;
-  --sb-active-icon: #f5f5f5;
+  --sidebar: #161616;
+  --sidebar-accent: #242428;
+  --sidebar-accent-foreground: #f5f5f5;
 
-  --row-sel-bg: #2a2a2f;
-  --row-sel-fg: #ffffff;
-  --row-sel-muted: rgba(255, 255, 255, 0.78);
-
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-subtle: rgba(255, 255, 255, 0.05);
-  --border-strong: rgba(255, 255, 255, 0.16);
-
-  --text-1: #f5f5f5;
-  --text-2: #a3a3a3;
-  --text-3: #8a8a8a;
-
-  --primary-bg: #f4f4f4;
-  --primary-hover: #ffffff;
-  --primary-fg: #101012;
-
-  --btn2-bg: #1d1d20;
-  --btn2-hover: #27272b;
-  --btn2-border: rgba(255, 255, 255, 0.12);
-  --btn2-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-
-  --seg-track: #18181b;
-  --seg-thumb: #27272b;
-  --seg-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
-
-  --surface-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 40px -28px rgba(0, 0, 0, 0.6);
+  --selection: #2a2a2f;
+  --selection-foreground: #ffffff;
 
   --ok: #5bb974;
   --warn: #d9a441;
-  --destructive-text: #ef6b6b;
-  --danger-bg: #c93b3b;
-  --danger-fg: #ffffff;
-  --focus-ring: rgba(255, 255, 255, 0.45);
 
-  --sql-bg: #101012;
-  --sql-gutter-fg: #5e5e5e;
   --sql-kw: #c3a6e0;
   --sql-str: #d9b38c;
   --sql-num: #8cc7b5;
   --sql-comment: #808080;
+
+  --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --seg-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
+  --surface-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 40px -28px rgba(0, 0, 0, 0.6);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
     scrollbar-width: thin;
-    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-color: var(--input) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -243,7 +172,7 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background: var(--border-strong);
+    background: var(--input);
     border: 2px solid transparent;
     background-clip: content-box;
     border-radius: 4px;
@@ -256,19 +185,18 @@
   html,
   body,
   #root {
-    height: 100%;
+    min-height: 100%;
     margin: 0;
     padding: 0;
-    overflow: hidden;
   }
 
   body {
-    background: var(--bg-canvas);
-    color: var(--text-1);
+    background: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
     font-variation-settings: "ROND" 100;
-    font-size: 13px;
-    line-height: 16px;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
     font-weight: 500;
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
@@ -286,7 +214,7 @@
   select:focus-visible,
   input[type="checkbox"]:focus-visible,
   input[type="radio"]:focus-visible {
-    outline: 2px solid var(--focus-ring);
+    outline: 2px solid var(--ring);
     outline-offset: 1px;
   }
 
@@ -306,13 +234,13 @@
 @layer components {
   .macos-select {
     height: 30px;
-    border-radius: 8px;
-    border: 1px solid var(--btn2-border);
-    background-color: var(--btn2-bg);
-    box-shadow: var(--btn2-shadow);
-    color: var(--text-1);
-    font-size: 13px;
-    line-height: 16px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background-color: var(--secondary);
+    box-shadow: var(--btn-shadow);
+    color: var(--foreground);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
     font-weight: 500;
     letter-spacing: -0.01em;
     padding: 0 28px 0 10px;
@@ -329,8 +257,7 @@
   }
 
   .macos-select:hover:not(:disabled) {
-    background-color: var(--btn2-hover);
-    border-color: var(--btn2-border);
+    background-color: color-mix(in srgb, var(--accent) 60%, var(--secondary));
   }
 
   .macos-select:disabled {
@@ -344,7 +271,7 @@
     display: flex;
     flex-direction: column;
     padding: 8px;
-    background: var(--bg-bar);
+    background: var(--muted);
   }
 
   .macos-table-pad.is-results {
@@ -365,19 +292,19 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    background-color: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background-color: var(--background);
     box-shadow: var(--surface-shadow);
   }
 
   .macos-zebra {
     background-image: repeating-linear-gradient(
       to bottom,
-      var(--bg-canvas) 0px,
-      var(--bg-canvas) 32px,
-      var(--bg-zebra) 32px,
-      var(--bg-zebra) 64px
+      var(--background) 0px,
+      var(--background) 32px,
+      color-mix(in srgb, var(--muted) 45%, var(--background)) 32px,
+      color-mix(in srgb, var(--muted) 45%, var(--background)) 64px
     );
     background-attachment: local;
     background-position: 0 32px;
@@ -386,10 +313,10 @@
   .macos-zebra-36 {
     background-image: repeating-linear-gradient(
       to bottom,
-      var(--bg-canvas) 0px,
-      var(--bg-canvas) 40px,
-      var(--bg-zebra) 40px,
-      var(--bg-zebra) 80px
+      var(--background) 0px,
+      var(--background) 40px,
+      color-mix(in srgb, var(--muted) 45%, var(--background)) 40px,
+      color-mix(in srgb, var(--muted) 45%, var(--background)) 80px
     );
     background-attachment: local;
     background-position: 0 32px;
@@ -399,9 +326,9 @@
     width: 14px;
     height: 14px;
     margin: 0;
-    border-radius: 4px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-input);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--input);
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
     appearance: none;
     -webkit-appearance: none;
     display: inline-grid;
@@ -411,15 +338,15 @@
   }
 
   .macos-checkbox:checked {
-    background: var(--primary-bg);
-    border-color: var(--primary-bg);
+    background: var(--primary);
+    border-color: var(--primary);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: center;
   }
 
   .dark .macos-checkbox:checked {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23161616' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23101012' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   }
 
   .macos-checkbox:disabled {
@@ -431,17 +358,17 @@
     border: 0;
     background: transparent;
     padding: 0;
-    font-size: 12px;
-    line-height: 16px;
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
     font-weight: 500;
-    color: var(--text-1);
+    color: var(--foreground);
     text-decoration: underline;
     text-underline-offset: 2px;
-    text-decoration-color: var(--border-strong);
+    text-decoration-color: var(--input);
     cursor: pointer;
   }
 
   .macos-inline-link:hover {
-    text-decoration-color: var(--text-1);
+    text-decoration-color: var(--foreground);
   }
 }

@@ -7,24 +7,18 @@ export function NotFound() {
   const navigate = useNavigate();
 
   return (
-    <div className="@container/workspace flex h-full w-full flex-col overflow-hidden">
+    <div className="@container/workspace flex min-h-dvh w-full min-w-0 flex-col">
       <WorkspaceToolbar
-        left={
-          <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
-            Not Found
-          </h1>
-        }
+        left={<h1 className="m-0 font-semibold">Not Found</h1>}
       />
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <span className="font-mono text-[20px] leading-6 font-semibold text-ink-3">
+        <span className="font-mono text-xl leading-6 font-semibold text-muted-foreground">
           404
         </span>
         <div className="flex flex-col gap-1">
-          <h2 className="m-0 text-[15px] leading-5 font-semibold text-ink">
-            Page not found
-          </h2>
-          <p className="m-0 max-w-[420px] text-[13px] leading-5 text-ink-2">
+          <h2 className="m-0 text-base font-semibold">Page not found</h2>
+          <p className="m-0 max-w-[420px] leading-5 text-muted-foreground">
             The requested route does not exist.
           </p>
         </div>

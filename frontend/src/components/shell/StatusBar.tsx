@@ -20,7 +20,7 @@ export function StatusBar({
   return (
     <footer
       className={cn(
-        "flex h-9 shrink-0 items-center justify-between gap-2 border-t border-line bg-bar px-3 text-[12px] leading-4 text-ink-3 tabular-nums",
+        "sticky bottom-0 z-10 flex h-9 shrink-0 items-center justify-between gap-2 border-t border-border bg-muted px-3 text-xs text-muted-foreground tabular-nums",
         className,
       )}
     >
@@ -59,7 +59,7 @@ export function CompactPagination({
       >
         <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
       </Button>
-      <span className="px-1 text-[12px] leading-4 whitespace-nowrap text-ink-2 tabular-nums">
+      <span className="px-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
         <span className="hidden sm:inline">Page </span>
         {page}
         {totalPages && totalPages > 0 ? (

@@ -220,117 +220,45 @@ function TablePageContent({ tableName }: { tableName: string }) {
     : structureData?.tableSchema || defaultSchema;
   const inspectorOpen = isDataTab && inspectorMode !== "closed";
 
-  return (
-    <WorkspaceSplit
-      inspectorOpen={inspectorOpen}
-      onCloseInspector={closeInspector}
-      inspector={
-        isDataTab ? <RowInspector tableName={tableName} rows={rows} /> : null
-      }
-    >
-      <WorkspaceToolbar
-        left={
-          <>
-            {schemaLabel && (
-              <>
-                <span className="hidden text-[12px] leading-4 text-ink-3 @[540px]/workspace:inline">
-                  {schemaLabel}
-                </span>
-                <span className="hidden text-[12px] leading-4 text-ink-3 @[540px]/workspace:inline">
-                  /
-                </span>
-              </>
-            )}
-            <h1 className="m-0 truncate text-[13px] leading-4 font-semibold text-ink">
-              {tableName}
-            </h1>
-            <span className="hidden text-[12px] leading-4 text-ink-3 tabular-nums @[720px]/workspace:inline">
-              {isDataTab
-                ? `${totalRows.toLocaleString()} rows`
-                : `${structureCols.length} columns`}
-            </span>
-          </>
-        }
-        center={
-          <SegmentedControl
-            ariaLabel="Table view"
-            value={activeTab}
-            onChange={setActiveTab}
-            options={[
-              { value: "data", label: "Data" },
-              { value: "structure", label: "Structure" },
-            ]}
-          />
-        }
-        right={
-          <>
-            {isDataTab && (
-              <div className="relative hidden items-center @[820px]/workspace:flex">
-                <Search
-                  className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
-                  strokeWidth={1.5}
-                />
-                <Input
-                  type="search"
-                  value={pageFilter}
-                  onChange={(event) => setPageFilter(event.target.value)}
-                  placeholder="Filter page"
-                  aria-label="Filter loaded page"
-                  className="w-[128px] pl-7 @[960px]/workspace:w-[148px]"
-                />
-              </div>
-            )}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                if (isDataTab) refetchRows();
-                else void refetchStructure();
-              }}
-              title="Refresh (R)"
-              aria-label="Refresh"
-            >
-              <RefreshCw
-                className={
-                  (isDataTab ? isFetching : structureFetching)
-                    ? "h-3.5 w-3.5 animate-spin"
-                    : "h-3.5 w-3.5"
-                }
-                strokeWidth={1.5}
-              />
-            </Button>
-            <DeleteAlert tableName={tableName} />
-            <Button onClick={handleInsertRow} title="Insert Row (N)">
-              <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-              <span>
-                <span className="hidden @[480px]/workspace:inline">
-                  Insert{" "}
-                </span>
-                Row
-              </span>
-            </Button>
-            {isDataTab && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => toggleInspector(tableName, rows)}
-                data-active={inspectorOpen}
-                title="Toggle inspector (Cmd+I)"
-                aria-label="Toggle inspector"
-              >
-                <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-              </Button>
-            )}
-          </>
-        }
-      />
-
-      {isDataTab ? (
+  const toolbar = (
+    <WorkspaceToolbar
+      left={
         <>
-          <div className="flex h-9 shrink-0 items-center border-b border-line bg-bar px-3 @[820px]/workspace:hidden">
-            <div className="relative flex w-full items-center">
+          {schemaLabel && (
+            <>
+              <span className="hidden text-xs text-muted-foreground @[540px]/workspace:inline">
+                {schemaLabel}
+              </span>
+              <span className="hidden text-xs text-muted-foreground @[540px]/workspace:inline">
+                /
+              </span>
+            </>
+          )}
+          <h1 className="m-0 truncate font-semibold">{tableName}</h1>
+          <span className="hidden text-xs text-muted-foreground tabular-nums @[720px]/workspace:inline">
+            {isDataTab
+              ? `${totalRows.toLocaleString()} rows`
+              : `${structureCols.length} columns`}
+          </span>
+        </>
+      }
+      center={
+        <SegmentedControl
+          ariaLabel="Table view"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: "data", label: "Data" },
+            { value: "structure", label: "Structure" },
+          ]}
+        />
+      }
+      right={
+        <>
+          {isDataTab && (
+            <div className="relative hidden items-center @[820px]/workspace:flex">
               <Search
-                className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+                className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-muted-foreground"
                 strokeWidth={1.5}
               />
               <Input
@@ -339,97 +267,167 @@ function TablePageContent({ tableName }: { tableName: string }) {
                 onChange={(event) => setPageFilter(event.target.value)}
                 placeholder="Filter page"
                 aria-label="Filter loaded page"
-                className="pl-7"
+                className="w-[128px] pl-7 @[960px]/workspace:w-[148px]"
               />
             </div>
-          </div>
-          <DataGrid
-            columns={dataColumns}
-            rows={filteredRows}
-            getRowId={(row) => row.key}
-            selectedId={selectedRowKey}
-            onSelectRow={(row) => openRowView(tableName, row.key)}
-            sortCol={sortCol}
-            sortDir={sortDir}
-            onServerSort={handleServerSort}
-            loading={isLoading}
-            error={rowFetchError?.detail || null}
-            emptyMessage={
-              pageFilter
-                ? `No rows on this page match "${pageFilter}".`
-                : "This table has no rows yet."
-            }
-          />
-          <StatusBar
-            left={
-              <span>
-                {filteredRows.length === 0
-                  ? `0 of ${totalRows.toLocaleString()} rows`
-                  : `${filteredRows.length} shown of ${totalRows.toLocaleString()} rows`}
-                {sortCol && sortDir ? ` · Sorted by ${sortCol} ${sortDir}` : ""}
-                {pageFilter ? " · Page filter active" : ""}
-              </span>
-            }
-            right={
-              <CompactPagination
-                page={page}
-                totalPages={totalPages}
-                hasPrevious={page > 1}
-                hasNext={Boolean(data?.hasNextPage)}
-                onPageChange={(nextPage) =>
-                  setSearchParams((prev) => {
-                    const next = new URLSearchParams(prev);
-                    next.set("page", String(nextPage));
-                    return next;
-                  })
-                }
-              />
-            }
-          />
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              if (isDataTab) refetchRows();
+              else void refetchStructure();
+            }}
+            title="Refresh (R)"
+            aria-label="Refresh"
+          >
+            <RefreshCw
+              className={
+                (isDataTab ? isFetching : structureFetching)
+                  ? "h-3.5 w-3.5 animate-spin"
+                  : "h-3.5 w-3.5"
+              }
+              strokeWidth={1.5}
+            />
+          </Button>
+          <DeleteAlert tableName={tableName} />
+          <Button onClick={handleInsertRow} title="Insert Row (N)">
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <span>
+              <span className="hidden @[480px]/workspace:inline">Insert </span>
+              Row
+            </span>
+          </Button>
+          {isDataTab && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => toggleInspector(tableName, rows)}
+              data-active={inspectorOpen}
+              title="Toggle inspector (Cmd+I)"
+              aria-label="Toggle inspector"
+            >
+              <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </Button>
+          )}
         </>
-      ) : (
-        <>
-          <TableStructureView
-            tableName={tableName}
-            structure={structureData}
-            isLoading={structureLoading}
-            error={structureError?.detail || null}
+      }
+    />
+  );
+
+  if (!isDataTab) {
+    return (
+      <div className="@container/workspace flex min-h-dvh w-full min-w-0 flex-col">
+        {toolbar}
+        <TableStructureView
+          tableName={tableName}
+          structure={structureData}
+          isLoading={structureLoading}
+          error={structureError?.detail || null}
+        />
+        <StatusBar
+          left={
+            <span>
+              {structureCols.length}{" "}
+              {structureCols.length === 1 ? "column" : "columns"} ·{" "}
+              {structureIndexes.length}{" "}
+              {structureIndexes.length === 1 ? "index" : "indexes"} ·{" "}
+              {structureForeignKeys.length}{" "}
+              {structureForeignKeys.length === 1
+                ? "foreign key"
+                : "foreign keys"}
+              {structureData?.engineInfo?.engine
+                ? ` · ${structureData.engineInfo.engine}`
+                : ""}
+            </span>
+          }
+          right={
+            <Button
+              variant="secondary"
+              onClick={() =>
+                navigate("/editor", {
+                  state: {
+                    sql:
+                      structureData?.createDefinition ||
+                      `-- Alter schema for ${tableName}\nSELECT * FROM ${tableName} LIMIT 50;`,
+                  },
+                })
+              }
+            >
+              <span className="hidden sm:inline">Open in </span>SQL Editor
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  return (
+    <WorkspaceSplit
+      inspectorOpen={inspectorOpen}
+      onCloseInspector={closeInspector}
+      inspector={<RowInspector tableName={tableName} rows={rows} />}
+    >
+      {toolbar}
+      <div className="flex h-9 shrink-0 items-center border-b border-border bg-muted px-3 @[820px]/workspace:hidden">
+        <div className="relative flex w-full items-center">
+          <Search
+            className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-muted-foreground"
+            strokeWidth={1.5}
           />
-          <StatusBar
-            left={
-              <span>
-                {structureCols.length}{" "}
-                {structureCols.length === 1 ? "column" : "columns"} ·{" "}
-                {structureIndexes.length}{" "}
-                {structureIndexes.length === 1 ? "index" : "indexes"} ·{" "}
-                {structureForeignKeys.length}{" "}
-                {structureForeignKeys.length === 1
-                  ? "foreign key"
-                  : "foreign keys"}
-                {structureData?.engineInfo?.engine
-                  ? ` · ${structureData.engineInfo.engine}`
-                  : ""}
-              </span>
-            }
-            right={
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  navigate("/editor", {
-                    state: {
-                      sql:
-                        structureData?.createDefinition ||
-                        `-- Alter schema for ${tableName}\nSELECT * FROM ${tableName} LIMIT 50;`,
-                    },
-                  })
-                }
-              >
-                <span className="hidden sm:inline">Open in </span>SQL Editor
-              </Button>
+          <Input
+            type="search"
+            value={pageFilter}
+            onChange={(event) => setPageFilter(event.target.value)}
+            placeholder="Filter page"
+            aria-label="Filter loaded page"
+            className="pl-7"
+          />
+        </div>
+      </div>
+      <DataGrid
+        columns={dataColumns}
+        rows={filteredRows}
+        getRowId={(row) => row.key}
+        selectedId={selectedRowKey}
+        onSelectRow={(row) => openRowView(tableName, row.key)}
+        sortCol={sortCol}
+        sortDir={sortDir}
+        onServerSort={handleServerSort}
+        loading={isLoading}
+        error={rowFetchError?.detail || null}
+        emptyMessage={
+          pageFilter
+            ? `No rows on this page match "${pageFilter}".`
+            : "This table has no rows yet."
+        }
+      />
+      <StatusBar
+        left={
+          <span>
+            {filteredRows.length === 0
+              ? `0 of ${totalRows.toLocaleString()} rows`
+              : `${filteredRows.length} shown of ${totalRows.toLocaleString()} rows`}
+            {sortCol && sortDir ? ` · Sorted by ${sortCol} ${sortDir}` : ""}
+            {pageFilter ? " · Page filter active" : ""}
+          </span>
+        }
+        right={
+          <CompactPagination
+            page={page}
+            totalPages={totalPages}
+            hasPrevious={page > 1}
+            hasNext={Boolean(data?.hasNextPage)}
+            onPageChange={(nextPage) =>
+              setSearchParams((prev) => {
+                const next = new URLSearchParams(prev);
+                next.set("page", String(nextPage));
+                return next;
+              })
             }
           />
-        </>
-      )}
+        }
+      />
     </WorkspaceSplit>
   );
 }
@@ -439,7 +437,7 @@ export function TablePage() {
 
   if (!tableName) {
     return (
-      <div className="flex flex-1 items-center justify-center text-[13px] text-destructive">
+      <div className="flex flex-1 items-center justify-center text-destructive">
         Table name is missing.
       </div>
     );

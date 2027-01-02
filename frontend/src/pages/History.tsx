@@ -123,7 +123,9 @@ export function History() {
                 Copy Message
               </Button>
             ) : (
-              <span className="text-[12px] text-ink-3">Select an event</span>
+              <span className="text-xs text-muted-foreground">
+                Select an event
+              </span>
             )
           }
         >
@@ -131,34 +133,34 @@ export function History() {
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
                 <div className="flex min-h-5 items-baseline gap-3">
-                  <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                  <span className="w-20 shrink-0 text-xs text-muted-foreground">
                     Event ID
                   </span>
-                  <span className="flex-1 text-[12px] text-ink tabular-nums">
+                  <span className="flex-1 text-xs tabular-nums">
                     #{selectedEvent.id}
                   </span>
                 </div>
                 <div className="flex min-h-5 items-baseline gap-3">
-                  <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                  <span className="w-20 shrink-0 text-xs text-muted-foreground">
                     Timestamp
                   </span>
-                  <span className="flex-1 text-[12px] text-ink tabular-nums">
+                  <span className="flex-1 text-xs tabular-nums">
                     {formatFullTimestamp(selectedEvent.time)}
                   </span>
                 </div>
               </div>
 
               <div className="flex flex-col gap-1">
-                <span className="text-[12px] font-medium text-ink-2">
+                <span className="text-xs font-medium text-muted-foreground">
                   Message
                 </span>
-                <div className="rounded-[6px] bg-field p-2.5 text-[13px] leading-5 break-words whitespace-pre-wrap text-ink">
+                <div className="rounded-md bg-foreground/6 p-2.5 leading-5 break-words whitespace-pre-wrap">
                   {selectedEvent.message}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="py-8 text-center text-[12px] text-ink-3">
+            <div className="py-8 text-center text-xs text-muted-foreground">
               Select a history event to inspect its details.
             </div>
           )}
@@ -168,10 +170,8 @@ export function History() {
       <WorkspaceToolbar
         left={
           <>
-            <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
-              History
-            </h1>
-            <span className="hidden text-[12px] leading-4 text-ink-3 tabular-nums @[520px]/workspace:inline">
+            <h1 className="m-0 font-semibold">History</h1>
+            <span className="hidden text-xs text-muted-foreground tabular-nums @[520px]/workspace:inline">
               {filteredEvents.length} events
             </span>
           </>
@@ -180,7 +180,7 @@ export function History() {
           <>
             <div className="relative hidden items-center @[640px]/workspace:flex">
               <Search
-                className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+                className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-muted-foreground"
                 strokeWidth={1.5}
               />
               <Input
@@ -220,10 +220,10 @@ export function History() {
         }
       />
 
-      <div className="flex h-9 shrink-0 items-center border-b border-line bg-bar px-3 @[640px]/workspace:hidden">
+      <div className="flex h-9 shrink-0 items-center border-b border-border bg-muted px-3 @[640px]/workspace:hidden">
         <div className="relative flex w-full items-center">
           <Search
-            className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+            className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-muted-foreground"
             strokeWidth={1.5}
           />
           <Input
@@ -239,16 +239,16 @@ export function History() {
 
       <div className="macos-table-pad">
         <div className="macos-table-frame macos-zebra">
-          <table className="w-full min-w-[440px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
+          <table className="w-full min-w-[440px] table-fixed border-separate border-spacing-0">
             <thead>
               <tr>
-                <th className="sticky top-0 z-[4] h-8 w-[72px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] leading-4 font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[72px] border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                   Time
                 </th>
-                <th className="sticky top-0 z-[4] h-8 border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] leading-4 font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 border-r border-b border-border/60 bg-muted px-3 text-left text-xs font-semibold text-muted-foreground">
                   Message
                 </th>
-                <th className="sticky top-0 z-[4] h-8 w-[64px] border-b border-line-subtle bg-head px-3 text-right text-[12px] leading-4 font-semibold text-ink-2">
+                <th className="sticky top-0 z-[4] h-8 w-[64px] border-b border-border/60 bg-muted px-3 text-right text-xs font-semibold text-muted-foreground">
                   ID
                 </th>
               </tr>
@@ -260,7 +260,7 @@ export function History() {
                   <tr>
                     <td
                       colSpan={3}
-                      className="sticky top-8 z-[3] h-8 border-b border-line bg-head px-3"
+                      className="sticky top-8 z-[3] h-8 border-b border-border bg-muted px-3"
                     >
                       <Skeleton className="h-3 w-20" />
                     </td>
@@ -271,8 +271,8 @@ export function History() {
                       className={cn(
                         "h-8",
                         index % 2 === 0
-                          ? "[&>td]:bg-canvas"
-                          : "[&>td]:bg-zebra",
+                          ? "[&>td]:bg-background"
+                          : "[&>td]:bg-muted/45",
                       )}
                     >
                       <td className="h-8 px-3">
@@ -296,7 +296,7 @@ export function History() {
                 <tr>
                   <td
                     colSpan={3}
-                    className="bg-canvas px-3 py-8 text-center text-[12px] text-destructive"
+                    className="bg-background px-3 py-8 text-center text-xs text-destructive"
                   >
                     {queryError.detail || "Failed to load history."}
                   </td>
@@ -305,7 +305,7 @@ export function History() {
                 <tr>
                   <td
                     colSpan={3}
-                    className="bg-canvas px-3 py-10 text-center text-[12px] text-ink-3"
+                    className="bg-background px-3 py-10 text-center text-xs text-muted-foreground"
                   >
                     <div className="flex flex-col items-center gap-2">
                       <span>No history events on this page.</span>
@@ -327,8 +327,8 @@ export function History() {
                       <td
                         colSpan={3}
                         className={cn(
-                          "sticky top-8 z-[3] h-8 border-b border-line bg-head px-3 text-[12px] leading-4 font-semibold text-ink-2",
-                          groupIndex > 0 && "border-t border-t-line",
+                          "sticky top-8 z-[3] h-8 border-b border-border bg-muted px-3 text-xs font-semibold text-muted-foreground",
+                          groupIndex > 0 && "border-t border-t-border",
                         )}
                       >
                         {group.label}
@@ -347,37 +347,39 @@ export function History() {
                           className={cn(
                             "h-8 cursor-pointer",
                             isSelected
-                              ? "[&>td]:bg-row-selected [&>td]:text-row-selected-fg"
+                              ? "[&>td]:bg-selection [&>td]:text-selection-foreground"
                               : rowIndex % 2 === 0
-                                ? "[&>td]:bg-canvas hover:[&>td]:bg-hover"
-                                : "[&>td]:bg-zebra hover:[&>td]:bg-hover",
+                                ? "[&>td]:bg-background hover:[&>td]:bg-accent/60"
+                                : "[&>td]:bg-muted/45 hover:[&>td]:bg-accent/60",
                           )}
                         >
                           <td
                             title={formatFullTimestamp(event.time)}
                             className={cn(
-                              "h-8 px-3 text-[12px] leading-4 tabular-nums",
+                              "h-8 px-3 text-xs tabular-nums",
                               isSelected
-                                ? "text-row-selected-muted"
-                                : "text-ink-3",
+                                ? "text-selection-foreground/75"
+                                : "text-muted-foreground",
                             )}
                           >
                             {formatEventTime(event.time)}
                           </td>
                           <td
                             className={cn(
-                              "h-8 truncate px-3 text-[13px] leading-4",
-                              isSelected ? "text-row-selected-fg" : "text-ink",
+                              "h-8 truncate px-3",
+                              isSelected
+                                ? "text-selection-foreground"
+                                : "text-foreground",
                             )}
                           >
                             {event.message}
                           </td>
                           <td
                             className={cn(
-                              "h-8 px-3 text-right text-[12px] leading-4 tabular-nums",
+                              "h-8 px-3 text-right text-xs tabular-nums",
                               isSelected
-                                ? "text-row-selected-muted"
-                                : "text-ink-3",
+                                ? "text-selection-foreground/75"
+                                : "text-muted-foreground",
                             )}
                           >
                             #{event.id}

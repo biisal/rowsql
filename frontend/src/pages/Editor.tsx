@@ -380,11 +380,7 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
       inspector={inspector}
     >
       <WorkspaceToolbar
-        left={
-          <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
-            SQL Editor
-          </h1>
-        }
+        left={<h1 className="m-0 font-semibold">SQL Editor</h1>}
         right={
           <>
             <Button variant="secondary" onClick={() => updateActiveSql("")}>
@@ -402,7 +398,7 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
         }
       />
 
-      <div className="flex h-7 shrink-0 items-stretch overflow-x-auto border-b border-line bg-head">
+      <div className="flex h-7 shrink-0 items-stretch overflow-x-auto border-b border-border bg-muted">
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab.id;
           return (
@@ -410,10 +406,10 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
               key={tab.id}
               onClick={() => selectTabAction(workspaceKey, tab.id)}
               className={cn(
-                "flex min-w-[112px] max-w-[200px] cursor-pointer items-center justify-between gap-2 border-r border-line px-3 text-[12px] leading-4 whitespace-nowrap sm:min-w-[140px]",
+                "flex min-w-[112px] max-w-[200px] cursor-pointer items-center justify-between gap-2 border-r border-border px-3 text-xs whitespace-nowrap sm:min-w-[140px]",
                 isActive
-                  ? "bg-canvas font-semibold text-ink"
-                  : "bg-head font-medium text-ink-2 hover:text-ink",
+                  ? "bg-background font-semibold text-foreground"
+                  : "bg-muted font-medium text-muted-foreground hover:text-foreground",
               )}
             >
               <span className="truncate">{tab.title}</span>
@@ -426,7 +422,7 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
                     event.stopPropagation();
                     closeTabAction(workspaceKey, tab.id);
                   }}
-                  className="text-ink-3"
+                  className="text-muted-foreground"
                 >
                   <X className="h-3 w-3" />
                 </Button>
@@ -440,7 +436,7 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
           onClick={() => addTabAction(workspaceKey)}
           aria-label="New query tab"
           title="New query tab"
-          className="rounded-none border-r border-line bg-head"
+          className="rounded-none border-r border-border bg-muted"
         >
           <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
         </Button>
@@ -458,7 +454,7 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
             minSize="20%"
             style={{ overflow: "hidden" }}
           >
-            <div className="h-full w-full bg-sql">
+            <div className="h-full w-full bg-background">
               <MonacoEditor
                 height="100%"
                 language="sql"
@@ -482,11 +478,11 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
             minSize="20%"
             style={{ overflow: "hidden" }}
           >
-            <div className="flex h-full flex-col overflow-hidden bg-canvas">
-              <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-bar px-3">
+            <div className="flex h-full flex-col overflow-hidden bg-background">
+              <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted px-3">
                 <div className="relative flex min-w-0 max-w-[200px] flex-1 items-center">
                   <Search
-                    className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+                    className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-muted-foreground"
                     strokeWidth={1.5}
                   />
                   <Input
@@ -509,7 +505,7 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
                     onClick={() => void copyExport("csv")}
                   >
                     <span className="hidden @[440px]/workspace:inline">
-                      Copy{" "}
+                      Copy{""}
                     </span>
                     CSV
                   </Button>
@@ -520,7 +516,7 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
                     onClick={() => void copyExport("json")}
                   >
                     <span className="hidden @[440px]/workspace:inline">
-                      Copy{" "}
+                      Copy{""}
                     </span>
                     JSON
                   </Button>

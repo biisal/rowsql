@@ -256,7 +256,7 @@ export function RowUpsertForm({
               />
               <Skeleton className="h-3 w-10" />
             </div>
-            <Skeleton className="h-7 w-full rounded-[7px]" />
+            <Skeleton className="h-7 w-full rounded-md" />
           </div>
         ))}
       </div>
@@ -265,7 +265,7 @@ export function RowUpsertForm({
 
   if (fields.length === 0) {
     return (
-      <div className="py-8 text-center text-[12px] text-ink-3">
+      <div className="py-8 text-center text-xs text-muted-foreground">
         No columns found for this table.
       </div>
     );
@@ -291,11 +291,11 @@ export function RowUpsertForm({
             <div className="flex items-baseline justify-between gap-2">
               <label
                 htmlFor={`row-field-${columnName}`}
-                className="truncate text-[12px] leading-4 font-medium text-ink-2"
+                className="truncate text-xs font-medium text-muted-foreground"
               >
                 {columnName}
               </label>
-              <span className="shrink-0 font-mono text-[11px] leading-4 text-ink-3">
+              <span className="shrink-0 font-mono text-2xs text-muted-foreground">
                 {columnType.dataType}
               </span>
             </div>
@@ -303,7 +303,7 @@ export function RowUpsertForm({
             {(columnType.hasAutoIncrement ||
               columnType.hasDefault ||
               columnType.isNull) && (
-              <div className="flex flex-wrap items-center gap-3 py-0.5 text-[11px] leading-4 text-ink-2">
+              <div className="flex flex-wrap items-center gap-3 py-0.5 text-2xs text-muted-foreground">
                 {columnType.hasAutoIncrement && (
                   <Controller
                     control={form.control}
@@ -387,7 +387,7 @@ export function RowUpsertForm({
                 control={form.control}
                 name={`cols.${index}.boolValue`}
                 render={({ field: f }) => (
-                  <label className="flex h-7 cursor-pointer items-center gap-2 rounded-[6px] bg-field px-2.5 text-[13px] leading-4 text-ink transition-colors hover:bg-field-focus">
+                  <label className="flex h-7 cursor-pointer items-center gap-2 rounded-md bg-foreground/6 px-2.5 transition-colors hover:bg-foreground/10">
                     <input
                       id={`row-field-${columnName}`}
                       type="checkbox"
@@ -396,7 +396,7 @@ export function RowUpsertForm({
                       checked={f.value}
                       onChange={(e) => f.onChange(e.target.checked)}
                     />
-                    <span className={isDisabled ? "text-ink-3" : ""}>
+                    <span className={isDisabled ? "text-muted-foreground" : ""}>
                       {f.value ? "true" : "false"}
                     </span>
                   </label>
@@ -423,7 +423,7 @@ export function RowUpsertForm({
                               ? "{}"
                               : ""
                     }
-                    className="font-mono text-[12px] leading-4"
+                    className="font-mono text-xs"
                   />
                 )}
               />
@@ -454,7 +454,7 @@ export function RowUpsertForm({
             )}
 
             {fieldError?.message && (
-              <span className="text-[11px] leading-4 text-destructive">
+              <span className="text-2xs text-destructive">
                 {fieldError.message}
               </span>
             )}

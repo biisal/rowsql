@@ -21,7 +21,9 @@ export function useConnections() {
   const connectionsQuery = useQuery({
     ...listConnectionsOptions(),
     retry: false,
+    retryOnMount: false,
     refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
   const connectionsData = connectionsQuery.data;
   const connectionsError = connectionsQuery.isError
@@ -33,7 +35,9 @@ export function useConnections() {
   }, [refetchConnections]);
 
   const connectionStatus: ConnectionStatus =
-    connectionsQuery.isPending && !connectionsData
+    connectionsQuery.isPending &&
+    connectionsQuery.errorUpdateCount === 0 &&
+    !connectionsData
       ? "loading"
       : connectionsData?.status === "connected" &&
           Boolean(connectionsData.activeConnection)
@@ -66,6 +70,7 @@ export function useTables() {
   const tablesQuery = useQuery({
     ...listTablesOptions(),
     enabled: connectionStatus === "connected",
+    retryOnMount: false,
     refetchOnMount: false,
   });
 

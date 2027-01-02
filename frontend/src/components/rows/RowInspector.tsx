@@ -157,7 +157,9 @@ export function RowInspector({ tableName, rows }: RowInspectorProps) {
         </>
       )
     ) : (
-      <span className="text-[12px] text-ink-3">Select a row to inspect</span>
+      <span className="text-xs text-muted-foreground">
+        Select a row to inspect
+      </span>
     );
 
   return (
@@ -197,7 +199,7 @@ export function RowInspector({ tableName, rows }: RowInspectorProps) {
           ))}
         </div>
       ) : (
-        <div className="py-8 text-center text-[12px] text-ink-3">
+        <div className="py-8 text-center text-xs text-muted-foreground">
           Select a row to inspect its values.
         </div>
       )}
