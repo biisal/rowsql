@@ -25,7 +25,7 @@ type scenarioDatabase struct {
 func (d scenarioDatabase) exec(t *testing.T, statements ...string) {
 	t.Helper()
 	for _, statement := range statements {
-		if _, err := d.db.Exec(statement); err != nil {
+		if _, err := d.db.ExecContext(t.Context(), statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)
 		}
 	}

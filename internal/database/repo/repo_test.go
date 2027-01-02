@@ -27,7 +27,7 @@ func newSQLiteRepo(t *testing.T, schemaStatements ...string) *Queries {
 	t.Cleanup(func() { _ = db.Close() })
 
 	for _, statement := range schemaStatements {
-		if _, err := db.Exec(statement); err != nil {
+		if _, err := db.ExecContext(t.Context(), statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)
 		}
 	}

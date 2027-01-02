@@ -2,6 +2,8 @@ package repo
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -28,13 +30,13 @@ func closeRows(rows interface{ Close() error }) {
 
 func (q *Queries) CheckTableExistsInDB(ctx context.Context, tableName string) error {
 	query, args := q.queryBuilder.CheckTableExists(tableName)
-	rows, err := q.db.QueryContext(ctx, query, args...)
+	var exists int
+	err := q.db.QueryRowxContext(ctx, query, args...).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return apperr.New(ErrorInvalidTable(tableName))
+	}
 	if err != nil {
 		return apperr.New(err)
-	}
-	defer closeRows(rows)
-	if !rows.Next() {
-		return apperr.New(ErrorInvalidTable(tableName))
 	}
 	return nil
 }
