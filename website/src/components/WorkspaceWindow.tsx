@@ -75,15 +75,15 @@ export const WorkspaceWindow = memo(function WorkspaceWindow({
       <div className="tcw-main">
         <div className="tcw-bar">
           <span className="tcw-title">Acme SaaS</span>
-          <span className="tcw-meta-top">SQLite · 127.0.0.1:8080</span>
+          <span className="tcw-meta-top">SQLite · 127.0.0.1:7432</span>
         </div>
         <div className="tcw-chat">
           <div className="tcw-brief">
-            rowsql --config ~/.rowsql/config.json --port 8080
+            rowsql --config ~/.rowsql/config.json --port 7432
           </div>
           <ol className="tcw-log">
             <li className="tcw-say" data-say="start">
-              Connected locally on 127.0.0.1:8080.
+              Connected locally on 127.0.0.1:7432.
             </li>
             {WORKSPACE_STEPS.map((step, index) => (
               <li
@@ -169,7 +169,7 @@ export const WorkspaceWindow = memo(function WorkspaceWindow({
           <div className="tcw-pane tcw-pane-browser">
             <div className="tcw-url">
               <RefreshGlyph size={13} />
-              <span className="tcw-field">127.0.0.1:8080</span>
+              <span className="tcw-field">127.0.0.1:7432</span>
               <span className="tcw-chip">
                 <CheckIcon size={11} />
                 PG

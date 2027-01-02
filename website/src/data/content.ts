@@ -142,7 +142,7 @@ export const INSTALL_TABS: readonly InstallTabItem[] = [
     noteCode: "--dev",
     noteSuffix: " when you want debug logs locally.",
     commands: [
-      "rowsql --config ~/.rowsql/config.json --port 8080",
+      "rowsql --config ~/.rowsql/config.json --port 7432",
       "rowsql --dev",
     ],
   },

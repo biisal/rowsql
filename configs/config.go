@@ -15,7 +15,7 @@ const (
 	EnvDevelopment  string = "development"
 	EnvProduction   string = "production"
 	DefaultHost     string = "127.0.0.1"
-	DefaultPort     int    = 8080
+	DefaultPort     int    = 7432
 	MinItemsPerPage int    = 5
 	MaxItemsPerPage int    = 10
 )
