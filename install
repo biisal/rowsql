@@ -71,8 +71,18 @@ else
     
     # OS/Arch Detection
     os=$(uname -s); arch=$(uname -m)
-    [[ "$os" == "Darwin" ]] && os="Darwin" || os="Linux"
     [[ "$arch" == "arm64" || "$arch" == "aarch64" ]] && arch="arm64" || arch="x86_64"
+    if [[ "$os" == "Darwin" ]]; then
+        os="Darwin"
+    elif [[ "$(uname -o 2>/dev/null || true)" == "Android" || -n "${TERMUX_VERSION:-}" || -n "${ANDROID_ROOT:-}" ]]; then
+        if [[ "$arch" != "arm64" ]]; then
+            echo -e "${RED}Error: Prebuilt Android binaries are only available for arm64 (detected: $arch).${NC}"
+            exit 1
+        fi
+        os="Android"
+    else
+        os="Linux"
+    fi
     filename="${APP}_${os}_${arch}.tar.gz"
 
     log "Resolving latest version from GitHub..."
