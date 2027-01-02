@@ -18,7 +18,6 @@ import { toast } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Layout } from "@/components/layout/Layout";
 import { extractApiError } from "@/lib/api-error";
-import { Docs } from "@/pages/Docs";
 import { Editor } from "@/pages/Editor";
 import { History } from "@/pages/History";
 import { Home } from "@/pages/Home";
@@ -71,7 +70,6 @@ createRoot(document.getElementById("root")!).render(
               />
               <Route path="/history" element={<History />} />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/docs" element={<Docs />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
