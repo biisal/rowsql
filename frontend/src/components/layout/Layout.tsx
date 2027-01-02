@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Clock,
   Plus,
@@ -11,12 +10,18 @@ import {
 } from "lucide-react";
 import { Toaster } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShellProvider, useShell } from "@/components/shell/ShellContext";
 import { QuickSwitcher } from "@/components/shell/QuickSwitcher";
 import { Connections } from "@/pages/Connections";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import {
+  useConnectionActions,
+  useConnections,
+  useTables,
+} from "@/hooks/useWorkspace";
 import { useTheme } from "@/components/theme-provider";
+import { useSidebarState, useUiStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 
 const sidebarRow =
@@ -26,16 +31,13 @@ const sidebarRowActive =
 
 function SidebarInner({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
-  const {
-    setQuickSwitcherOpen,
-    tables,
-    tablesLoading,
-    connections,
-    activeConnection,
-    isSwitchingConnection,
-    connectTo,
-    disconnect,
-  } = useShell();
+  const setQuickSwitcherOpen = useUiStore(
+    (state) => state.setQuickSwitcherOpen,
+  );
+  const { tables, tablesLoading } = useTables();
+  const { connections, activeConnection } = useConnections();
+  const { isSwitchingConnection, connectTo, disconnect } =
+    useConnectionActions();
 
   const activeTableName = useMemo(() => {
     const match = location.pathname.match(/^\/tables\/([^/]+)/);
@@ -189,8 +191,10 @@ function Sidebar() {
     setSidebarOpen,
     toggleSidebar,
     closeMobileSidebar,
-    setQuickSwitcherOpen,
-  } = useShell();
+  } = useSidebarState();
+  const setQuickSwitcherOpen = useUiStore(
+    (state) => state.setQuickSwitcherOpen,
+  );
 
   useKeyboardShortcuts([
     {
@@ -215,20 +219,12 @@ function Sidebar() {
 
   if (isMobile) {
     return (
-      <DialogPrimitive.Root open={sidebarOpen} onOpenChange={setSidebarOpen}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-40 bg-black/40 duration-200 motion-reduce:animate-none" />
-          <DialogPrimitive.Content
-            aria-describedby={undefined}
-            className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left fixed inset-y-0 left-0 z-50 flex w-[min(264px,85vw)] flex-col overflow-hidden border-r border-line bg-sidebar shadow-lg ease-out outline-none data-[state=closed]:duration-200 data-[state=open]:duration-300 motion-reduce:animate-none"
-          >
-            <DialogPrimitive.Title className="sr-only">
-              Navigation
-            </DialogPrimitive.Title>
-            <SidebarInner onNavigate={closeMobileSidebar} />
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
+      <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+        <SheetContent side="left" className="w-[min(264px,85vw)] bg-sidebar">
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SidebarInner onNavigate={closeMobileSidebar} />
+        </SheetContent>
+      </Sheet>
     );
   }
 
@@ -288,9 +284,9 @@ function LoadingShell() {
   );
 }
 
-function LayoutShell() {
+export function Layout() {
   const { resolvedTheme } = useTheme();
-  const { connectionStatus } = useShell();
+  const { connectionStatus } = useConnections();
 
   if (connectionStatus === "loading") {
     return (
@@ -319,13 +315,5 @@ function LayoutShell() {
       <QuickSwitcher />
       <Toaster theme={resolvedTheme} position="bottom-right" />
     </div>
-  );
-}
-
-export function Layout() {
-  return (
-    <ShellProvider>
-      <LayoutShell />
-    </ShellProvider>
   );
 }

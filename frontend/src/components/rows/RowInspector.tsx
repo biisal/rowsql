@@ -1,29 +1,49 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Copy } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { toast } from "sonner";
+import type { RowSet } from "@/client";
+import {
+  deleteRowMutation,
+  listHistoryQueryKey,
+  listRecentHistoryQueryKey,
+  listRowsQueryKey,
+} from "@/client/@tanstack/react-query.gen";
 import { Button } from "@/components/ui/button";
-import { DockedInspector } from "@/components/shell/DockedInspector";
+import { InspectorField } from "@/components/shell/InspectorField";
+import { InspectorPanel } from "@/components/shell/WorkspaceSplit";
 import { RowUpsertForm } from "@/components/rows/RowUpsertForm";
-import { useRowContext } from "@/hooks/useRows";
-import { formatPrettyIfJson, isJsonObjectOrArray } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { useRowInspectorStore } from "@/stores/row-inspector-store";
 
 const FORM_ID = "rowsql-row-upsert-form";
 
-export function RowInspector() {
-  const {
-    tableName,
-    rows,
-    selectedRow,
-    selectedIndex,
-    inspectorMode,
-    setInspectorMode,
-    closeInspector,
-    selectPrevRow,
-    selectNextRow,
-    deleteRow,
-    isDeleting,
-  } = useRowContext();
+interface RowInspectorProps {
+  tableName: string;
+  rows: RowSet[];
+}
+
+export function RowInspector({ tableName, rows }: RowInspectorProps) {
+  const queryClient = useQueryClient();
+  const storeTableName = useRowInspectorStore((state) => state.tableName);
+  const rawSelectedRowKey = useRowInspectorStore(
+    (state) => state.selectedRowKey,
+  );
+  const rawInspectorMode = useRowInspectorStore((state) => state.inspectorMode);
+  const setInspectorMode = useRowInspectorStore(
+    (state) => state.setInspectorMode,
+  );
+  const closeInspector = useRowInspectorStore((state) => state.closeInspector);
+  const clearSelection = useRowInspectorStore((state) => state.clearSelection);
+  const selectPrevRow = useRowInspectorStore((state) => state.selectPrevRow);
+  const selectNextRow = useRowInspectorStore((state) => state.selectNextRow);
+
+  const isSameTable = storeTableName === tableName;
+  const selectedRowKey = isSameTable ? rawSelectedRowKey : null;
+  const inspectorMode = isSameTable ? rawInspectorMode : "closed";
+  const selectedIndex = selectedRowKey
+    ? rows.findIndex((row) => row.key === selectedRowKey)
+    : -1;
+  const selectedRow = selectedIndex >= 0 ? rows[selectedIndex] : null;
 
   const confirmToken = `${selectedRow?.key ?? ""}:${inspectorMode}`;
   const [confirmDeleteToken, setConfirmDeleteToken] = useState<string | null>(
@@ -32,7 +52,23 @@ export function RowInspector() {
   const confirmDelete = confirmDeleteToken === confirmToken;
   const [submitting, setSubmitting] = useState(false);
 
-  const open = inspectorMode !== "closed";
+  const deleteMutation = useMutation({
+    ...deleteRowMutation(),
+    onSuccess: async () => {
+      toast.success("Row deleted");
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: listRowsQueryKey({ path: { tableName } }),
+        }),
+        queryClient.invalidateQueries({ queryKey: listHistoryQueryKey() }),
+        queryClient.invalidateQueries({
+          queryKey: listRecentHistoryQueryKey(),
+        }),
+      ]);
+      clearSelection();
+    },
+  });
+
   const isInsert = inspectorMode === "insert";
   const isEdit = inspectorMode === "edit";
 
@@ -42,22 +78,13 @@ export function RowInspector() {
       ? `Row ${selectedIndex >= 0 ? selectedIndex + 1 : ""}`.trim()
       : "Inspector";
 
-  const handleCopy = async (label: string, value: unknown) => {
-    try {
-      await navigator.clipboard.writeText(formatPrettyIfJson(value));
-      toast.success(`Copied ${label}`);
-    } catch {
-      toast.error("Failed to copy");
-    }
-  };
-
   const headerActions =
     !isInsert && rows.length > 0 ? (
       <>
         <Button
           variant="ghost"
           size="icon"
-          onClick={selectPrevRow}
+          onClick={() => selectPrevRow(tableName, rows)}
           disabled={selectedIndex <= 0}
           aria-label="Previous row"
           title="Previous row"
@@ -67,7 +94,7 @@ export function RowInspector() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={selectNextRow}
+          onClick={() => selectNextRow(tableName, rows)}
           disabled={selectedIndex >= rows.length - 1}
           aria-label="Next row"
           title="Next row"
@@ -83,7 +110,9 @@ export function RowInspector() {
         <Button
           variant="secondary"
           onClick={() =>
-            isEdit && selectedRow ? setInspectorMode("view") : closeInspector()
+            isEdit && selectedRow
+              ? setInspectorMode(tableName, "view")
+              : closeInspector()
           }
         >
           Cancel
@@ -97,17 +126,21 @@ export function RowInspector() {
         <>
           <Button
             variant="secondary"
-            disabled={isDeleting}
+            disabled={deleteMutation.isPending}
             onClick={() => setConfirmDeleteToken(null)}
           >
             Cancel
           </Button>
           <Button
             variant="destructive"
-            disabled={isDeleting}
-            onClick={() => deleteRow(selectedRow.key)}
+            disabled={deleteMutation.isPending}
+            onClick={() =>
+              deleteMutation.mutate({
+                path: { tableName, key: selectedRow.key },
+              })
+            }
           >
-            {isDeleting ? "Deleting..." : "Confirm Delete"}
+            {deleteMutation.isPending ? "Deleting..." : "Confirm Delete"}
           </Button>
         </>
       ) : (
@@ -118,7 +151,9 @@ export function RowInspector() {
           >
             Delete
           </Button>
-          <Button onClick={() => setInspectorMode("edit")}>Edit Row</Button>
+          <Button onClick={() => setInspectorMode(tableName, "edit")}>
+            Edit Row
+          </Button>
         </>
       )
     ) : (
@@ -126,8 +161,7 @@ export function RowInspector() {
     );
 
   return (
-    <DockedInspector
-      open={open}
+    <InspectorPanel
       onClose={closeInspector}
       title={title}
       subtitle={tableName}
@@ -147,64 +181,26 @@ export function RowInspector() {
           formId={FORM_ID}
           tableName={tableName}
           rowKey={selectedRow.key}
-          onSuccess={() => setInspectorMode("view")}
-          onCancel={() => setInspectorMode("view")}
+          onSuccess={() => setInspectorMode(tableName, "view")}
+          onCancel={() => setInspectorMode(tableName, "view")}
           onSubmittingChange={setSubmitting}
         />
       ) : selectedRow ? (
         <div className="flex flex-col gap-3">
-          {(selectedRow.columns || []).map((col) => {
-            const isNull = col.value === null;
-            const isJson = isJsonObjectOrArray(col.value);
-            return (
-              <div key={col.columnName} className="group flex flex-col gap-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-[12px] leading-4 font-medium text-ink-2">
-                    {col.columnName}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {!isNull && (
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={() =>
-                          void handleCopy(col.columnName, col.value)
-                        }
-                        aria-label={`Copy ${col.columnName}`}
-                        title="Copy value"
-                        className="opacity-70 transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-                      >
-                        <Copy className="h-3 w-3" strokeWidth={1.5} />
-                      </Button>
-                    )}
-                    <span className="font-mono text-[11px] leading-4 text-ink-3">
-                      {col.columnType?.dataType}
-                    </span>
-                  </div>
-                </div>
-
-                <div
-                  className={cn(
-                    "min-h-7 rounded-[6px] bg-field px-2.5 py-1.5 text-[13px] leading-4 break-words",
-                    isNull && "font-mono text-[12px] text-ink-3",
-                    isJson &&
-                      "min-h-[80px] overflow-x-auto p-2 font-mono text-[12px] whitespace-pre text-ink",
-                    !isNull &&
-                      !isJson &&
-                      "flex items-center text-ink tabular-nums",
-                  )}
-                >
-                  {isNull ? "NULL" : formatPrettyIfJson(col.value)}
-                </div>
-              </div>
-            );
-          })}
+          {(selectedRow.columns || []).map((col) => (
+            <InspectorField
+              key={col.columnName}
+              label={col.columnName}
+              value={col.value}
+              dataType={col.columnType?.dataType}
+            />
+          ))}
         </div>
       ) : (
         <div className="py-8 text-center text-[12px] text-ink-3">
           Select a row to inspect its values.
         </div>
       )}
-    </DockedInspector>
+    </InspectorPanel>
   );
 }

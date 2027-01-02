@@ -18,7 +18,11 @@ import {
 } from "@/client/@tanstack/react-query.gen";
 import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
 import { StatusBar } from "@/components/shell/StatusBar";
-import { DockedInspector } from "@/components/shell/DockedInspector";
+import {
+  InspectorPanel,
+  WorkspaceSplit,
+  isDesktopInspectorViewport,
+} from "@/components/shell/WorkspaceSplit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -85,8 +89,8 @@ export function TableForm() {
 
   const [tableName, setTableName] = useState("");
   const [columns, setColumns] = useState<DraftColumn[]>([]);
-  const [inspectorOpen, setInspectorOpen] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
+  const [inspectorOpen, setInspectorOpen] = useState(
+    isDesktopInspectorViewport,
   );
 
   const effectiveColumns = useMemo(() => {
@@ -250,6 +254,13 @@ export function TableForm() {
         if (!submitError && !createMutation.isPending) handleSubmit();
       },
     },
+    {
+      key: "Escape",
+      allowInEditable: false,
+      handler: () => {
+        if (inspectorOpen) setInspectorOpen(false);
+      },
+    },
   ]);
 
   const pkNames = effectiveColumns
@@ -258,444 +269,443 @@ export function TableForm() {
     .join(", ");
 
   return (
-    <div className="flex h-full w-full overflow-hidden">
-      <div className="@container/workspace flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-        <WorkspaceToolbar
-          left={
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="m-0 whitespace-nowrap text-[13px] leading-4 font-semibold text-ink">
-                New Table
-              </h1>
-              <Input
-                type="text"
-                value={tableName}
-                onChange={(event) => setTableName(event.target.value)}
-                placeholder="table_name"
-                aria-label="Table name"
-                className="hidden w-[160px] @[640px]/workspace:block @[760px]/workspace:w-[184px]"
-              />
-            </div>
-          }
-          right={
+    <WorkspaceSplit
+      inspectorOpen={inspectorOpen}
+      onCloseInspector={() => setInspectorOpen(false)}
+      inspector={
+        <InspectorPanel
+          onClose={() => setInspectorOpen(false)}
+          title="DDL Preview"
+          subtitle="SQL"
+          footer={
             <>
               <Button
                 variant="secondary"
-                title="Add Column"
-                onClick={addColumn}
-                disabled={typePresets.length === 0}
+                disabled={!previewSql}
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(previewSql)
+                    .then(() => toast.success("Copied DDL"))
+                    .catch(() => toast.error("Failed to copy"))
+                }
               >
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-                <span>
-                  Add
-                  <span className="hidden @[480px]/workspace:inline">
-                    {" "}
-                    Column
-                  </span>
-                </span>
+                Copy SQL
               </Button>
               <Button
-                disabled={Boolean(submitError) || createMutation.isPending}
-                title={submitError || "Create table (Cmd+S)"}
-                onClick={handleSubmit}
+                disabled={!previewSql}
+                onClick={() =>
+                  navigate("/editor", { state: { sql: previewSql } })
+                }
               >
-                {createMutation.isPending ? (
-                  "Creating..."
-                ) : (
-                  <>
-                    Create
-                    <span className="hidden @[480px]/workspace:inline">
-                      {" "}
-                      Table
-                    </span>
-                  </>
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setInspectorOpen((prev) => !prev)}
-                data-active={inspectorOpen}
-                title="Toggle DDL preview (Cmd+I)"
-                aria-label="Toggle DDL preview"
-              >
-                <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                Open in Editor
               </Button>
             </>
           }
-        />
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[12px] font-medium text-ink-2">
+                  Generated SQL
+                </span>
+                <span className="font-mono text-[11px] text-ink-3">
+                  {hasLivePreviewInput && previewQuery.isFetching
+                    ? "Updating..."
+                    : tableName.trim() || "new_table"}
+                </span>
+              </div>
+              {!hasLivePreviewInput ? (
+                <div className="rounded-[6px] bg-field p-3 text-[12px] leading-5 text-ink-3">
+                  Enter a table name to preview the exact SQL that will run.
+                </div>
+              ) : previewErrorMessage ? (
+                <div className="rounded-[6px] bg-field p-3 font-mono text-[12px] leading-5 break-words text-destructive">
+                  {previewErrorMessage}
+                </div>
+              ) : !previewSql ? (
+                <div className="flex flex-col gap-2 rounded-[6px] border border-line bg-sql p-3">
+                  <Skeleton className="h-3 w-3/4" />
+                  <Skeleton className="h-3 w-5/6" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
+              ) : (
+                <SqlCodeBlock sql={previewSql} />
+              )}
+            </div>
 
-        <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bar px-3 @[640px]/workspace:hidden">
-          <label
-            htmlFor="mobile-table-name"
-            className="shrink-0 text-[12px] font-medium text-ink-2"
-          >
-            Table name
-          </label>
-          <Input
-            id="mobile-table-name"
-            type="text"
-            value={tableName}
-            onChange={(event) => setTableName(event.target.value)}
-            placeholder="table_name"
-            className="flex-1"
-          />
-        </div>
-
-        <div className="macos-table-pad">
-          <datalist id={typeListId}>
-            {typePresets.map((preset) => (
-              <option key={preset.type} value={preset.type} />
-            ))}
-          </datalist>
-          <div className="macos-table-frame macos-zebra-36">
-            <table className="w-full min-w-[780px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
-              <thead>
-                <tr>
-                  <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-line-subtle bg-head px-2 text-right text-[12px] font-medium text-ink-3">
-                    #
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[180px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
-                    Column Name
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[184px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
-                    Data Type
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[144px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
-                    Default
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[48px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
-                    PK
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[64px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
-                    Not Null
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[56px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
-                    Unique
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-[64px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
-                    Auto Inc
-                  </th>
-                  <th className="sticky top-0 z-[4] h-8 w-9 border-b border-line-subtle bg-head" />
-                </tr>
-              </thead>
-
-              <tbody>
-                {isLoading
-                  ? Array.from({ length: 3 }).map((_, index) => (
-                      <tr
-                        key={index}
-                        className={cn(
-                          "h-10",
-                          index % 2 === 0
-                            ? "[&>td]:bg-canvas"
-                            : "[&>td]:bg-zebra",
-                        )}
-                      >
-                        <td className="h-10 px-2 text-right">
-                          <Skeleton className="ml-auto h-3 w-4" />
-                        </td>
-                        <td className="h-10 px-2">
-                          <Skeleton
-                            className={cn(
-                              "h-5",
-                              ["w-24", "w-32", "w-28"][index % 3],
-                            )}
-                          />
-                        </td>
-                        <td className="h-10 px-2">
-                          <Skeleton className="h-6 w-full" />
-                        </td>
-                        <td className="h-10 px-2">
-                          <Skeleton className="h-5 w-16" />
-                        </td>
-                        <td className="h-10 text-center">
-                          <Skeleton className="mx-auto h-3.5 w-3.5" />
-                        </td>
-                        <td className="h-10 text-center">
-                          <Skeleton className="mx-auto h-3.5 w-3.5" />
-                        </td>
-                        <td className="h-10 text-center">
-                          <Skeleton className="mx-auto h-3.5 w-3.5" />
-                        </td>
-                        <td className="h-10 text-center">
-                          <Skeleton className="mx-auto h-3.5 w-3.5" />
-                        </td>
-                        <td className="h-10 text-center">
-                          <Skeleton className="mx-auto h-5 w-5" />
-                        </td>
-                      </tr>
-                    ))
-                  : effectiveColumns.map((col, index) => (
-                      <tr
-                        key={col.id}
-                        className={cn(
-                          "h-10",
-                          index % 2 === 0 ? "bg-canvas" : "bg-zebra",
-                        )}
-                      >
-                        <td className="h-10 px-2 text-right text-[12px] text-ink-3 tabular-nums">
-                          {index + 1}
-                        </td>
-                        <td className="h-10 px-2">
-                          <Input
-                            type="text"
-                            value={col.columnName}
-                            onChange={(event) =>
-                              updateColumn(col.id, {
-                                columnName: event.target.value,
-                              })
-                            }
-                            placeholder="column_name"
-                            className="rounded-[4px] bg-transparent px-1.5 hover:bg-field focus:bg-field-focus"
-                          />
-                        </td>
-                        <td className="h-10 px-2">
-                          <Input
-                            type="text"
-                            list={typeListId}
-                            value={col.dataType}
-                            aria-label={`${col.columnName || "Column"} data type`}
-                            onChange={(event) =>
-                              updateColumn(col.id, {
-                                dataType: event.target.value,
-                              })
-                            }
-                            placeholder="varchar(255)"
-                            className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
-                          />
-                        </td>
-                        <td className="h-10 px-2">
-                          <Input
-                            type="text"
-                            value={col.defaultValue}
-                            onChange={(event) =>
-                              updateColumn(col.id, {
-                                defaultValue: event.target.value,
-                              })
-                            }
-                            placeholder="'value', 0, now()"
-                            className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
-                          />
-                        </td>
-                        <td className="h-10 text-center">
-                          <input
-                            type="checkbox"
-                            className="macos-checkbox"
-                            checked={col.isPk}
-                            aria-label={`${col.columnName || "Column"} primary key`}
-                            onChange={(event) =>
-                              updateColumn(col.id, {
-                                isPk: event.target.checked,
-                                isNull: event.target.checked
-                                  ? false
-                                  : col.isNull,
-                              })
-                            }
-                          />
-                        </td>
-                        <td className="h-10 text-center">
-                          <input
-                            type="checkbox"
-                            className="macos-checkbox"
-                            checked={col.isPk ? true : !col.isNull}
-                            disabled={col.isPk}
-                            aria-label={`${col.columnName || "Column"} not null`}
-                            onChange={(event) =>
-                              updateColumn(col.id, {
-                                isNull: !event.target.checked,
-                              })
-                            }
-                          />
-                        </td>
-                        <td className="h-10 text-center">
-                          <input
-                            type="checkbox"
-                            className="macos-checkbox"
-                            checked={col.isUnique}
-                            aria-label={`${col.columnName || "Column"} unique`}
-                            onChange={(event) =>
-                              updateColumn(col.id, {
-                                isUnique: event.target.checked,
-                              })
-                            }
-                          />
-                        </td>
-                        <td className="h-10 text-center">
-                          <input
-                            type="checkbox"
-                            className="macos-checkbox"
-                            checked={col.hasAutoIncrement}
-                            aria-label={`${col.columnName || "Column"} auto increment`}
-                            onChange={(event) =>
-                              updateColumn(col.id, {
-                                hasAutoIncrement: event.target.checked,
-                              })
-                            }
-                          />
-                        </td>
-                        <td className="h-10 text-center">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            disabled={effectiveColumns.length <= 1}
-                            onClick={() => removeColumn(col.id)}
-                            aria-label="Remove column"
-                            className="mx-auto"
-                          >
-                            <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          </Button>
-                        </td>
-                      </tr>
-                    ))}
-              </tbody>
-            </table>
+            <div className="flex flex-col gap-1">
+              <div className="flex min-h-5 items-baseline gap-3">
+                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                  Table name
+                </span>
+                <span className="flex-1 text-[12px] text-ink">
+                  {tableName.trim() || "—"}
+                </span>
+              </div>
+              <div className="flex min-h-5 items-baseline gap-3">
+                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                  Columns
+                </span>
+                <span className="flex-1 text-[12px] text-ink tabular-nums">
+                  {effectiveColumns.length} defined
+                </span>
+              </div>
+              <div className="flex min-h-5 items-baseline gap-3">
+                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                  Primary key
+                </span>
+                <span className="flex-1 text-[12px] text-ink">
+                  {pkNames || "None"}
+                </span>
+              </div>
+              <div className="flex min-h-5 items-baseline gap-3">
+                <span className="w-20 shrink-0 text-[12px] text-ink-3">
+                  Validation
+                </span>
+                <span
+                  className={cn(
+                    "flex-1 text-[12px]",
+                    previewErrorMessage
+                      ? "text-destructive"
+                      : missingInputError
+                        ? "text-warn"
+                        : "text-ok",
+                  )}
+                >
+                  {previewErrorMessage
+                    ? "Invalid"
+                    : missingInputError
+                      ? "Incomplete"
+                      : "Ready to create"}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
-
-        <StatusBar
-          left={
-            <span>
-              {effectiveColumns.length}{" "}
-              {effectiveColumns.length === 1 ? "column" : "columns"}
-            </span>
-          }
-          right={
-            previewErrorMessage ? (
-              <span
-                title={previewErrorMessage}
-                className="max-w-[200px] truncate text-destructive sm:max-w-[360px] md:max-w-none"
-              >
-                {previewErrorMessage}
-              </span>
-            ) : missingInputError ? (
-              <span
-                title={missingInputError}
-                className="max-w-[200px] truncate text-warn sm:max-w-[360px] md:max-w-none"
-              >
-                {missingInputError}
-              </span>
-            ) : (
-              <span
-                title="Ready"
-                className="max-w-[200px] truncate text-ok sm:max-w-[360px] md:max-w-none"
-              >
-                Ready
-              </span>
-            )
-          }
-        />
-      </div>
-
-      <DockedInspector
-        open={inspectorOpen}
-        onClose={() => setInspectorOpen(false)}
-        title="DDL Preview"
-        subtitle="SQL"
-        footer={
+        </InspectorPanel>
+      }
+    >
+      <WorkspaceToolbar
+        left={
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="m-0 whitespace-nowrap text-[13px] leading-4 font-semibold text-ink">
+              New Table
+            </h1>
+            <Input
+              type="text"
+              value={tableName}
+              onChange={(event) => setTableName(event.target.value)}
+              placeholder="table_name"
+              aria-label="Table name"
+              className="hidden w-[160px] @[640px]/workspace:block @[760px]/workspace:w-[184px]"
+            />
+          </div>
+        }
+        right={
           <>
             <Button
               variant="secondary"
-              disabled={!previewSql}
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(previewSql)
-                  .then(() => toast.success("Copied DDL"))
-                  .catch(() => toast.error("Failed to copy"))
-              }
+              title="Add Column"
+              onClick={addColumn}
+              disabled={typePresets.length === 0}
             >
-              Copy SQL
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <span>
+                Add
+                <span className="hidden @[480px]/workspace:inline">
+                  {" "}
+                  Column
+                </span>
+              </span>
             </Button>
             <Button
-              disabled={!previewSql}
-              onClick={() =>
-                navigate("/editor", { state: { sql: previewSql } })
-              }
+              disabled={Boolean(submitError) || createMutation.isPending}
+              title={submitError || "Create table (Cmd+S)"}
+              onClick={handleSubmit}
             >
-              Open in Editor
+              {createMutation.isPending ? (
+                "Creating..."
+              ) : (
+                <>
+                  Create
+                  <span className="hidden @[480px]/workspace:inline">
+                    {" "}
+                    Table
+                  </span>
+                </>
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setInspectorOpen((prev) => !prev)}
+              data-active={inspectorOpen}
+              title="Toggle DDL preview (Cmd+I)"
+              aria-label="Toggle DDL preview"
+            >
+              <PanelRight className="h-3.5 w-3.5" strokeWidth={1.5} />
             </Button>
           </>
         }
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between">
-              <span className="text-[12px] font-medium text-ink-2">
-                Generated SQL
-              </span>
-              <span className="font-mono text-[11px] text-ink-3">
-                {hasLivePreviewInput && previewQuery.isFetching
-                  ? "Updating..."
-                  : tableName.trim() || "new_table"}
-              </span>
-            </div>
-            {!hasLivePreviewInput ? (
-              <div className="rounded-[6px] bg-field p-3 text-[12px] leading-5 text-ink-3">
-                Enter a table name to preview the exact SQL that will run.
-              </div>
-            ) : previewErrorMessage ? (
-              <div className="rounded-[6px] bg-field p-3 font-mono text-[12px] leading-5 break-words text-destructive">
-                {previewErrorMessage}
-              </div>
-            ) : !previewSql ? (
-              <div className="flex flex-col gap-2 rounded-[6px] border border-line bg-sql p-3">
-                <Skeleton className="h-3 w-3/4" />
-                <Skeleton className="h-3 w-5/6" />
-                <Skeleton className="h-3 w-1/2" />
-              </div>
-            ) : (
-              <SqlCodeBlock sql={previewSql} />
-            )}
-          </div>
+      />
 
-          <div className="flex flex-col gap-1">
-            <div className="flex min-h-5 items-baseline gap-3">
-              <span className="w-20 shrink-0 text-[12px] text-ink-3">
-                Table name
-              </span>
-              <span className="flex-1 text-[12px] text-ink">
-                {tableName.trim() || "—"}
-              </span>
-            </div>
-            <div className="flex min-h-5 items-baseline gap-3">
-              <span className="w-20 shrink-0 text-[12px] text-ink-3">
-                Columns
-              </span>
-              <span className="flex-1 text-[12px] text-ink tabular-nums">
-                {effectiveColumns.length} defined
-              </span>
-            </div>
-            <div className="flex min-h-5 items-baseline gap-3">
-              <span className="w-20 shrink-0 text-[12px] text-ink-3">
-                Primary key
-              </span>
-              <span className="flex-1 text-[12px] text-ink">
-                {pkNames || "None"}
-              </span>
-            </div>
-            <div className="flex min-h-5 items-baseline gap-3">
-              <span className="w-20 shrink-0 text-[12px] text-ink-3">
-                Validation
-              </span>
-              <span
-                className={cn(
-                  "flex-1 text-[12px]",
-                  previewErrorMessage
-                    ? "text-destructive"
-                    : missingInputError
-                      ? "text-warn"
-                      : "text-ok",
-                )}
-              >
-                {previewErrorMessage
-                  ? "Invalid"
-                  : missingInputError
-                    ? "Incomplete"
-                    : "Ready to create"}
-              </span>
-            </div>
-          </div>
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-bar px-3 @[640px]/workspace:hidden">
+        <label
+          htmlFor="mobile-table-name"
+          className="shrink-0 text-[12px] font-medium text-ink-2"
+        >
+          Table name
+        </label>
+        <Input
+          id="mobile-table-name"
+          type="text"
+          value={tableName}
+          onChange={(event) => setTableName(event.target.value)}
+          placeholder="table_name"
+          className="flex-1"
+        />
+      </div>
+
+      <div className="macos-table-pad">
+        <datalist id={typeListId}>
+          {typePresets.map((preset) => (
+            <option key={preset.type} value={preset.type} />
+          ))}
+        </datalist>
+        <div className="macos-table-frame macos-zebra-36">
+          <table className="w-full min-w-[780px] table-fixed border-separate border-spacing-0 text-[13px] leading-4">
+            <thead>
+              <tr>
+                <th className="sticky top-0 z-[4] h-8 w-11 border-r border-b border-line-subtle bg-head px-2 text-right text-[12px] font-medium text-ink-3">
+                  #
+                </th>
+                <th className="sticky top-0 z-[4] h-8 w-[180px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                  Column Name
+                </th>
+                <th className="sticky top-0 z-[4] h-8 w-[184px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                  Data Type
+                </th>
+                <th className="sticky top-0 z-[4] h-8 w-[144px] border-r border-b border-line-subtle bg-head px-3 text-left text-[12px] font-semibold text-ink-2">
+                  Default
+                </th>
+                <th className="sticky top-0 z-[4] h-8 w-[48px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
+                  PK
+                </th>
+                <th className="sticky top-0 z-[4] h-8 w-[64px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
+                  Not Null
+                </th>
+                <th className="sticky top-0 z-[4] h-8 w-[56px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
+                  Unique
+                </th>
+                <th className="sticky top-0 z-[4] h-8 w-[64px] border-r border-b border-line-subtle bg-head px-1 text-center text-[12px] font-semibold text-ink-2">
+                  Auto Inc
+                </th>
+                <th className="sticky top-0 z-[4] h-8 w-9 border-b border-line-subtle bg-head" />
+              </tr>
+            </thead>
+
+            <tbody>
+              {isLoading
+                ? Array.from({ length: 3 }).map((_, index) => (
+                    <tr
+                      key={index}
+                      className={cn(
+                        "h-10",
+                        index % 2 === 0
+                          ? "[&>td]:bg-canvas"
+                          : "[&>td]:bg-zebra",
+                      )}
+                    >
+                      <td className="h-10 px-2 text-right">
+                        <Skeleton className="ml-auto h-3 w-4" />
+                      </td>
+                      <td className="h-10 px-2">
+                        <Skeleton
+                          className={cn(
+                            "h-5",
+                            ["w-24", "w-32", "w-28"][index % 3],
+                          )}
+                        />
+                      </td>
+                      <td className="h-10 px-2">
+                        <Skeleton className="h-6 w-full" />
+                      </td>
+                      <td className="h-10 px-2">
+                        <Skeleton className="h-5 w-16" />
+                      </td>
+                      <td className="h-10 text-center">
+                        <Skeleton className="mx-auto h-3.5 w-3.5" />
+                      </td>
+                      <td className="h-10 text-center">
+                        <Skeleton className="mx-auto h-3.5 w-3.5" />
+                      </td>
+                      <td className="h-10 text-center">
+                        <Skeleton className="mx-auto h-3.5 w-3.5" />
+                      </td>
+                      <td className="h-10 text-center">
+                        <Skeleton className="mx-auto h-3.5 w-3.5" />
+                      </td>
+                      <td className="h-10 text-center">
+                        <Skeleton className="mx-auto h-5 w-5" />
+                      </td>
+                    </tr>
+                  ))
+                : effectiveColumns.map((col, index) => (
+                    <tr
+                      key={col.id}
+                      className={cn(
+                        "h-10",
+                        index % 2 === 0 ? "bg-canvas" : "bg-zebra",
+                      )}
+                    >
+                      <td className="h-10 px-2 text-right text-[12px] text-ink-3 tabular-nums">
+                        {index + 1}
+                      </td>
+                      <td className="h-10 px-2">
+                        <Input
+                          type="text"
+                          value={col.columnName}
+                          onChange={(event) =>
+                            updateColumn(col.id, {
+                              columnName: event.target.value,
+                            })
+                          }
+                          placeholder="column_name"
+                          className="rounded-[4px] bg-transparent px-1.5 hover:bg-field focus:bg-field-focus"
+                        />
+                      </td>
+                      <td className="h-10 px-2">
+                        <Input
+                          type="text"
+                          list={typeListId}
+                          value={col.dataType}
+                          aria-label={`${col.columnName || "Column"} data type`}
+                          onChange={(event) =>
+                            updateColumn(col.id, {
+                              dataType: event.target.value,
+                            })
+                          }
+                          placeholder="varchar(255)"
+                          className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
+                        />
+                      </td>
+                      <td className="h-10 px-2">
+                        <Input
+                          type="text"
+                          value={col.defaultValue}
+                          onChange={(event) =>
+                            updateColumn(col.id, {
+                              defaultValue: event.target.value,
+                            })
+                          }
+                          placeholder="'value', 0, now()"
+                          className="rounded-[4px] bg-transparent px-1.5 font-mono text-[12px] hover:bg-field focus:bg-field-focus"
+                        />
+                      </td>
+                      <td className="h-10 text-center">
+                        <input
+                          type="checkbox"
+                          className="macos-checkbox"
+                          checked={col.isPk}
+                          aria-label={`${col.columnName || "Column"} primary key`}
+                          onChange={(event) =>
+                            updateColumn(col.id, {
+                              isPk: event.target.checked,
+                              isNull: event.target.checked ? false : col.isNull,
+                            })
+                          }
+                        />
+                      </td>
+                      <td className="h-10 text-center">
+                        <input
+                          type="checkbox"
+                          className="macos-checkbox"
+                          checked={col.isPk ? true : !col.isNull}
+                          disabled={col.isPk}
+                          aria-label={`${col.columnName || "Column"} not null`}
+                          onChange={(event) =>
+                            updateColumn(col.id, {
+                              isNull: !event.target.checked,
+                            })
+                          }
+                        />
+                      </td>
+                      <td className="h-10 text-center">
+                        <input
+                          type="checkbox"
+                          className="macos-checkbox"
+                          checked={col.isUnique}
+                          aria-label={`${col.columnName || "Column"} unique`}
+                          onChange={(event) =>
+                            updateColumn(col.id, {
+                              isUnique: event.target.checked,
+                            })
+                          }
+                        />
+                      </td>
+                      <td className="h-10 text-center">
+                        <input
+                          type="checkbox"
+                          className="macos-checkbox"
+                          checked={col.hasAutoIncrement}
+                          aria-label={`${col.columnName || "Column"} auto increment`}
+                          onChange={(event) =>
+                            updateColumn(col.id, {
+                              hasAutoIncrement: event.target.checked,
+                            })
+                          }
+                        />
+                      </td>
+                      <td className="h-10 text-center">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={effectiveColumns.length <= 1}
+                          onClick={() => removeColumn(col.id)}
+                          aria-label="Remove column"
+                          className="mx-auto"
+                        >
+                          <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
         </div>
-      </DockedInspector>
-    </div>
+      </div>
+
+      <StatusBar
+        left={
+          <span>
+            {effectiveColumns.length}{" "}
+            {effectiveColumns.length === 1 ? "column" : "columns"}
+          </span>
+        }
+        right={
+          previewErrorMessage ? (
+            <span
+              title={previewErrorMessage}
+              className="max-w-[200px] truncate text-destructive sm:max-w-[360px] md:max-w-none"
+            >
+              {previewErrorMessage}
+            </span>
+          ) : missingInputError ? (
+            <span
+              title={missingInputError}
+              className="max-w-[200px] truncate text-warn sm:max-w-[360px] md:max-w-none"
+            >
+              {missingInputError}
+            </span>
+          ) : (
+            <span
+              title="Ready"
+              className="max-w-[200px] truncate text-ok sm:max-w-[360px] md:max-w-none"
+            >
+              Ready
+            </span>
+          )
+        }
+      />
+    </WorkspaceSplit>
   );
 }

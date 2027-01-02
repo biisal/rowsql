@@ -6,7 +6,7 @@ import { ConfigErrorCard } from "@/components/connections/ConfigErrorCard";
 import { ConnectionForm } from "@/components/connections/ConnectionForm";
 import { ConnectionList } from "@/components/connections/ConnectionList";
 import { StatusBar } from "@/components/shell/StatusBar";
-import { useShell } from "@/components/shell/ShellContext";
+import { useConnectionActions, useConnections } from "@/hooks/useWorkspace";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,12 +27,14 @@ export function Connections() {
     connectionsError,
     connectionsFetching,
     retryConnections,
+  } = useConnections();
+  const {
     isResettingConfig,
     resetConfig,
     isSwitchingConnection,
     switchingConnectionId,
     connectTo,
-  } = useShell();
+  } = useConnectionActions();
 
   const [formMode, setFormMode] = useState<"closed" | "create" | "edit">(
     "closed",

@@ -15,9 +15,9 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { ErrorModel } from "@/client";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Layout } from "@/components/layout/Layout";
+import { extractApiError } from "@/lib/api-error";
 import { Docs } from "@/pages/Docs";
 import { Editor } from "@/pages/Editor";
 import { History } from "@/pages/History";
@@ -34,10 +34,7 @@ const queryClient = new QueryClient({
   mutationCache: new MutationCache({
     onError: (error, _variables, _context, mutation) => {
       if (mutation.options.meta?.suppressErrorToast === true) return;
-      const err = error as unknown as ErrorModel;
-      toast.error(
-        err.errors?.[0]?.message || err.detail || "An unknown error occurred",
-      );
+      toast.error(extractApiError(error, "An unknown error occurred"));
     },
   }),
 });

@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import {
-  Editor as MonacoEditor,
-  type BeforeMount,
-  type OnMount,
-} from "@monaco-editor/react";
+import { Editor as MonacoEditor, type OnMount } from "@monaco-editor/react";
 import type * as monacoEditor from "monaco-editor";
+import { useDefaultLayout } from "react-resizable-panels";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Play, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
@@ -18,8 +15,11 @@ import {
 } from "@/client/@tanstack/react-query.gen";
 import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
 import { StatusBar } from "@/components/shell/StatusBar";
-import { DockedInspector } from "@/components/shell/DockedInspector";
-import { useShell } from "@/components/shell/ShellContext";
+import {
+  InspectorPanel,
+  WorkspaceSplit,
+} from "@/components/shell/WorkspaceSplit";
+import { InspectorField } from "@/components/shell/InspectorField";
 import { DataGrid, type DataGridColumn } from "@/components/data/DataGrid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,88 +28,25 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { useConnections, useTables } from "@/hooks/useWorkspace";
+import { formatInlineValue, rowsToCsv, rowsToJson } from "@/lib/format";
+import { layoutStorage } from "@/lib/layout-storage";
+import {
+  isReadOnlyQuery,
+  registerSqlEditorThemes,
+  SQL_EDITOR_OPTIONS,
+} from "@/lib/monaco-sql";
+import { DEFAULT_WORKSPACE_STATE, useEditorStore } from "@/stores/editor-store";
 import { useTheme } from "@/components/theme-provider";
-import {
-  getEditorStorageKey,
-  loadEditorState,
-  mergeIncomingSql,
-  parseEditorState,
-  reconcileRemoteEditorState,
-  saveEditorState,
-  type EditorTabsState,
-  type QueryTab,
-} from "@/lib/editor-storage";
-import {
-  formatInlineValue,
-  formatPrettyIfJson,
-  isJsonObjectOrArray,
-  rowsToCsv,
-  rowsToJson,
-} from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type SqlRow = (unknown[] | null) | undefined;
 
-const SAVE_DEBOUNCE_MS = 300;
-const READONLY_PREFIX = /^(SELECT|WITH|EXPLAIN|SHOW|PRAGMA|DESCRIBE)\b/i;
-
-function isReadOnlyQuery(sql: string): boolean {
-  const stripped = sql.replace(/^\s*(--[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*/, "");
-  return READONLY_PREFIX.test(stripped);
-}
-
-const registerEditorThemes: BeforeMount = (monaco) => {
-  monaco.editor.defineTheme("rowsql-light", {
-    base: "vs",
-    inherit: true,
-    rules: [
-      { token: "keyword", foreground: "7a3e9d" },
-      { token: "keyword.sql", foreground: "7a3e9d" },
-      { token: "predefined.sql", foreground: "2f5d8a" },
-      { token: "string.sql", foreground: "8a4b08" },
-      { token: "string", foreground: "8a4b08" },
-      { token: "number", foreground: "1f6f5c" },
-      { token: "comment", foreground: "767676" },
-      { token: "operator.sql", foreground: "5c5c5c" },
-    ],
-    colors: {
-      "editor.background": "#ffffff",
-      "editor.foreground": "#171717",
-      "editorLineNumber.foreground": "#9a9a9a",
-      "editorLineNumber.activeForeground": "#171717",
-      "editor.lineHighlightBackground": "#f6f6f6",
-      "editor.selectionBackground": "#e4e4e4",
-      "editorCursor.foreground": "#171717",
-    },
-  });
-
-  monaco.editor.defineTheme("rowsql-dark", {
-    base: "vs-dark",
-    inherit: true,
-    rules: [
-      { token: "keyword", foreground: "c3a6e0" },
-      { token: "keyword.sql", foreground: "c3a6e0" },
-      { token: "predefined.sql", foreground: "8fb4d9" },
-      { token: "string.sql", foreground: "d9b38c" },
-      { token: "string", foreground: "d9b38c" },
-      { token: "number", foreground: "8cc7b5" },
-      { token: "comment", foreground: "808080" },
-      { token: "operator.sql", foreground: "a3a3a3" },
-    ],
-    colors: {
-      "editor.background": "#101012",
-      "editor.foreground": "#f5f5f5",
-      "editorLineNumber.foreground": "#636369",
-      "editorLineNumber.activeForeground": "#f5f5f5",
-      "editor.lineHighlightBackground": "#19191c",
-      "editor.selectionBackground": "#2c2c31",
-      "editorCursor.foreground": "#f5f5f5",
-    },
-  });
-};
+const EDITOR_SPLIT_PANEL_IDS = ["sql-editor", "sql-results"];
 
 export function Editor() {
-  const { activeConnection } = useShell();
+  const { activeConnection } = useConnections();
   const connectionId = activeConnection?.id ?? null;
   return (
     <EditorWorkspace
@@ -124,17 +61,34 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { resolvedTheme } = useTheme();
-  const { tables } = useShell();
-  const storageKey = getEditorStorageKey(connectionId);
-  const modelPrefix = connectionId ?? "default";
+  const { tables } = useTables();
+  const workspaceKey = connectionId ?? "default";
 
   const initialSqlFromState =
     (location.state as { sql?: string } | null)?.sql || "";
 
-  const [editorState, setEditorState] = useState<EditorTabsState>(() =>
-    mergeIncomingSql(loadEditorState(connectionId), initialSqlFromState),
+  const workspace = useEditorStore(
+    (state) => state.workspaces[workspaceKey] ?? DEFAULT_WORKSPACE_STATE,
   );
-  const { tabs, activeTabId } = editorState;
+  const updateActiveSqlAction = useEditorStore(
+    (state) => state.updateActiveSql,
+  );
+  const selectTabAction = useEditorStore((state) => state.selectTab);
+  const addTabAction = useEditorStore((state) => state.addTab);
+  const closeTabAction = useEditorStore((state) => state.closeTab);
+  const openIncomingSql = useEditorStore((state) => state.openIncomingSql);
+
+  const { tabs, activeTabId } = workspace;
+  const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
+
+  const {
+    defaultLayout: editorSplitLayout,
+    onLayoutChanged: onEditorSplitChanged,
+  } = useDefaultLayout({
+    id: "rowsql-editor-split",
+    panelIds: EDITOR_SPLIT_PANEL_IDS,
+    storage: layoutStorage,
+  });
 
   const [queryResult, setQueryResult] = useState<RunSqlQueryOutputBody | null>(
     null,
@@ -153,134 +107,41 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
     null,
   );
   const monacoRef = useRef<typeof monacoEditor | null>(null);
-  const pendingDisposeIdsRef = useRef<string[]>([]);
-  const latestEditorStateRef = useRef(editorState);
-  const lastSyncedStateRef = useRef<EditorTabsState | null>(null);
-  const saveTimerRef = useRef<number | null>(null);
-  const hasPendingSaveRef = useRef(false);
-  const storageWarnedRef = useRef(false);
   const completionDisposableRef = useRef<monacoEditor.IDisposable | null>(null);
   const tablesRef = useRef(tables);
-
-  const persistState = useCallback(
-    (state: EditorTabsState) => {
-      const saved = saveEditorState(state, connectionId);
-      if (!saved && !storageWarnedRef.current) {
-        storageWarnedRef.current = true;
-        toast.warning("Could not save editor tabs to local storage.");
-      } else if (saved) {
-        storageWarnedRef.current = false;
-      }
-    },
-    [connectionId],
-  );
 
   useEffect(() => {
     tablesRef.current = tables;
   }, [tables]);
 
   useEffect(() => {
-    if (initialSqlFromState) {
-      navigate(location.pathname, { replace: true, state: null });
-    }
-  }, [initialSqlFromState, location.pathname, navigate]);
-
-  useEffect(() => {
-    latestEditorStateRef.current = editorState;
-    if (lastSyncedStateRef.current === editorState) {
-      lastSyncedStateRef.current = null;
-      return;
-    }
-    hasPendingSaveRef.current = true;
-    if (saveTimerRef.current !== null) {
-      window.clearTimeout(saveTimerRef.current);
-    }
-    saveTimerRef.current = window.setTimeout(() => {
-      saveTimerRef.current = null;
-      hasPendingSaveRef.current = false;
-      persistState(latestEditorStateRef.current);
-    }, SAVE_DEBOUNCE_MS);
-    return () => {
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-    };
-  }, [editorState, persistState]);
-
-  useEffect(() => {
-    const flushPendingSave = () => {
-      if (!hasPendingSaveRef.current) return;
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-      hasPendingSaveRef.current = false;
-      persistState(latestEditorStateRef.current);
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden") {
-        flushPendingSave();
-      }
-    };
-
-    const handleStorage = (event: StorageEvent) => {
-      if (event.storageArea !== window.localStorage) return;
-      if (event.key !== null && event.key !== storageKey) return;
-
-      const current = latestEditorStateRef.current;
-      const remote = parseEditorState(event.newValue);
-      const next = reconcileRemoteEditorState(current, remote);
-      if (next === current) return;
-
-      if (saveTimerRef.current !== null) {
-        window.clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-      hasPendingSaveRef.current = false;
-
-      const nextIds = new Set(next.tabs.map((tab) => tab.id));
-      for (const tab of current.tabs) {
-        if (!nextIds.has(tab.id)) {
-          pendingDisposeIdsRef.current.push(tab.id);
-        }
-      }
-
-      lastSyncedStateRef.current = next;
-      latestEditorStateRef.current = next;
-      setEditorState(next);
-    };
-
-    window.addEventListener("beforeunload", flushPendingSave);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("storage", handleStorage);
-    return () => {
-      window.removeEventListener("beforeunload", flushPendingSave);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("storage", handleStorage);
-      flushPendingSave();
-    };
-  }, [persistState, storageKey]);
+    if (!initialSqlFromState) return;
+    openIncomingSql(workspaceKey, initialSqlFromState);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [
+    initialSqlFromState,
+    location.pathname,
+    navigate,
+    openIncomingSql,
+    workspaceKey,
+  ]);
 
   useEffect(() => {
     const monaco = monacoRef.current;
-    if (!monaco || pendingDisposeIdsRef.current.length === 0) return;
+    if (!monaco) return;
 
-    const idsToDispose = pendingDisposeIdsRef.current.splice(0);
     const activeModel = editorRef.current?.getModel();
-    const openIds = new Set(tabs.map((tab) => tab.id));
+    const prefix = `${workspaceKey}/`;
+    const openPaths = new Set(tabs.map((tab) => `${prefix}${tab.id}`));
 
-    for (const id of idsToDispose) {
-      if (openIds.has(id)) continue;
-      const model = monaco.editor.getModel(
-        monaco.Uri.parse(`${modelPrefix}/${id}`),
-      );
-      if (model && model !== activeModel) {
+    for (const model of monaco.editor.getModels()) {
+      const path = model.uri.path.replace(/^\/+/, "");
+      if (!path.startsWith(prefix)) continue;
+      if (!openPaths.has(path) && model !== activeModel) {
         model.dispose();
       }
     }
-  }, [modelPrefix, tabs]);
+  }, [tabs, workspaceKey]);
 
   useEffect(() => {
     return () => {
@@ -288,7 +149,15 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
     };
   }, []);
 
-  const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
+  useKeyboardShortcuts([
+    {
+      key: "Escape",
+      allowInEditable: false,
+      handler: () => {
+        if (selectedResultIndex !== null) setSelectedResultIndex(null);
+      },
+    },
+  ]);
 
   const mutation = useMutation({
     ...runSqlQueryMutation(),
@@ -407,60 +276,8 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
       });
   };
 
-  const updateActiveSql = useCallback((value: string | undefined) => {
-    const nextSql = value ?? "";
-    setEditorState((prev) => {
-      const current = prev.tabs.find((tab) => tab.id === prev.activeTabId);
-      if (!current || current.sql === nextSql) return prev;
-      return {
-        ...prev,
-        tabs: prev.tabs.map((tab) =>
-          tab.id === prev.activeTabId ? { ...tab, sql: nextSql } : tab,
-        ),
-      };
-    });
-  }, []);
-
-  const selectTab = (id: string) => {
-    setEditorState((prev) =>
-      prev.activeTabId === id ? prev : { ...prev, activeTabId: id },
-    );
-  };
-
-  const addTab = () => {
-    setEditorState((prev) => {
-      const num = prev.nextTabNum;
-      const next: QueryTab = {
-        id: `query-${num}`,
-        title: `query_${num}.sql`,
-        sql: "",
-      };
-      return {
-        tabs: [...prev.tabs, next],
-        activeTabId: next.id,
-        nextTabNum: num + 1,
-      };
-    });
-  };
-
-  const closeTab = (id: string) => {
-    if (tabs.length <= 1) return;
-    pendingDisposeIdsRef.current.push(id);
-    setEditorState((prev) => {
-      if (prev.tabs.length <= 1) return prev;
-      const index = prev.tabs.findIndex((tab) => tab.id === id);
-      if (index === -1) return prev;
-      const nextTabs = prev.tabs.filter((tab) => tab.id !== id);
-      const nextActiveTabId =
-        prev.activeTabId === id
-          ? nextTabs[Math.max(0, index - 1)].id
-          : prev.activeTabId;
-      return {
-        ...prev,
-        tabs: nextTabs,
-        activeTabId: nextActiveTabId,
-      };
-    });
+  const updateActiveSql = (value: string | undefined) => {
+    updateActiveSqlAction(workspaceKey, value ?? "");
   };
 
   const resultColumns = useMemo<DataGridColumn<SqlRow>[]>(() => {
@@ -506,300 +323,286 @@ function EditorWorkspace({ connectionId }: { connectionId: string | null }) {
     }
   };
 
-  return (
-    <div className="flex h-full w-full overflow-hidden">
-      <div className="@container/workspace flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-        <WorkspaceToolbar
-          left={
-            <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
-              SQL Editor
-            </h1>
-          }
-          right={
-            <>
-              <Button variant="secondary" onClick={() => updateActiveSql("")}>
-                Clear
-              </Button>
-              <Button
-                disabled={mutation.isPending}
-                onClick={runActiveQuery}
-                title="Run query (Cmd+Enter)"
-              >
-                <Play className="h-3 w-3 fill-current" />
-                <span>{mutation.isPending ? "Running..." : runLabel}</span>
-              </Button>
-            </>
-          }
-        />
+  const inspectorOpen =
+    selectedRowValues !== null && Boolean(queryResult?.columns?.length);
 
-        <div className="flex h-7 shrink-0 items-stretch overflow-x-auto border-b border-line bg-head">
-          {tabs.map((tab) => {
-            const isActive = tab.id === activeTab.id;
-            return (
-              <div
-                key={tab.id}
-                onClick={() => selectTab(tab.id)}
-                className={cn(
-                  "flex min-w-[112px] max-w-[200px] cursor-pointer items-center justify-between gap-2 border-r border-line px-3 text-[12px] leading-4 whitespace-nowrap sm:min-w-[140px]",
-                  isActive
-                    ? "bg-canvas font-semibold text-ink"
-                    : "bg-head font-medium text-ink-2 hover:text-ink",
-                )}
-              >
-                <span className="truncate">{tab.title}</span>
-                {tabs.length > 1 && (
-                  <Button
-                    variant="ghost"
-                    size="icon-xxs"
-                    aria-label={`Close ${tab.title}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      closeTab(tab.id);
-                    }}
-                    className="text-ink-3"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                )}
-              </div>
-            );
-          })}
+  const inspector = (
+    <InspectorPanel
+      onClose={() => setSelectedResultIndex(null)}
+      title={
+        selectedResultIndex !== null
+          ? `Row ${selectedResultIndex + 1}`
+          : "Result"
+      }
+      subtitle="Query result"
+      footer={
+        <>
           <Button
-            variant="ghost"
-            size="icon"
-            onClick={addTab}
-            aria-label="New query tab"
-            title="New query tab"
-            className="rounded-none border-r border-line bg-head"
+            variant="secondary"
+            onClick={() => {
+              if (!selectedRowValues || !queryResult?.columns) return;
+              const obj = Object.fromEntries(
+                queryResult.columns.map((c, idx) => [
+                  c,
+                  selectedRowValues[idx] ?? null,
+                ]),
+              );
+              void navigator.clipboard
+                .writeText(JSON.stringify(obj, null, 2))
+                .then(() => toast.success("Copied JSON"))
+                .catch(() => toast.error("Failed to copy"));
+            }}
           >
-            <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
+            Copy JSON
           </Button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <ResizablePanelGroup orientation="vertical">
-            <ResizablePanel defaultSize="48%" minSize="20%">
-              <div className="h-full w-full bg-sql">
-                <MonacoEditor
-                  height="100%"
-                  language="sql"
-                  path={`${modelPrefix}/${activeTab.id}`}
-                  value={activeTab.sql}
-                  onChange={updateActiveSql}
-                  beforeMount={registerEditorThemes}
-                  onMount={handleMount}
-                  theme={
-                    resolvedTheme === "dark" ? "rowsql-dark" : "rowsql-light"
-                  }
-                  options={{
-                    automaticLayout: true,
-                    fontSize: 13,
-                    lineHeight: 20,
-                    fontFamily:
-                      '"Google Sans Code", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace',
-                    fontLigatures: false,
-                    minimap: { enabled: false },
-                    scrollBeyondLastLine: false,
-                    renderLineHighlight: "line",
-                    lineNumbersMinChars: 3,
-                    padding: { top: 12, bottom: 12 },
-                    overviewRulerLanes: 0,
-                  }}
-                />
-              </div>
-            </ResizablePanel>
-
-            <ResizableHandle className="h-px bg-line hover:bg-line-strong" />
-
-            <ResizablePanel defaultSize="52%" minSize="20%">
-              <div className="flex h-full flex-col overflow-hidden bg-canvas">
-                <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-bar px-3">
-                  <div className="relative flex min-w-0 max-w-[200px] flex-1 items-center">
-                    <Search
-                      className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
-                      strokeWidth={1.5}
-                    />
-                    <Input
-                      type="search"
-                      value={resultFilter}
-                      onChange={(event) => {
-                        setResultFilter(event.target.value);
-                        setSelectedResultIndex(null);
-                      }}
-                      placeholder="Filter results"
-                      aria-label="Filter query results"
-                      className="pl-7"
-                    />
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                    <Button
-                      variant="secondary"
-                      title="Copy CSV"
-                      disabled={!queryResult?.columns?.length}
-                      onClick={() => void copyExport("csv")}
-                    >
-                      <span className="hidden @[440px]/workspace:inline">
-                        Copy{" "}
-                      </span>
-                      CSV
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      title="Copy JSON"
-                      disabled={!queryResult?.columns?.length}
-                      onClick={() => void copyExport("json")}
-                    >
-                      <span className="hidden @[440px]/workspace:inline">
-                        Copy{" "}
-                      </span>
-                      JSON
-                    </Button>
-                  </div>
-                </div>
-
-                {mutation.isPending ? (
-                  <DataGrid
-                    columns={resultColumns}
-                    rows={[]}
-                    getRowId={(_, i) => String(i)}
-                    loading
-                    isResults
-                  />
-                ) : queryError ? (
-                  <DataGrid
-                    columns={[]}
-                    rows={[]}
-                    getRowId={(_, i) => String(i)}
-                    error={queryError}
-                    isResults
-                  />
-                ) : !queryResult ? (
-                  <DataGrid
-                    columns={[]}
-                    rows={[]}
-                    getRowId={(_, i) => String(i)}
-                    emptyMessage="Run a query to inspect results."
-                    isResults
-                  />
-                ) : !queryResult.columns?.length ? (
-                  <DataGrid
-                    columns={[]}
-                    rows={[]}
-                    getRowId={(_, i) => String(i)}
-                    emptyMessage="Statement executed successfully."
-                    isResults
-                  />
-                ) : (
-                  <DataGrid
-                    columns={resultColumns}
-                    rows={filteredRows}
-                    getRowId={(_, index) => String(index)}
-                    selectedId={
-                      selectedResultIndex !== null
-                        ? String(selectedResultIndex)
-                        : null
-                    }
-                    onSelectRow={(_, index) => setSelectedResultIndex(index)}
-                    emptyMessage="No rows match your filter."
-                    isResults
-                  />
-                )}
-              </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </div>
-
-        <StatusBar
-          left={
-            queryError ? (
-              <span className="text-destructive">Query failed</span>
-            ) : queryResult ? (
-              <span>
-                {filteredRows.length} row{filteredRows.length === 1 ? "" : "s"}
-                {queryResult.columns?.length
-                  ? ` · ${queryResult.columns.length} column${queryResult.columns.length === 1 ? "" : "s"}`
-                  : ""}
-                {elapsedMs !== null
-                  ? ` · ${elapsedMs.toFixed(1)} ms (client)`
-                  : ""}
-              </span>
-            ) : (
-              <span>Ready</span>
-            )
-          }
-          right={
-            queryResult?.truncated ? (
-              <span className="text-warn">Truncated at 1,000 rows</span>
-            ) : (
-              <span className="hidden sm:inline">1,000 row query limit</span>
-            )
-          }
-        />
+          <Button onClick={() => setSelectedResultIndex(null)}>Done</Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {(queryResult?.columns ?? []).map((col, idx) => (
+          <InspectorField
+            key={`${col}-${idx}`}
+            label={col}
+            value={selectedRowValues?.[idx]}
+          />
+        ))}
       </div>
+    </InspectorPanel>
+  );
 
-      <DockedInspector
-        open={
-          selectedRowValues !== null && Boolean(queryResult?.columns?.length)
+  return (
+    <WorkspaceSplit
+      inspectorOpen={inspectorOpen}
+      onCloseInspector={() => setSelectedResultIndex(null)}
+      inspector={inspector}
+    >
+      <WorkspaceToolbar
+        left={
+          <h1 className="m-0 text-[13px] leading-4 font-semibold text-ink">
+            SQL Editor
+          </h1>
         }
-        onClose={() => setSelectedResultIndex(null)}
-        title={
-          selectedResultIndex !== null
-            ? `Row ${selectedResultIndex + 1}`
-            : "Result"
-        }
-        subtitle="Query result"
-        footer={
+        right={
           <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                if (!selectedRowValues || !queryResult?.columns) return;
-                const obj = Object.fromEntries(
-                  queryResult.columns.map((c, idx) => [
-                    c,
-                    selectedRowValues[idx] ?? null,
-                  ]),
-                );
-                void navigator.clipboard
-                  .writeText(JSON.stringify(obj, null, 2))
-                  .then(() => toast.success("Copied JSON"))
-                  .catch(() => toast.error("Failed to copy"));
-              }}
-            >
-              Copy JSON
+            <Button variant="secondary" onClick={() => updateActiveSql("")}>
+              Clear
             </Button>
-            <Button onClick={() => setSelectedResultIndex(null)}>Done</Button>
+            <Button
+              disabled={mutation.isPending}
+              onClick={runActiveQuery}
+              title="Run query (Cmd+Enter)"
+            >
+              <Play className="h-3 w-3 fill-current" />
+              <span>{mutation.isPending ? "Running..." : runLabel}</span>
+            </Button>
           </>
         }
-      >
-        <div className="flex flex-col gap-3">
-          {(queryResult?.columns ?? []).map((col, idx) => {
-            const val = selectedRowValues?.[idx];
-            const isNull = val === null || val === undefined;
-            const isJson = isJsonObjectOrArray(val);
-            return (
-              <div key={`${col}-${idx}`} className="flex flex-col gap-1">
-                <span className="truncate text-[12px] leading-4 font-medium text-ink-2">
-                  {col}
-                </span>
-                <div
-                  className={cn(
-                    "min-h-7 rounded-[6px] bg-field px-2.5 py-1.5 text-[13px] leading-4 break-words",
-                    isNull && "font-mono text-[12px] text-ink-3",
-                    isJson &&
-                      "min-h-[80px] overflow-x-auto p-2 font-mono text-[12px] whitespace-pre text-ink",
-                    !isNull &&
-                      !isJson &&
-                      "flex items-center text-ink tabular-nums",
-                  )}
+      />
+
+      <div className="flex h-7 shrink-0 items-stretch overflow-x-auto border-b border-line bg-head">
+        {tabs.map((tab) => {
+          const isActive = tab.id === activeTab.id;
+          return (
+            <div
+              key={tab.id}
+              onClick={() => selectTabAction(workspaceKey, tab.id)}
+              className={cn(
+                "flex min-w-[112px] max-w-[200px] cursor-pointer items-center justify-between gap-2 border-r border-line px-3 text-[12px] leading-4 whitespace-nowrap sm:min-w-[140px]",
+                isActive
+                  ? "bg-canvas font-semibold text-ink"
+                  : "bg-head font-medium text-ink-2 hover:text-ink",
+              )}
+            >
+              <span className="truncate">{tab.title}</span>
+              {tabs.length > 1 && (
+                <Button
+                  variant="ghost"
+                  size="icon-xxs"
+                  aria-label={`Close ${tab.title}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    closeTabAction(workspaceKey, tab.id);
+                  }}
+                  className="text-ink-3"
                 >
-                  {isNull ? "NULL" : formatPrettyIfJson(val)}
+                  <X className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
+          );
+        })}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => addTabAction(workspaceKey)}
+          aria-label="New query tab"
+          title="New query tab"
+          className="rounded-none border-r border-line bg-head"
+        >
+          <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
+        </Button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <ResizablePanelGroup
+          orientation="vertical"
+          defaultLayout={editorSplitLayout}
+          onLayoutChanged={onEditorSplitChanged}
+        >
+          <ResizablePanel
+            id="sql-editor"
+            defaultSize="48%"
+            minSize="20%"
+            style={{ overflow: "hidden" }}
+          >
+            <div className="h-full w-full bg-sql">
+              <MonacoEditor
+                height="100%"
+                language="sql"
+                path={`${workspaceKey}/${activeTab.id}`}
+                value={activeTab.sql}
+                onChange={updateActiveSql}
+                beforeMount={registerSqlEditorThemes}
+                onMount={handleMount}
+                theme={
+                  resolvedTheme === "dark" ? "rowsql-dark" : "rowsql-light"
+                }
+                options={SQL_EDITOR_OPTIONS}
+              />
+            </div>
+          </ResizablePanel>
+
+          <ResizableHandle />
+
+          <ResizablePanel
+            id="sql-results"
+            minSize="20%"
+            style={{ overflow: "hidden" }}
+          >
+            <div className="flex h-full flex-col overflow-hidden bg-canvas">
+              <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line bg-bar px-3">
+                <div className="relative flex min-w-0 max-w-[200px] flex-1 items-center">
+                  <Search
+                    className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-ink-3"
+                    strokeWidth={1.5}
+                  />
+                  <Input
+                    type="search"
+                    value={resultFilter}
+                    onChange={(event) => {
+                      setResultFilter(event.target.value);
+                      setSelectedResultIndex(null);
+                    }}
+                    placeholder="Filter results"
+                    aria-label="Filter query results"
+                    className="pl-7"
+                  />
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <Button
+                    variant="secondary"
+                    title="Copy CSV"
+                    disabled={!queryResult?.columns?.length}
+                    onClick={() => void copyExport("csv")}
+                  >
+                    <span className="hidden @[440px]/workspace:inline">
+                      Copy{" "}
+                    </span>
+                    CSV
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    title="Copy JSON"
+                    disabled={!queryResult?.columns?.length}
+                    onClick={() => void copyExport("json")}
+                  >
+                    <span className="hidden @[440px]/workspace:inline">
+                      Copy{" "}
+                    </span>
+                    JSON
+                  </Button>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </DockedInspector>
-    </div>
+
+              {mutation.isPending ? (
+                <DataGrid
+                  columns={resultColumns}
+                  rows={[]}
+                  getRowId={(_, i) => String(i)}
+                  loading
+                  isResults
+                />
+              ) : queryError ? (
+                <DataGrid
+                  columns={[]}
+                  rows={[]}
+                  getRowId={(_, i) => String(i)}
+                  error={queryError}
+                  isResults
+                />
+              ) : !queryResult ? (
+                <DataGrid
+                  columns={[]}
+                  rows={[]}
+                  getRowId={(_, i) => String(i)}
+                  emptyMessage="Run a query to inspect results."
+                  isResults
+                />
+              ) : !queryResult.columns?.length ? (
+                <DataGrid
+                  columns={[]}
+                  rows={[]}
+                  getRowId={(_, i) => String(i)}
+                  emptyMessage="Statement executed successfully."
+                  isResults
+                />
+              ) : (
+                <DataGrid
+                  columns={resultColumns}
+                  rows={filteredRows}
+                  getRowId={(_, index) => String(index)}
+                  selectedId={
+                    selectedResultIndex !== null
+                      ? String(selectedResultIndex)
+                      : null
+                  }
+                  onSelectRow={(_, index) => setSelectedResultIndex(index)}
+                  emptyMessage="No rows match your filter."
+                  isResults
+                />
+              )}
+            </div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
+
+      <StatusBar
+        left={
+          queryError ? (
+            <span className="text-destructive">Query failed</span>
+          ) : queryResult ? (
+            <span>
+              {filteredRows.length} row{filteredRows.length === 1 ? "" : "s"}
+              {queryResult.columns?.length
+                ? ` · ${queryResult.columns.length} column${queryResult.columns.length === 1 ? "" : "s"}`
+                : ""}
+              {elapsedMs !== null
+                ? ` · ${elapsedMs.toFixed(1)} ms (client)`
+                : ""}
+            </span>
+          ) : (
+            <span>Ready</span>
+          )
+        }
+        right={
+          queryResult?.truncated ? (
+            <span className="text-warn">Truncated at 1,000 rows</span>
+          ) : (
+            <span className="hidden sm:inline">1,000 row query limit</span>
+          )
+        }
+      />
+    </WorkspaceSplit>
   );
 }

@@ -8,7 +8,7 @@ import {
   updateConnectionMutation,
 } from "@/client/@tanstack/react-query.gen";
 import { formatDriverLabel } from "@/components/connections/ConnectionForm";
-import { useShell } from "@/components/shell/ShellContext";
+import { useConnectionActions } from "@/hooks/useWorkspace";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -40,7 +40,7 @@ export function ConnectionList({
   switchingId = null,
 }: ConnectionListProps) {
   const queryClient = useQueryClient();
-  const { clearDatabaseQueries } = useShell();
+  const { clearDatabaseQueries } = useConnectionActions();
   const [pendingDelete, setPendingDelete] = useState<ConnectionSummary | null>(
     null,
   );

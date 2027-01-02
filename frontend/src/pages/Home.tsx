@@ -8,7 +8,7 @@ import { StatusBar } from "@/components/shell/StatusBar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDriverLabel } from "@/components/connections/ConnectionForm";
-import { useShell } from "@/components/shell/ShellContext";
+import { useConnections, useTables } from "@/hooks/useWorkspace";
 import {
   formatEventTime,
   formatFullTimestamp,
@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 
 export function Home() {
   const navigate = useNavigate();
-  const { tables, tablesLoading, defaultSchema, activeConnection } = useShell();
+  const { tables, tablesLoading, defaultSchema } = useTables();
+  const { activeConnection } = useConnections();
   const { data: recentRaw, isLoading: historyLoading } = useQuery(
     listRecentHistoryOptions(),
   );

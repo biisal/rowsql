@@ -13,7 +13,12 @@ import {
   Unplug,
 } from "lucide-react";
 import { formatDriverLabel } from "@/components/connections/ConnectionForm";
-import { useShell } from "@/components/shell/ShellContext";
+import {
+  useConnectionActions,
+  useConnections,
+  useTables,
+} from "@/hooks/useWorkspace";
+import { useUiStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 
 interface QuickItem {
@@ -57,8 +62,9 @@ function renderIcon(kind: QuickItem["icon"]) {
 
 function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
-  const { tables, connections, activeConnection, connectTo, disconnect } =
-    useShell();
+  const { tables } = useTables();
+  const { connections, activeConnection } = useConnections();
+  const { connectTo, disconnect } = useConnectionActions();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -233,7 +239,10 @@ function QuickSwitcherBody({ onClose }: { onClose: () => void }) {
 }
 
 export function QuickSwitcher() {
-  const { quickSwitcherOpen, setQuickSwitcherOpen } = useShell();
+  const quickSwitcherOpen = useUiStore((state) => state.quickSwitcherOpen);
+  const setQuickSwitcherOpen = useUiStore(
+    (state) => state.setQuickSwitcherOpen,
+  );
 
   return (
     <DialogPrimitive.Root

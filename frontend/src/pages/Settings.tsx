@@ -10,7 +10,7 @@ import {
 import { ConnectionList } from "@/components/connections/ConnectionList";
 import { WorkspaceToolbar } from "@/components/shell/WorkspaceToolbar";
 import { StatusBar } from "@/components/shell/StatusBar";
-import { useShell } from "@/components/shell/ShellContext";
+import { useConnectionActions, useConnections } from "@/hooks/useWorkspace";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,13 +29,15 @@ export function Settings() {
     configPath,
     connectionsFetching,
     retryConnections,
+  } = useConnections();
+  const {
     isResettingConfig,
     resetConfig,
     isSwitchingConnection,
     switchingConnectionId,
     connectTo,
     disconnect,
-  } = useShell();
+  } = useConnectionActions();
 
   const [formMode, setFormMode] = useState<"closed" | "create" | "edit">(
     "closed",

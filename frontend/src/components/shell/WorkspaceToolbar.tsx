@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { PanelLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useShell } from "@/components/shell/ShellContext";
+import { useSidebarState } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 
 interface WorkspaceToolbarProps {
@@ -17,7 +17,7 @@ export function WorkspaceToolbar({
   right,
   className,
 }: WorkspaceToolbarProps) {
-  const { sidebarOpen, toggleSidebar } = useShell();
+  const { sidebarOpen, toggleSidebar } = useSidebarState();
 
   return (
     <header

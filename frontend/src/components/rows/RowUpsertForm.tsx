@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ColValue } from "@/client";
 import {
@@ -12,6 +11,7 @@ import {
   rowInsertOrUpdateFormOptions,
 } from "@/client/@tanstack/react-query.gen";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 
@@ -243,8 +243,22 @@ export function RowUpsertForm({
 
   if (isPending) {
     return (
-      <div className="flex h-32 items-center justify-center">
-        <Loader2 className="h-4 w-4 animate-spin text-ink-3" />
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div key={index} className="flex flex-col gap-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <Skeleton
+                className={
+                  ["h-3 w-16", "h-3 w-24", "h-3 w-20", "h-3 w-28", "h-3 w-14"][
+                    index % 5
+                  ]
+                }
+              />
+              <Skeleton className="h-3 w-10" />
+            </div>
+            <Skeleton className="h-7 w-full rounded-[7px]" />
+          </div>
+        ))}
       </div>
     );
   }

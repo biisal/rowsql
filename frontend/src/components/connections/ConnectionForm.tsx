@@ -8,7 +8,8 @@ import {
   testConnectionMutation,
   updateConnectionMutation,
 } from "@/client/@tanstack/react-query.gen";
-import { extractApiError, useShell } from "@/components/shell/ShellContext";
+import { useConnectionActions } from "@/hooks/useWorkspace";
+import { extractApiError } from "@/lib/api-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,7 @@ export function ConnectionForm({
   embedded = false,
 }: ConnectionFormProps) {
   const queryClient = useQueryClient();
-  const { connectTo } = useShell();
+  const { connectTo } = useConnectionActions();
 
   const [name, setName] = useState(initialConnection?.name ?? "");
   const [dbString, setDbString] = useState(initialConnection?.dbString ?? "");
